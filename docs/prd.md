@@ -326,7 +326,7 @@ Profiles are public, so someone could pretend to be another person or upload an 
 1. **Tournament awards list**: which end-of-tournament awards are standard? (TBD)
 2. **Vector logos**: SVG versions of the alumni crest and the bird mark (PNG crest in `assets/brand/` for now); custom football icons. (Later)
 ### Decided
-- **App name** (2026-11-30): **Legacy**, wordmark **LEGACY**. Internal identifiers (package name, Supabase project id, folders, branches) stay `bbhsaaft`. The code rename is its own step, `phase-1/1.2a-rename`, after 1.3. The Google consent screen logo can now be added (it triggers Google's brand verification).
+- **App name** (2026-11-30): **Legacy**, wordmark **LEGACY**. Internal identifiers (package name, Supabase project id, folders, branches) stay `bbhsaaft`. The code rename was done in step `phase-1/1.2a-rename`. The Google consent screen logo can now be added (it triggers Google's brand verification).
 
 **Decided 2026-11-29:**
 - **Owner powers**: an owner has every captain power on his own team, plus appointing the captain and editing team details; a captain has neither of those (section 4).

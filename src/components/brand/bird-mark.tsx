@@ -21,7 +21,7 @@ export function BirdMark({ size = 24, decorative = false, className }: BirdMarkP
       src={SRC}
       width={Math.round(size * RATIO)}
       height={size}
-      alt={decorative ? "" : "BBHSAAFT"}
+      alt={decorative ? "" : "Legacy"}
       // Small static brand file: skip the image optimiser (saves Vercel Hobby's quota).
       unoptimized
       className={cn("inline-block shrink-0 select-none", className)}

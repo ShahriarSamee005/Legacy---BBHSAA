@@ -1,4 +1,4 @@
-# CLAUDE.md — BBHSAAFT
+# CLAUDE.md — Legacy
 
 ## Project
 Mobile-first web app for one school's alumni football tournaments (Blue Bird High School Alumni
@@ -7,6 +7,8 @@ football). Every account creates a permanent football ID and a shareable card; t
 with changing squads; admins build tournaments and enter matches live from a phone. Stats,
 standings, leaderboards and ratings are always derived from match events, never typed.
 Public pages need no login.
+App name: **Legacy** (wordmark LEGACY). Internal identifiers stay `bbhsaaft` (package name, Supabase
+project id, folders, branches).
 Stack: Next.js (App Router, TS, `proxy.ts`) + Tailwind 4 + shadcn/ui + Motion on Vercel; Supabase
 (Postgres, Auth Google/Facebook, Storage, Realtime); all permissions enforced by RLS and
 security-definer functions. Node 24, pnpm.

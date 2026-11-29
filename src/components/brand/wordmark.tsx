@@ -1,8 +1,7 @@
 import { cn } from "@/lib/utils";
 
-// Working-name wordmark (design.md 2): display font, uppercase, letter-spacing 0.04em.
-// Replace when the final app name is chosen (prd.md 10).
-export const APP_NAME = "BBHSAAFT";
+// App wordmark (design.md 2): display font, uppercase (shows as LEGACY), letter-spacing 0.04em.
+export const APP_NAME = "Legacy";
 
 const sizes = {
   sm: "text-xl leading-none",

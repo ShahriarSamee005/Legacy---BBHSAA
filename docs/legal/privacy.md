@@ -1,4 +1,4 @@
-# Privacy Policy — BBHSAAFT
+# Privacy Policy — Legacy
 
 > **Draft.** Not legal advice; have someone in the association review it before it goes live.
 > Becomes the public `/privacy` page. Fill in the `[BRACKETED]` items.
@@ -7,7 +7,7 @@
 **Run by:** Blue Bird High School Alumni Association, Sylhet ("we", "us")
 **Contact:** [CONTACT EMAIL]
 
-BBHSAAFT is the alumni association's football tournament app. It keeps fixtures, results, team pages and a football profile for every alumni player. This page explains what we collect, what is public, and how to have your data deleted.
+Legacy is the alumni association's football tournament app. It keeps fixtures, results, team pages and a football profile for every alumni player. This page explains what we collect, what is public, and how to have your data deleted.
 
 ## What we collect
 

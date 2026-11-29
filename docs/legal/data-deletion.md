@@ -1,4 +1,4 @@
-# Data Deletion Instructions — BBHSAAFT
+# Data Deletion Instructions — Legacy
 
 > **Draft.** Becomes the public `/data-deletion` page (Facebook requires this URL before the app goes live).
 > Rule source: `prd.md` 6.5 item 7. Fill in the `[BRACKETED]` items.
@@ -6,7 +6,7 @@
 **Run by:** Blue Bird High School Alumni Association, Sylhet
 **Contact:** [CONTACT EMAIL]
 
-You can ask us to delete your BBHSAAFT data at any time, whether you signed in with Google or Facebook.
+You can ask us to delete your Legacy data at any time, whether you signed in with Google or Facebook.
 
 ## How to ask
 
@@ -34,7 +34,7 @@ Your email is **not** blocked: you can sign up again whenever you like.
 
 ## Removing the app from Facebook
 
-You can also remove BBHSAAFT from your Facebook account: Facebook → **Settings & privacy** → **Settings** → **Apps and websites** → find BBHSAAFT → **Remove**. This stops Facebook sharing your details with us; it doesn't delete what we already store, so send the email above as well.
+You can also remove Legacy from your Facebook account: Facebook → **Settings & privacy** → **Settings** → **Apps and websites** → find Legacy → **Remove**. This stops Facebook sharing your details with us; it doesn't delete what we already store, so send the email above as well.
 
 ## Questions
 

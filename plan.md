@@ -1,4 +1,4 @@
-# Build Plan — BBHSAAFT
+# Build Plan — Legacy
 
 > How we build it: phase by phase, step by step, with a **gate** (a checklist that must pass) at the end of every phase.
 > Specs (all in `docs/`): `prd.md` (what) · `appflow.md` (flows + routes) · `schema.md` (database) · `design.md` (UI + locked card) · `teckstack.md` (tools).
@@ -66,7 +66,7 @@ flowchart LR
 | 0.4 | **Google OAuth** client (consent screen, redirect URLs for local, preview, prod) | |
 | 0.5 | **Facebook app** (Facebook Login, `email` permission) | Facebook needs a **privacy policy URL** and a **data deletion instructions URL** before going live: write two simple pages now |
 | 0.6 | Sentry project (Developer, free); `.env.example` with variable names only (Supabase **publishable** / **secret** key names, `teckstack.md` 11) | |
-| 0.7 | Answer the open questions (`prd.md` 10) | Decided: owner powers, position, first admins seeded by hand, pending claims, app name (**Legacy**; code rename in `phase-1/1.2a-rename` after 1.3). Still open: end-of-tournament awards list (TBD), SVG logos (later). First admins' emails needed by step 1.8 |
+| 0.7 | Answer the open questions (`prd.md` 10) | Decided: owner powers, position, first admins seeded by hand, pending claims, app name (**Legacy**; code renamed in `phase-1/1.2a-rename`). Still open: end-of-tournament awards list (TBD), SVG logos (later). First admins' emails needed by step 1.8 |
 | 0.8 | Get assets into `assets/brand/` | Crest PNG done (extracted from the mock). Still needed: SVG crest, bird mark, football icons |
 
 ### Gate 0

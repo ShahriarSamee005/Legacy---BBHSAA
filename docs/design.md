@@ -1,6 +1,6 @@
-# Design — BBHSAAFT
+# Design — Legacy
 
-> App name: **Legacy** (wordmark **LEGACY**), decided 2026-11-30. The code still says BBHSAAFT until the rename step `phase-1/1.2a-rename`.
+> App name: **Legacy** (wordmark **LEGACY**), decided 2026-11-30. Internal identifiers stay `bbhsaaft`.
 > Companion to `prd.md`, `appflow.md`, `schema.md`, `teckstack.md`. Screen names and routes match `appflow.md`.
 > Stack: Next.js (App Router) + Tailwind CSS 4 + shadcn/ui + Motion. **English only.**
 > **Locked card:** `card-mock.html` is the reference. **The mock wins for card CSS** (sizes, positions, gradients); **this file wins for card behaviour** (states, photo modes, motion, data). More card references may be added later.
@@ -31,10 +31,10 @@
 | **Laurel** | The crest's laurel branches | Batch medal on the card, award badges (MOM, Best Defender, tournament awards) |
 
 Rules:
-- For now we use the **PNG** crest (`assets/brand/crest.png`, 309×360, extracted from `card-mock.html`), with its white background removed (outer area transparent, inner white band kept). Swap in **SVG** versions when the alumni association provides them. The **bird mark** has no file yet: it will be provided.
+- For now we use the **PNG** crest (`assets/brand/crest.png`, 309×360, extracted from `card-mock.html`), with its white background removed (outer area transparent, inner white band kept). Swap in **SVG** versions when the alumni association provides them. The **bird mark** is cut from the crest for now (`assets/brand/bird.png`, 107×89; sharp up to ~64 px tall), until the SVG arrives.
 - Leave clear space around a logo of at least the height of the bird's wing.
 - Never stretch, recolour or place a logo on a busy photo.
-- **Wordmark**: "LEGACY" in the display font, uppercase, letter-spacing `0.04em` (the code shows "BBHSAAFT" until the rename step).
+- **Wordmark**: "LEGACY" in the display font, uppercase, letter-spacing `0.04em`.
 
 ---
 
@@ -274,7 +274,7 @@ Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV gl
 | Profile card view | `min(360px, 100%)` wide on mobile (328 px on a 360 px screen after page padding), 420 px (desktop) | reveal, flip, tilt, twinkle |
 | Mini card | 120 px wide | squads (desktop), leaderboard top 3, search results |
 | **Story PNG** | 1080 × 1920 canvas | background: `radial-gradient(circle at 50% 45%, #13224D, #070E22 70%)` + the card's stripe pattern at 50% strength + a soft sky glow behind the card. Card **860 px wide**, centred horizontally, its centre at y ≈ 900 (stories put UI at the top and bottom). **No other text.** |
-| **Link preview** | 1200 × 630 | same background; card 560 px tall on the left (x 80), crest + "BBHSAAFT" wordmark image on the right |
+| **Link preview** | 1200 × 630 | same background; card 560 px tall on the left (x 80), crest + "LEGACY" wordmark image on the right |
 
 **Rendering** (`teckstack.md` section 7): one `PlayerCard` React component. The story PNG is a Playwright screenshot of `/card-render/[personId]`, cached in `generated-cards` by `card_version`. Fonts, crest and icons are loaded from local files on that page, never from a CDN. Wait for `document.fonts.ready` and image `decode()` before the screenshot.
 
@@ -511,4 +511,4 @@ Follows `teckstack.md` 3.6:
 
 1. **SVG logos**: the alumni crest and bird as vectors (the PNG crest in `assets/brand/` works for now; the bird mark will be provided).
 2. **Custom football icons**: to be provided (ball, boot, ball-plus, glove, award ribbon, whistle, in one consistent style) before Phase 4. The mock uses stand-in icons.
-3. **App name decided: Legacy.** Replace "BBHSAAFT" in the wordmark, metadata and OG image in step `phase-1/1.2a-rename`.
+3. **App name: Legacy.** Done in the code (step `phase-1/1.2a-rename`); the OG image uses it when it's built in step 4.5.

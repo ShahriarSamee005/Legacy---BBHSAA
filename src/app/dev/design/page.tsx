@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
 export const metadata: Metadata = {
-  title: "Design system · BBHSAAFT",
+  title: "Design system · Legacy",
   robots: { index: false, follow: false },
 };
 

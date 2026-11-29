@@ -22,7 +22,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "BBHSAAFT",
+  title: "Legacy",
   description: "Blue Bird High School alumni football: fixtures, results, teams and player cards.",
 };
 

@@ -9,7 +9,7 @@ test.describe("home (placeholder)", () => {
     page.on("pageerror", (err) => errors.push(err.message));
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "BBHSAAFT" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Legacy" })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
