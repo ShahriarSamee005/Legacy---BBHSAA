@@ -1,0 +1,11 @@
+# Keep LF line endings everywhere (matches Prettier and CI on Linux),
+# regardless of each machine's core.autocrlf setting.
+* text=auto eol=lf
+
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
