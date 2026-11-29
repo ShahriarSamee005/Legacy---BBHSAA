@@ -1,0 +1,11 @@
+{
+  "attribution": { "commit": "", "pr": "" },
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(gh:*)",
+      "PowerShell(git push:*)",
+      "PowerShell(gh:*)"
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+# CLAUDE.md — BBHSAAFT
+
+## Project
+Mobile-first web app for one school's alumni football tournaments (Blue Bird High School Alumni
+Association, Sylhet): one organisation, many tournaments, global admins, football only (futsal =
+football). Every account creates a permanent football ID and a shareable card; teams are permanent
+with changing squads; admins build tournaments and enter matches live from a phone. Stats,
+standings, leaderboards and ratings are always derived from match events, never typed.
+Public pages need no login.
+Stack: Next.js (App Router, TS, `proxy.ts`) + Tailwind 4 + shadcn/ui + Motion on Vercel; Supabase
+(Postgres, Auth Google/Facebook, Storage, Realtime); all permissions enforced by RLS and
+security-definer functions. Node 22, pnpm.
+Hosting: free plans only (Supabase Free, Vercel Hobby, Sentry Developer). Don't add anything that
+needs a paid plan.
+
+## Specs (read the cited sections before every step; never build from memory)
+- `plan.md` — phases, steps, gates, definition of done
+- `docs/prd.md` — requirements, business rules, decided + open questions (section 10)
+- `docs/appflow.md` — flows and routes
+- `docs/schema.md` — database, functions, RLS, storage
+- `docs/design.md` — UI, tokens, card behaviour
+- `docs/card-mock.html` — the card reference (exact CSS to port)
+- `docs/teckstack.md` — tools, architecture, free-plan limits
+- `assets/brand/` — brand files (crest PNG; more to come)
+
+### Which doc wins when they disagree
+1. `prd.md` for behaviour, rules and permissions
+2. `schema.md` for table, column, enum, function and bucket names, and RLS
+3. `appflow.md` for routes and flows
+4. Card: `card-mock.html` wins for CSS; `design.md` wins for behaviour. Other UI: `design.md`
+5. `teckstack.md` for tools only
+6. `plan.md` for scope and order
+Any disagreement you notice: stop and report it. Don't pick one silently.
+
+## How every step is run
+1. One step = one focused session (or a few), on its own branch.
+2. Start by naming the exact spec sections being implemented.
+3. Database first: migration → RLS → functions → pgTAP tests → generate types → then UI.
+4. Every step ends with its checks (tests + a manual check at phone width) before merging.
+5. Spec changes go into the docs first, then into code.
+
+## Definition of done (every step)
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; pgTAP passes for any DB change
+- [ ] Supabase types regenerated after migrations
+- [ ] RLS: a test proves the wrong user **can't** do it, not just that the right user can
+- [ ] Works at 360 px wide, in dark and light
+- [ ] No console errors; loading, empty and error states exist
+- [ ] Any new component added to `/dev/design`
+- [ ] Docs updated if behaviour changed
+
+## Branches
+`phase-<n>/<step>-<short-slug>`, e.g. `phase-1/1.3-identity-schema`. Never work on `main`.
+
+## Commands (TBD until step 1.1 scaffold exists)
+- Install: TBD (`pnpm install`)
+- Dev server: TBD
+- Typecheck / lint / unit tests: TBD (`pnpm typecheck` · `pnpm lint` (ESLint CLI) · `pnpm test`)
+- E2E: TBD
+- Local Supabase: TBD (`supabase start`; needs Docker Desktop)
+- DB tests (pgTAP): TBD (`supabase test db`)
+- New migration: TBD
+- Regenerate types: TBD
+
+## Hard rules
+- **Work locally only.** Never push, open PRs, use the `gh` CLI, or touch GitHub in any way.
+  The user does all remote git work.
+- **Commit only when the user asks.** No Claude/AI co-author or attribution lines in commits
+  or PR text.
+- **Ask before changing files.** Start each step with a plan that lists the files
+  you'll create, edit or delete. Once I approve it, you may change exactly those
+  files without asking again. Ask before touching anything not on the list, and
+  always ask before deleting anything.
+- **If the code needs something the spec doesn't say, stop and ask.** Spec changes go into the
+  docs first, then into code.
+- **Stay inside the current step's scope.** Note anything out of scope; don't build it.
+- Never put secrets in the repo; `.env.example` holds variable names only. Never expose the
+  Supabase secret key to the browser or through `NEXT_PUBLIC_*`. Don't use the legacy
+  `anon` / `service_role` keys.
+- Users never update rows directly: writes go through functions (`schema.md` principle 6).
+- Phone numbers never appear in public pages, URLs or API responses.

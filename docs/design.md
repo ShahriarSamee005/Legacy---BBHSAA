@@ -1,0 +1,514 @@
+# Design — BBHSAAFT
+
+> Working name: **BBHSAAFT** (Blue Bird High School Alumni Association Football Tournament). Final name TBD.
+> Companion to `prd.md`, `appflow.md`, `schema.md`, `teckstack.md`. Screen names and routes match `appflow.md`.
+> Stack: Next.js (App Router) + Tailwind CSS 4 + shadcn/ui + Motion. **English only.**
+> **Locked card:** `card-mock.html` is the reference. **The mock wins for card CSS** (sizes, positions, gradients); **this file wins for card behaviour** (states, photo modes, motion, data). More card references may be added later.
+> **Brand assets:** `../assets/brand/` (crest PNG now; SVGs, bird mark and football icons to come).
+
+---
+
+## 1. Design direction
+
+**Clean sports app everywhere, game-style only on the player card.**
+
+- App pages (fixtures, tables, profiles, admin) are clean, data-first and quick to scan, like FotMob or OneFootball.
+- The **player card** is the one place that goes full game style: a cut-corner glass frame, sparkles, diagonal stripes, a cut-out player.
+- **Dark by default**, with a light mode. Dark navy makes the card and live scores stand out.
+- **Brand comes from the school**: navy + sky blue from the alumni crest, royal blue from the school seal; the crest, bird and laurels as motifs.
+
+**Personality:** proud, community, a bit of matchday energy. Not corporate, not childish.
+
+---
+
+## 2. Brand assets
+
+| Asset | Source | Use |
+|---|---|---|
+| **Alumni crest** (shield, book, bird, laurels, "EST 1961") | Alumni Association logo | Card bottom-right, login screen, footer, admin header, app icon base |
+| **School seal** (round, globe + bird) | Blue Bird High School logo | About page and footer only. Too detailed for small sizes |
+| **Bird mark** | The flying bird from the crest | Top nav logo, loading spinner, empty states |
+| **Laurel** | The crest's laurel branches | Batch medal on the card, award badges (MOM, Best Defender, tournament awards) |
+
+Rules:
+- For now we use the **PNG** crest (`assets/brand/crest.png`, 309×360, extracted from `card-mock.html`), with its white background removed (outer area transparent, inner white band kept). Swap in **SVG** versions when the alumni association provides them. The **bird mark** has no file yet: it will be provided.
+- Leave clear space around a logo of at least the height of the bird's wing.
+- Never stretch, recolour or place a logo on a busy photo.
+- **Wordmark**: "BBHSAAFT" in the display font, uppercase, letter-spacing `0.04em`. Replace it when the real name is chosen.
+
+---
+
+## 3. Colour
+
+### 3.1 Brand palette (taken from the logos)
+| Token | Hex | From |
+|---|---|---|
+| `navy-950` | `#070E22` | app background (darker than the crest navy) |
+| `navy-900` | `#0C183C` | **crest navy** |
+| `navy-800` | `#13224D` | raised surfaces |
+| `navy-700` | `#1D2F63` | borders, hover |
+| `navy-600` | `#2A3F7A` | strong borders, pressed |
+| `royal-500` | `#2460A8` | **school seal blue** |
+| `royal-400` | `#3A78C2` | hover on royal |
+| `sky-500` | `#0BA8E4` | **bird blue**, the main accent |
+| `sky-400` | `#3DBDF0` | hover on sky |
+| `sky-200` | `#A8DFF7` | soft highlights |
+| `ice-50` | `#EEF6FC` | light-mode background |
+| `white` | `#FFFFFF` | |
+
+### 3.2 Semantic tokens
+| Token | Dark mode | Light mode | Used for |
+|---|---|---|---|
+| `--background` | `navy-950` | `ice-50` | page |
+| `--surface` | `navy-900` | `#FFFFFF` | cards, sheets, table rows |
+| `--surface-raised` | `navy-800` | `#FFFFFF` + shadow | popovers, dialogs, sticky headers |
+| `--border` | `navy-700` | `#D5E2EF` | dividers, inputs |
+| `--text` | `#F3F7FC` | `navy-900` | main text |
+| `--text-muted` | `#A3B1CC` | `#4A5B7C` | labels, meta |
+| `--text-subtle` | `#6E7FA3` | `#7A89A6` | large text and icons only |
+| `--primary` | `sky-500` | `royal-500` | primary buttons, active tab, links |
+| `--primary-foreground` | `navy-900` | `#FFFFFF` | text on primary |
+| `--accent` | `royal-500` | `sky-500` | secondary highlights, chips |
+| `--ring` | `sky-400` | `royal-400` | focus ring |
+
+> **Contrast rule:** white text on sky blue fails contrast (≈2.7:1). In dark mode, **sky buttons get navy text** (≈6.3:1). In light mode, primary switches to **royal blue with white text** (≈6.5:1), and links use royal blue, never sky.
+
+### 3.3 Status colours
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--live` | `#F04438` | `#D92D20` | LIVE badge, pulsing dot |
+| `--win` | `#22C55E` | `#15803D` | W in form guide |
+| `--draw` | `#A3B1CC` | `#6B7A99` | D |
+| `--loss` | `#F97066` | `#B42318` | L, destructive buttons |
+| `--yellow-card` | `#FACC15` | `#CA8A04` | card icon |
+| `--red-card` | `#EF4444` | `#DC2626` | card icon |
+| `--warning` | `#F79009` | `#B54708` | pending, warnings, "Pending sync" |
+| `--success` | `#22C55E` | `#15803D` | saved, approved |
+
+### 3.4 Team colours
+Each team sets its **own colour** at registration (`teams.primary_color`, any hex, picked from its jersey or logo). The app uses it for:
+- scoreboard and match-card accents (a 3 px bar beside the team name)
+- the two columns of the admin match console
+- the team page header accent
+- the logo fallback (short name on a shield in the team colour)
+
+**Readable text on a team colour** is worked out automatically: white if white has contrast ≥ 4.5:1 on the colour, otherwise `navy-900`.
+**Dark team colours on navy:** if the colour's contrast against `navy-900` is < 3:1, add a 1 px `rgba(255,255,255,.35)` outline wherever it's drawn as a shape.
+The **player card does not use team colours**. It's one fixed design for everyone (section 8).
+
+---
+
+## 4. Typography
+
+### 4.1 Fonts (English only)
+| Role | Font | Weights | Load via |
+|---|---|---|---|
+| **Display / numbers** (headlines, scores, ratings, jersey numbers, stats, the whole card) | **Barlow Condensed** | 600, 700, 800 (+ italics for the card) | `next/font/google` |
+| **Body / UI** | **Inter** | 400, 500, 600 | `next/font/google` |
+
+```css
+--font-display: "Barlow Condensed", system-ui, sans-serif;
+--font-body: "Inter", system-ui, sans-serif;
+```
+- Numbers always use `font-variant-numeric: tabular-nums` so scores and tables line up.
+- The card server render loads the same font files, so screen and PNG match exactly.
+
+### 4.2 Type scale (mobile → desktop)
+| Token | Font | Size / line | Weight | Use |
+|---|---|---|---|---|
+| `display-xl` | display | 56/56 → 72/72 | 800 | big score |
+| `display-lg` | display | 40/44 → 48/52 | 700 | page hero (tournament name) |
+| `display-md` | display | 28/32 → 32/36 | 700 | section titles, scoreboard score |
+| `title` | body | 18/26 | 600 | card titles, dialog titles |
+| `body` | body | 15/22 → 16/24 | 400 | default |
+| `body-strong` | body | 15/22 | 600 | names in lists |
+| `label` | body | 13/18 | 500 | form labels, meta, table headers (uppercase + `0.04em` tracking) |
+| `caption` | body | 12/16 | 400 | timestamps, footnotes |
+| `stat` | display | 24/24 | 700 | stat tiles in the app (not the card) |
+
+---
+
+## 5. Layout, spacing, shape
+
+| Item | Value |
+|---|---|
+| Spacing scale | 4-px base: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 |
+| Page padding | 16 mobile · 24 tablet · 32 desktop |
+| Max content width | 1120 px (tables and brackets can go full width) |
+| Breakpoints | `sm 640` · `md 768` · `lg 1024` · `xl 1280` (Tailwind defaults) |
+| Radius | `sm 6` (chips, inputs) · `md 10` (buttons) · `lg 14` (cards, sheets) · `full` (avatars, badges) |
+| Elevation (dark) | no shadows: separate layers with surface colour + 1 px border |
+| Elevation (light) | `0 1px 2px rgba(12,24,60,.06), 0 4px 12px rgba(12,24,60,.06)` |
+| Touch targets | ≥ 44 px everywhere · **≥ 56 px in the admin match console** |
+| Mobile nav height | 64 px bottom bar + safe-area inset |
+
+**Grid:** single column on mobile. On `lg`+: profile and team pages become two columns (main 2/3, side 1/3), and the tournament page keeps tabs at the top.
+
+---
+
+## 6. Icons and imagery
+
+- **UI icons:** `lucide-react`, 20 px in UI and 24 px in nav, stroke 1.75.
+- **Football icons** (custom SVG, same 1.75 stroke style, in `components/brand/icons`): ball (goal), boot (assist), ball-plus (G+A), glove (save), shield (clean sheet), award ribbon (Best Defender), star (MOM), trophy (win), shirt (appearance), yellow/red card rectangles, whistle (full time), laurel (awards).
+- **Player photos in the app:** circle avatars use the **original** photo, cropped square. Fallback: initials on a `navy-700` circle.
+- **Player photo on the card:** the cut-out (or original) positioned by `card_crop` (section 8.5).
+- **Team logos:** shown in a circle (card) or rounded square (app). Fallback: short name (e.g. "BF") on a shield in the team colour.
+- **Jersey photos:** shown on the team page header and the team register/manage screens, never on the card.
+- No stock photos.
+
+---
+
+## 7. Motion
+
+Library: **Motion** (`teckstack.md` 3.4). GSAP only for a future landing-page sequence.
+
+| Token | Value | Use |
+|---|---|---|
+| `duration-fast` | 120 ms | hover, press |
+| `duration-base` | 200 ms | tabs, sheets, toasts |
+| `duration-slow` | 400 ms | page transitions, card flip |
+| `ease-standard` | `cubic-bezier(.2,.8,.2,1)` | most things |
+| `ease-emphasis` | `cubic-bezier(.3,1.3,.5,1)` | card reveal (slight overshoot) |
+
+**Signature moments:**
+1. **Card reveal**: after onboarding and after a photo change, the card rises, scales 0.9 → 1, the sparkles fade in one by one, and a light sweep crosses the frame once (~900 ms).
+2. **Card flip**: tap the card to flip to the back (full stat list). 3D Y-axis rotation, 400 ms.
+3. **Card tilt**: desktop hover, max 6° 3D tilt; the frame highlight follows the cursor.
+4. **Sparkle twinkle**: the card's glints scale 0.8 ↔ 1 and fade 70% ↔ 100%, each on its own 2–3 s loop, out of sync.
+5. **Live dot**: red dot pulses every 1.6 s on LIVE badges.
+6. **Score bump**: when a live score changes, the number scales 1 → 1.25 → 1 and the row flashes sky for 600 ms.
+7. **Tab underline** slides between tabs.
+
+Everything respects `prefers-reduced-motion`: no tilt, no twinkle, flip becomes a cross-fade.
+
+---
+
+## 8. The player card (LOCKED)
+
+**Reference:** `card-mock.html` (static mock at base size; port it into the `PlayerCard` component rather than redrawing). Where the mock and this section differ on CSS, **the mock wins** (e.g. the mock's extra `.tmline` gradient under the team plate is part of the design). The mock's photo uses the `original` mask only because its placeholder is a drawing; the default mode is still `cutout` (8.5). **One design for every player**: no tiers, and no team colours except the no-logo fallback shield (8.8).
+
+### 8.1 Coordinate system
+- Base size **600 × 944** px (ratio ≈ 0.636). Everything below is in base pixels; the component scales the whole card with a single `transform: scale()` (or by setting a `--card-scale` variable), so positions never drift.
+- Layers, back to front: **frame → body (stripes) → photo → gloss → header → stats → footer → sparkles**.
+
+### 8.2 Shape and frame
+**Outline** (clip-path polygon, clockwise from top-left):
+`(62,0) (538,0) (600,56) (600,880) (430,936) (300,944) (170,936) (0,880) (0,56)`
+Cut top corners; the bottom slopes gently to a centre point.
+
+Each frame layer is the same polygon, inset by *d* (x moves toward the centre, y moves toward the vertical middle):
+| Layer | Inset *d* | Fill |
+|---|---|---|
+| Outer chrome | 0 | icy chrome: `linear-gradient(150deg,#fff,#9fc3de 12%,#e8f3fb 22%,#4d6f96 34%,#dcecf8 46%,#fff 52%,#6f93b8 64%,#eaf5fc 76%,#5b7fa6 88%,#fff)` + thin white diagonal streaks (`repeating-linear-gradient(125deg, transparent 0 38px, rgba(255,255,255,.75) 38px 41px, transparent 41px 95px)`) |
+| Dark groove | 10 | `linear-gradient(150deg,#0C183C,#1D2F63 40%,#0C183C 60%,#2A3F7A)` |
+| Inner bevel | 16 | `linear-gradient(150deg,#fff,#A8DFF7 30%,#fff 55%,#7fa6c8 80%,#fff)` |
+| Body | 20 | see 8.3 |
+
+**Card shadow:** `drop-shadow(0 0 24px rgba(168,223,247,.28)) drop-shadow(0 24px 40px rgba(0,0,0,.7))` on the card wrapper.
+
+**Sparkles:** 7 four-point stars (white, `drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px rgba(168,223,247,.95))`), on the frame at roughly: top-left corner, left side ~27% down, top centre, top-right corner, right side ~64% down, bottom-left corner, bottom-right. Sizes 25–54 px.
+
+### 8.3 Body
+- Base: `linear-gradient(160deg,#13224D,#0C183C 45%,#070E22)`.
+- **Diagonal stripes:** `repeating-linear-gradient(135deg, transparent 0 70px, rgba(168,223,247,.07) 70px 140px)`.
+- **Gloss bands** (above the photo): `linear-gradient(135deg, transparent 58%, rgba(255,255,255,.07) 58% 66%, transparent 66%)`, `linear-gradient(135deg, transparent 20%, rgba(255,255,255,.04) 20% 26%, transparent 26%)`.
+
+### 8.4 Header
+| Element | Position (base px) | Style |
+|---|---|---|
+| **Team logo ring** | left 34, top 40, 118 × 118 circle | 4 px chrome ring `linear-gradient(150deg,#fff,#7fa6c8 40%,#eaf5fc 65%,#4d6f96)`; inside `radial-gradient(circle at 40% 35%,#1D2F63,#0C183C 70%)`; logo fitted at ~70% of the circle; shadow `0 6px 16px rgba(0,0,0,.6)` |
+| **Player name** | left 168, top 52 | Barlow Condensed 700 italic **32 px**, white, one line |
+| Name underline | left 150, top 94, 270 × 2 | `linear-gradient(90deg, rgba(255,255,255,.2), #fff 30%, rgba(255,255,255,.15))` |
+| **Team plate** | left 152, top 100, 262 × 32 | right end cut at 92% (`clip-path: polygon(0 0,100% 0,92% 100%,0 100%)`); fill `linear-gradient(90deg, rgba(29,47,99,.95), rgba(29,47,99,.55))`; 2 px bottom line `#cfe6f6`; text 600 italic **20 px** `#DCE6F2`, 16 px left padding |
+| **Position + rating** | right 42, top 44, baseline-aligned, gap 12 | position 700 italic **30 px** `#DCE6F2` · rating 800 italic **76 px** white, `text-shadow 0 2px 10px rgba(0,0,0,.6)` |
+
+### 8.5 Player photo
+- **Photo box:** left 14, top 40, 572 × 650 (sits under the header and runs behind the stats panel).
+- **Head zone** (what auto-fit aims for): centre x = 300; top of head at y ≈ 165; head (crown to chin) ≈ 190 px tall; shoulders reach the stats line at y ≈ 626.
+- `card_crop` (`schema.md`) stores `x`, `y`, `zoom` as fractions of the source image, so the same crop fits any render size.
+- **Mode `cutout`** (default): the transparent PNG sits straight on the striped body. Only the bottom fades: `mask-image: linear-gradient(180deg, #000 78%, transparent 96%)`.
+- **Mode `original`** ("Keep original background"): the full photo, with all four edges faded into the body:
+  `mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 16%, #000 78%, transparent 96%)` with `mask-composite: intersect`.
+- The mock shows the `original` mask; `cutout` is described above (a visual reference for both may be added later).
+
+### 8.6 Stats panel
+- **Box:** left 30, right 30, top 626, height 160. Top line 1.5 px `rgba(220,236,248,.6)`, bottom line 1.5 px `rgba(220,236,248,.35)`, fill `linear-gradient(180deg, rgba(7,14,34,.55), rgba(7,14,34,.75))`. No rounded corners.
+- **Two columns, three rows each**, with a 2 px divider `linear-gradient(180deg, transparent, rgba(220,236,248,.65), transparent)`.
+- **Row:** `grid-template-columns: 32px 1fr auto; gap: 18px; padding: 0 34px 0 36px`.
+  - icon 28 px, colour `#E9EEF6`, stroke 1.9
+  - label Barlow Condensed 700 italic **31 px** `#B9C6DA`
+  - value Barlow Condensed 800 italic **40 px** white, right-aligned
+- **Stats by position** (left column top→bottom, then right column):
+
+| Position | Left column | Right column |
+|---|---|---|
+| GK | APP · CS · SAV | MOM · WIN · BDF |
+| DEF | APP · CS · BDF | GLS · WIN · MOM |
+| MID | APP · AST · GLS | G+A · MOM · WIN |
+| FWD | APP · GLS · AST | G+A · MOM · WIN |
+
+Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV glove · MOM star · BDF award ribbon · WIN trophy.
+
+### 8.7 Footer
+| Element | Position | Style |
+|---|---|---|
+| **Batch medal** | left 44, top 774, 104 × 104, fully inside the body | chrome ring `linear-gradient(#fff, #8fb6d6 35%, #e9f4fb 60%, #4d6f96)`; inner disc `radial-gradient(#1D2F63, #070E22)`; **laurel** of 14 leaves (7 each side, from the bottom up) in `linear-gradient(#A8DFF7, #0BA8E4)`; batch as two digits ("19") 800 italic 34 px white; "Batch" 700 italic 14 px `#A8DFF7`; small sky star at the bottom; shadow `0 4px 10px rgba(0,0,0,.6)` |
+| **Alumni crest** | right 56, top 786, height 84 | the crest PNG with its outer background removed |
+| Centre | empty | nothing between the medal and the crest |
+
+### 8.8 States
+| Situation | What the card shows |
+|---|---|
+| Fewer than 3 appearances | **"NEW"** in place of the rating (800 italic 52 px) |
+| No photo | a navy-700 head-and-shoulders silhouette in the head zone |
+| No team (free agent) | logo ring shows the bird mark; team plate reads **"Free agent"** |
+| Team has no logo | short name on a shield in the team colour inside the ring |
+| Long name | shrink from 32 → 24 px; still too long → first + last name; then ellipsis. Width limit: 300 px (must not reach the rating) |
+| Long team name | shrink 20 → 16 px, then ellipsis |
+| No batch | medal shows "—" |
+| Back of card (flip) | same frame and body; full career stats in two columns, previous teams as small logos, "Member since" year |
+
+### 8.9 Sizes and exports
+| Context | Size | Notes |
+|---|---|---|
+| Profile card view | `min(360px, 100%)` wide on mobile (328 px on a 360 px screen after page padding), 420 px (desktop) | reveal, flip, tilt, twinkle |
+| Mini card | 120 px wide | squads (desktop), leaderboard top 3, search results |
+| **Story PNG** | 1080 × 1920 canvas | background: `radial-gradient(circle at 50% 45%, #13224D, #070E22 70%)` + the card's stripe pattern at 50% strength + a soft sky glow behind the card. Card **860 px wide**, centred horizontally, its centre at y ≈ 900 (stories put UI at the top and bottom). **No other text.** |
+| **Link preview** | 1200 × 630 | same background; card 560 px tall on the left (x 80), crest + "BBHSAAFT" wordmark image on the right |
+
+**Rendering** (`teckstack.md` section 7): one `PlayerCard` React component. The story PNG is a Playwright screenshot of `/card-render/[personId]`, cached in `generated-cards` by `card_version`. Fonts, crest and icons are loaded from local files on that page, never from a CDN. Wait for `document.fonts.ready` and image `decode()` before the screenshot.
+
+---
+
+## 9. Card photo step (onboarding, edit profile, add unclaimed player)
+
+Full-screen sheet (mobile) / dialog (desktop). Flow in `appflow.md` 2a.
+
+1. **Pick**: two big buttons, **Take photo** and **Choose from gallery**. Tip below: *"Face the camera, shoulders in view, good light."*
+2. **Working**: the card preview with a shimmer over the photo area and the status text *"Finding you…"* → *"Removing background…"* (≈1–2 s on a mid-range phone).
+3. **Preview**: the **real card** (with the player's name, team and stats) at 320 px wide.
+   - Drag to move, pinch or use the zoom slider (1×–3×). A faint head-zone outline shows while dragging.
+   - Toggle: **Keep original background** (switches mode `cutout` ↔ `original`).
+   - Several faces found: small face thumbnails above the card; tap to switch.
+   - Warnings as an amber inline note: *"Small photo, your card may look blurry."* / *"We couldn't find a face, position it yourself."*
+4. **Save** (primary) · **Choose another photo** (secondary).
+
+---
+
+## 10. Components
+
+Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMenu, Command, Input, Select, Switch, RadioGroup, Slider, Sonner, Table, Avatar, Badge, Skeleton, Tooltip). Custom components live in the feature folders listed in `teckstack.md` 3.6.
+
+### 10.1 Shell and navigation
+| Component | Notes |
+|---|---|
+| `AppShell` | top nav (desktop) or bottom tab bar (mobile) + content |
+| `TopNav` | bird mark + wordmark · Home, Tournaments, Teams, Players · search · avatar menu |
+| `BottomNav` | Home · Tournaments · Teams · Players · Me. Active tab in `--primary` with a 2 px top bar. Badge dot on Me for invites |
+| `PageHeader` | title, optional subtitle, actions; hero variant with the card's stripe pattern at 50% |
+| `ThemeToggle` | system / dark / light |
+| `BlockedScreen` | full-page message for blocked accounts (appflow 13c), crest + text + sign-out |
+
+### 10.2 Identity bits
+| Component | Notes |
+|---|---|
+| `PlayerAvatar` | sizes 24/32/40/56/96; original photo or initials; optional jersey-number badge |
+| `TeamBadge` | logo or short-name shield in the team colour; sizes 20/28/40/64 |
+| `TeamColorBar` | 3 px vertical bar in the team colour (with outline rule from 3.4) |
+| `PositionChip` | GK / DEF / MID / FWD: GK amber, DEF sky, MID royal, FWD red-orange, each on a navy tint |
+| `BatchTag` | `B'19` style, outlined (app pages; the card uses the medal) |
+| `ClaimedBadge` | small check for claimed profiles; "Unclaimed" muted text otherwise |
+
+### 10.3 Player card
+| Component | Notes |
+|---|---|
+| `PlayerCard` | the locked card (section 8). Props: `name, teamName, teamLogoUrl, teamShortName, teamColor, position, rating \| null, batchYear, photo { url, mode, crop } \| null, stats[6]`. Pure and presentational: no data fetching. `variant: 'interactive' \| 'static'` (static for the render page) |
+| `PlayerCardBack` | flip side |
+| `CardPhotoStep` | section 9; wraps MediaPipe + `react-easy-crop` |
+| `ShareCardButton` | fetches `/api/card/[id]/story.png` → Web Share API with file → download fallback; loading state "Making your card…" |
+
+### 10.4 Stats and data
+| Component | Notes |
+|---|---|
+| `StatTile` | icon + big value + label; grids of 2 (mobile) or 4 (desktop) |
+| `StatGrid` | the career stats block |
+| `FormGuide` | last 5 results as W/D/L pills |
+| `StandingsTable` | sticky team column; `# · Team · P · W · D · L · GD · Pts` (GF/GA hidden on mobile); team colour bar beside each name |
+| `Bracket` | custom SVG/CSS; horizontal scroll on mobile, rounds as columns, connectors in `--border`, winner path in `--primary` |
+| `LeaderboardList` | rank, avatar, name, team badge, value; top 3 as mini cards on desktop |
+| `EmptyState` | bird mark + one line + one action |
+
+### 10.5 Matches
+| Component | Notes |
+|---|---|
+| `MatchCard` | row: time or status · team colour bar + badge + name · score · name + badge + bar. States: **scheduled**, **live** (LIVE dot + minute, score in `--primary`), **finished** (FT, winner bold), **cancelled** (struck through) |
+| `LiveBadge` | red pill + pulsing dot + "LIVE" |
+| `Scoreboard` | match page hero: big badges with team colour glow, `display-xl` score, status, penalties line |
+| `EventTimeline` | centre line; home events left, away right; icon + minute + player (+ assist) |
+| `LineupList` | two columns; starters, then "Subs" divider; jersey number, name, position, event icons |
+| `AwardRow` | laurel icon + MOM / Best Defender + player |
+
+### 10.6 Forms, flows, moderation
+| Component | Notes |
+|---|---|
+| `PersonSearch` | shadcn Command; avatar, name, batch, team, claimed state; deleted profiles never shown |
+| `ImageUpload` | for team logo and jersey: pick → square crop → preview → upload with progress |
+| `TeamColorPicker` | hex input + swatch + **eyedropper** over the uploaded logo/jersey preview; shows the computed text colour on a sample chip |
+| `ConfirmDialog` | destructive actions use a `--loss` button and need typed confirmation for delete |
+| `ApprovalItem` | admin queue row: what, who, side-by-side compare (claims), Approve / Reject |
+| `ReportProfileDialog` | RadioGroup (Fake or pretending to be someone · Inappropriate photo · Other) + optional note (500 chars) + Submit |
+| `ModerationActions` | admin: Remove photo · Delete profile + block email · Unlink + block email · Dismiss. Each opens a dialog that lists exactly what will happen and needs a reason. Delete is disabled with a tooltip when the profile has match history |
+| `SaveStatus` | `Saving…` · `Saved ✓` · `Pending sync` (amber, count of queued items) · `Failed — Retry` (red); fixed in the console header |
+
+### 10.7 Admin match console
+| Component | Notes |
+|---|---|
+| `JerseySheetInput` | numeric keypad field; each number becomes a chip (photo + name green · "unknown" amber → quick add · "duplicate" red). First N chips labelled **Starter**, rest **Sub** |
+| `EventPad` | two columns in the **team colours** (text colour per 3.4): **Goal**, **Own goal**, **Yellow**, **Red**; ≥ 56 px; **Undo** below |
+| `PlayerPicker` | bottom sheet of that team's lineup as big jersey-number tiles |
+| `MatchClock` | elapsed minutes from `started_at`; tap to adjust |
+| `FullTimeChecklist` | steps from appflow 8d with done states; **Confirm full time** disabled until the required steps are done |
+| Pending events | queued events show a small clock icon and amber left border until confirmed |
+
+---
+
+## 11. Screen layouts
+
+Mobile first. "Desktop" notes say what changes at `lg`.
+
+### 11.1 Public
+
+**Home `/`**
+1. Live tournament banner (hero, stripe pattern).
+2. **Live now** (hidden if none) · 3. **Upcoming** (next 5, by day) · 4. **Recent results** · 5. **Top scorers** (top 5).
+6. Logged out: a CTA with a mini card, "Create your football ID".
+Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
+
+**Tournaments `/tournaments`**: segmented control (Live · Upcoming · Completed) → tiles (name, season, dates, team count, status).
+
+**Tournament `/tournaments/[slug]`**: hero header; sticky scrollable tabs **Overview · Fixtures · Results · Standings · Leaderboards · Teams**. Fixtures and Results grouped by stage → round; Standings = one table per group, then the bracket; Leaderboards = category chips (Goals · Assists · Saves · Clean sheets · MOM · Best Defender); Overview = format, teams grid, tournament awards (laurel style) when completed.
+
+**Match `/matches/[id]`**: `Scoreboard` hero; tabs **Timeline · Lineups · Info**; live score bump.
+
+**Teams `/teams`**: search + grid of tiles (badge, name, colour bar, owner, squad count).
+
+**Team `/teams/[id]`**: header with large badge, name, jersey photo, owner, captain, team colour accent; **Manage** for owner/captain. Squad grouped GK / DEF / MID / FWD (desktop: mini cards grid). Record: W/D/L, `FormGuide`, recent results.
+
+**Players `/players`**: search + filter chips (batch, position, team) → list (avatar, name, team badge, position).
+
+**Player `/players/[id]`**
+- Header: avatar 96, name, nickname, `PositionChip`, `BatchTag`.
+- Segmented toggle **Profile | Card**. Profile: current team, previous teams (badge chips), `StatGrid`, per-tournament stats (accordion), recent matches. Card: `PlayerCard` large + **Share to story** + "Tap card to flip".
+- Own profile overflow: **Edit**, **Change card photo**, **Leave team**. Others (logged in): **Report profile**.
+- Desktop: two columns, card always visible on the right.
+
+**Owner `/owners/[id]`**: avatar, name, "Owner of N teams"; a section per team (badge, name, squad avatars); link to his player profile if he plays.
+
+### 11.2 Auth and account
+- **Login `/login`**: navy background with stripes, crest centred, wordmark, line "Your alumni football ID", **Continue with Google** (primary), **Continue with Facebook**. Small print: *"We use your email to keep one profile per person."*
+- **Blocked / no-email**: `BlockedScreen` with the matching message (appflow 2 and 13c).
+- **Onboarding `/onboarding`**: step 1 "Has someone already added you?" + `PersonSearch` → **This is me** → claim message. Step 2 form: full name, nickname, batch, position (4 big tiles). Step 3 `CardPhotoStep` (skippable). Finish with the **card reveal**.
+- **Me `/me`**: profile form; links to Invites, Claims, My teams, My card, Change card photo; theme toggle; sign out.
+- **Invites**, **Claims**: status cards (pending amber, approved green, rejected red + reason, cancelled muted).
+- **Create ID with a pending claim**: `ConfirmDialog` (non-destructive style) *"This cancels your claim for {name}."* before saving.
+
+### 11.3 Team management
+- **Register `/teams/register`**: name, short name, **logo** (`ImageUpload`), **jersey photo** (`ImageUpload`), **team colour** (`TeamColorPicker` with eyedropper on the two uploads), live preview of a `MatchCard` row and `TeamBadge` in that colour; note "An admin will review this"; submitted state shows **Pending**.
+- **Manage `/teams/[id]/manage`**: tabs **Squad · Invites · Claims · Team** (Team tab: owner and admin only, same fields as register). Squad: inline jersey edit, captain crown, row menu (Make captain (owner), Change position, Remove, Add card photo for unclaimed players). Buttons **Invite player**, **Add player not on app**.
+
+### 11.4 Admin
+- **Admin home `/admin`**: count tiles (Pending teams · Pending claims · **Open reports** · Today's matches) → queue lists.
+- **Teams `/admin/teams`**: table with status filter; **Create team** (same fields; owner search or create unclaimed owner).
+- **People `/admin/people`**: search table; row menu Edit, Merge, **Moderate** (`ModerationActions`).
+- **Reports `/admin/reports`**: list of open reports grouped by profile (photo, name, reasons count, latest note, has match history yes/no) → detail drawer with all reports on that profile + `ModerationActions`.
+- **Blocked `/admin/blocked`**: table (email, reason, date, admin, linked profile) + **Unblock** (reason required).
+- **Tournaments `/admin/tournaments/[id]`**: stepper (Details → Settings → Teams → Stages → Fixtures → Publish), then management tabs; fixture editor table.
+- **Match console `/admin/matches/[id]`**: full-screen, no app nav. Header: back · compact `Scoreboard` · `MatchClock` · `SaveStatus`. Body by state: Scheduled (two `JerseySheetInput` panels + Same as last match + photo + Start), Live (`EventPad` + editable events + End), Full time (`FullTimeChecklist`), Finished (summary + Reopen with reason).
+- **Admins**, **Settings** (rating weights form with a live preview of 3 sample `PlayerCard`s).
+
+### 11.5 System states (every screen)
+- **Loading**: skeletons shaped like the content (never spinners for lists); the card skeleton is the frame outline with a shimmer.
+- **Empty**: `EmptyState` with one clear action.
+- **Error**: inline message + Retry; full-page errors keep the nav.
+- **Offline**: thin amber bar at the top.
+
+---
+
+## 12. Accessibility
+
+- Text contrast ≥ 4.5:1 (≥ 3:1 for text ≥ 24 px). Section 3 already follows this.
+- Visible focus ring: 2 px `--ring` + 2 px offset.
+- Never colour alone: W/D/L pills have letters; yellow/red cards have labels; LIVE has text; team colour bars sit beside names.
+- Touch targets ≥ 44 px (56 px in the console).
+- `prefers-reduced-motion` honoured (section 7).
+- Alt text: avatar = player name; team logo = team name; the card has `aria-label="Player card: {name}, {position}, rating {rating}"` and its stats are also readable as text (visually hidden list).
+
+---
+
+## 13. Implementation notes
+
+### 13.1 Tailwind v4 theme (`styles/globals.css`)
+```css
+@import "tailwindcss";
+
+/* dark mode follows the .dark class set by next-themes, not the OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* note: these sky-* tokens replace Tailwind's built-in sky-500/400/200.
+   Use only the brand tokens below; don't mix in other Tailwind sky shades. */
+@theme {
+  --color-navy-950: #070E22;  --color-navy-900: #0C183C;
+  --color-navy-800: #13224D;  --color-navy-700: #1D2F63;
+  --color-navy-600: #2A3F7A;
+  --color-royal-500: #2460A8; --color-royal-400: #3A78C2;
+  --color-sky-500: #0BA8E4;   --color-sky-400: #3DBDF0;  --color-sky-200: #A8DFF7;
+  --color-ice-50: #EEF6FC;
+
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+  --ease-standard: cubic-bezier(.2,.8,.2,1);
+  --ease-emphasis: cubic-bezier(.3,1.3,.5,1);
+}
+
+:root {                     /* light */
+  --background: #EEF6FC; --surface: #FFFFFF; --surface-raised: #FFFFFF;
+  --border: #D5E2EF; --text: #0C183C; --text-muted: #4A5B7C; --text-subtle: #7A89A6;
+  --primary: #2460A8; --primary-foreground: #FFFFFF;
+  --accent: #0BA8E4; --ring: #3A78C2;
+  --live: #D92D20; --win: #15803D; --draw: #6B7A99; --loss: #B42318; --warning: #B54708;
+  --success: #15803D; --yellow-card: #CA8A04; --red-card: #DC2626;
+}
+.dark {                     /* default */
+  --background: #070E22; --surface: #0C183C; --surface-raised: #13224D;
+  --border: #1D2F63; --text: #F3F7FC; --text-muted: #A3B1CC; --text-subtle: #6E7FA3;
+  --primary: #0BA8E4; --primary-foreground: #0C183C;
+  --accent: #2460A8; --ring: #3DBDF0;
+  --live: #F04438; --win: #22C55E; --draw: #A3B1CC; --loss: #F97066; --warning: #F79009;
+  --success: #22C55E; --yellow-card: #FACC15; --red-card: #EF4444;
+}
+```
+Map these to shadcn's variable names (`--card` = `--surface`, `--popover` = `--surface-raised`, `--foreground` = `--text`, `--muted-foreground` = `--text-muted`, `--destructive` = `--loss`). Use `next-themes` with `defaultTheme="dark"`.
+
+**Card tokens** live in `features/player-cards/card.css`, scoped to `.player-card`. They are **not** themed: the card looks the same in light and dark mode.
+
+### 13.2 Where design code lives
+Follows `teckstack.md` 3.6:
+- `components/ui/`: shadcn primitives (generated)
+- `components/brand/`: Logo, BirdMark, Laurel, Wordmark, StripePattern, football icons
+- `features/player-cards/`: PlayerCard, PlayerCardBack, card.css, CardPhotoStep, ShareCardButton, render page helpers
+- `features/moderation/`: ReportProfileDialog, ModerationActions, BlockedScreen
+- other features as listed in `teckstack.md`
+
+### 13.3 Visual checks
+- A **`/dev/design`** page (development only; 404 in production) lists every component in every state, including `PlayerCard` in all 4 positions, NEW, no photo, free agent, long name, and both photo modes.
+- A Playwright **visual snapshot test** compares `/card-render/[fixture]` (fixture data = the mock's player) against a baseline screenshot of `card-mock.html` (small pixel tolerance). Baselines are made and checked inside the official Playwright Docker image so fonts render the same everywhere. It runs in CI and fails on unintended card changes.
+
+---
+
+## 14. Open items
+
+1. **SVG logos**: the alumni crest and bird as vectors (the PNG crest in `assets/brand/` works for now; the bird mark will be provided).
+2. **Custom football icons**: to be provided (ball, boot, ball-plus, glove, award ribbon, whistle, in one consistent style) before Phase 4. The mock uses stand-in icons.
+3. **Final app name**: replace "BBHSAAFT" in the wordmark and the OG image.

@@ -1,0 +1,631 @@
+# Schema — Alumni Football Tournament App
+
+> Database: **Supabase Postgres**. Companion to `prd.md` and `appflow.md`.
+> Rule numbers like (6.3) point to `prd.md` section 6.
+
+---
+
+## 1. Design principles
+
+1. **Sport-neutral core, sport-specific edges.** `people`, `teams`, `tournaments` and `matches` carry a `sport` column. Football-only data lives in `football_*` tables. Cricket adds `cricket_*` tables later.
+2. **Person ≠ account.** A `person` is a real human (player or owner). An `account` is a login. `people.account_id` is null for **unclaimed** profiles.
+3. **Events are the truth.** Totals are never stored by hand. Stats, scores, standings and ratings come from lineups, events, full-time entries and awards.
+4. **Never lose history.** Memberships end (`left_at`) instead of being deleted. Lineups and events store the team, jersey number and position used on the day.
+5. **Permissions live in the database.** Row-level security (RLS) on every table. Multi-step writes go through Postgres functions so they're all-or-nothing.
+6. **Users never update rows directly.** RLS can't limit *which columns* change, so self-edits (profile, phone) go through functions (`update_my_profile`), and `update` is revoked from `authenticated` on `accounts`, `people`, `people_private` and `football_profiles`. Locked columns (`account_id`, `deleted_at`, `is_admin`, `status`, `card_version`, …) can only change inside functions.
+7. **One organisation, one timezone.** All "today" logic uses `app_timezone()` (returns `'Asia/Dhaka'`); the app uses the same constant.
+
+---
+
+## 2. Entity overview
+
+```mermaid
+erDiagram
+    accounts ||--o| people : "claims / is"
+    people ||--o| football_profiles : has
+    people ||--o{ claims : "claimed by"
+    people ||--o{ team_members : "member of"
+    teams ||--o{ team_members : has
+    people ||--o{ teams : "owns (owner_person_id)"
+    teams ||--o{ invites : sends
+    tournaments ||--o{ tournament_teams : includes
+    teams ||--o{ tournament_teams : "enters"
+    tournaments ||--o{ stages : has
+    stages ||--o{ groups : has
+    groups ||--o{ group_teams : has
+    stages ||--o{ matches : has
+    matches ||--o{ match_lineups : has
+    matches ||--o{ match_events : has
+    matches ||--o{ match_player_stats : has
+    matches ||--o{ match_awards : has
+    matches ||--o{ match_team_sheets : has
+    tournaments ||--o{ tournament_awards : has
+```
+
+---
+
+## 3. Enums
+
+```sql
+create type sport              as enum ('football', 'cricket');
+create type football_position  as enum ('GK', 'DEF', 'MID', 'FWD');
+create type team_status        as enum ('pending', 'active', 'rejected', 'archived');
+create type claim_status       as enum ('pending', 'approved', 'rejected', 'cancelled');
+create type invite_status      as enum ('pending', 'accepted', 'declined', 'cancelled');
+create type membership_end     as enum ('left', 'removed', 'merged');
+create type tournament_status  as enum ('draft', 'upcoming', 'live', 'completed');
+create type stage_type         as enum ('league', 'knockout');
+create type match_status       as enum ('scheduled', 'live', 'finished', 'cancelled');
+create type match_side         as enum ('home', 'away');
+create type football_event     as enum ('goal', 'own_goal', 'yellow_card', 'red_card');
+create type match_award_type   as enum ('motm', 'best_defender');
+create type account_status     as enum ('active', 'blocked');
+create type card_photo_mode    as enum ('cutout', 'original');
+create type report_reason      as enum ('fake_or_impersonation', 'inappropriate_photo', 'other');
+create type report_status      as enum ('open', 'dismissed', 'actioned');
+```
+
+---
+
+## 4. Tables
+
+Types: `uuid` PKs default `gen_random_uuid()`; `timestamptz` defaults `now()`.
+
+### 4.1 Identity
+
+#### `accounts`
+One row per login. Created by a trigger on `auth.users` insert.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | = `auth.users.id` |
+| email | text null | from auth provider; **null = provider gave none → account starts `blocked`** |
+| display_name | text | from auth provider |
+| is_admin | boolean not null default false | global admin |
+| status | account_status not null default 'active' | |
+| blocked_reason | text null | `no_email`, `blocklisted`, `duplicate_email`, or the admin's reason |
+| blocked_at / blocked_by | timestamptz / uuid null | |
+| created_at | timestamptz | |
+
+```sql
+create unique index accounts_email_unique on accounts (lower(email)) where email is not null;
+```
+
+**Sign-up trigger** (`on auth.users insert`, `security definer`, fixed `search_path`): creates the `accounts` row. If the email is null → `status = 'blocked'`, `blocked_reason = 'no_email'`. If the email is in `blocked_emails` → `status = 'blocked'`, `blocked_reason = 'blocklisted'`. If another account already has the same email (identity linking didn't merge them) → the row is inserted with `email = null`, `status = 'blocked'`, `blocked_reason = 'duplicate_email'` (so the unique index can't fail). The trigger never raises an error (that would break Supabase sign-up); the app checks `status` on every session and signs blocked users out with a message.
+
+> One account per email: turn on Supabase **automatic identity linking** (verified emails), so Google and Facebook with the same email become one `auth.users` row. The unique index above is the safety net. Verify both behaviours with real accounts in step 1.4 (Facebook emails may not count as verified; Supabase itself may reject a provider login with no email at the callback, before this trigger runs).
+
+#### `blocked_emails`
+| Column | Type | Notes |
+|---|---|---|
+| email | text PK | stored lower-case |
+| reason | text not null | |
+| person_id | uuid null → people.id | the profile that caused the block, if any |
+| blocked_by | uuid → accounts.id | |
+| blocked_at | timestamptz | |
+
+#### `people`
+A real human: player, owner, or both. **Sport-neutral.**
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| account_id | uuid null unique → accounts.id | **null = unclaimed** |
+| full_name | text not null | English |
+| nickname | text null | |
+| batch_year | smallint null | school batch, e.g. 2019 (card shows the last two digits) |
+| photo_path | text null | **original** photo, Storage path in `avatars` |
+| created_by | uuid → accounts.id | who made the record |
+| created_at / updated_at | timestamptz | |
+| deleted_at | timestamptz null | **set = profile deleted by an admin**; hidden from every public read |
+| deleted_by | uuid null → accounts.id | |
+| delete_reason | text null | |
+
+Index: `people (batch_year)`, trigram index on `full_name` for search (`pg_trgm`).
+Every public view and RLS read policy filters `deleted_at is null`.
+
+#### `people_private`
+Kept separate so RLS can hide it completely from the public.
+| Column | Type | Notes |
+|---|---|---|
+| person_id | uuid PK → people.id on delete cascade | |
+| phone | text null | entered by the person (`create_football_id`, `update_my_profile`) or by an admin for unclaimed people (`admin_create_person`); readable by admins + the person only |
+
+#### `football_profiles`
+The **footballer's ID**. Every account creates one at onboarding (owners too), so every claimed person has one; unclaimed owners created by an admin may not.
+| Column | Type | Notes |
+|---|---|---|
+| person_id | uuid PK → people.id | |
+| position | football_position not null | current main position |
+| bio | text null | |
+| card_cutout_path | text null | background-removed PNG in `avatars` |
+| card_photo_mode | card_photo_mode not null default 'cutout' | `original` = player chose "Keep original background" |
+| card_crop | jsonb null | `{ "x": 0.12, "y": 0.05, "zoom": 1.35 }`: position of the photo in the card frame, as fractions, so it can be re-framed later |
+| card_version | integer not null default 1 | bumped on any change that affects the card image; part of the cache key (see "card_version bumps" below) |
+| created_at / updated_at | timestamptz | |
+
+**card_version bumps** (triggers, so no code path can forget):
+- `people`: `full_name`, `batch_year`, `photo_path` change → that person
+- `football_profiles`: `position`, `card_cutout_path`, `card_photo_mode`, `card_crop` change → that person
+- `team_members`: insert, `left_at` change → that person (team on the card changes)
+- `teams`: `name`, `short_name`, `logo_path`, `primary_color` change → every current member
+- `finish_match` / `reopen_match` → every player in that match's lineups (stats change even when the rating doesn't)
+
+#### `claims`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| person_id | uuid → people.id | the unclaimed profile |
+| account_id | uuid → accounts.id | who is claiming |
+| status | claim_status default 'pending' | |
+| message | text null | "I'm Rahim from batch 2012" |
+| reviewed_by | uuid null → accounts.id | |
+| reviewed_at | timestamptz null | |
+| reject_reason | text null | |
+| created_at | timestamptz | |
+
+Constraints:
+```sql
+create unique index one_pending_claim_per_person
+  on claims (person_id) where status = 'pending';
+create unique index one_pending_claim_per_account
+  on claims (account_id) where status = 'pending';
+```
+
+---
+
+### 4.2 Teams
+
+#### `teams`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| sport | sport not null default 'football' | |
+| name | text not null | |
+| short_name | text null | 3–4 letters, for scoreboards |
+| logo_path | text null | Storage path in `team-logos`; **optional** everywhere, can be added later |
+| jersey_path | text null | Storage path in `team-jerseys`; optional |
+| primary_color | text not null default '#2460A8' | hex, `check (primary_color ~ '^#[0-9A-Fa-f]{6}$')`; optional in forms (default used); readable text colour is computed in the app |
+| status | team_status not null default 'pending' | |
+| owner_person_id | uuid not null → people.id | owner can be unclaimed |
+| captain_person_id | uuid null → people.id | must be a current member (trigger) |
+| requested_by | uuid null → accounts.id | null if admin-created |
+| reviewed_by | uuid null → accounts.id | |
+| reviewed_at | timestamptz null | |
+| reject_reason | text null | |
+| created_at / updated_at | timestamptz | |
+
+```sql
+create unique index team_name_unique
+  on teams (sport, lower(name)) where status in ('pending', 'active');
+```
+
+#### `team_members`
+Current squad **and** history in one table.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| team_id | uuid → teams.id | |
+| person_id | uuid → people.id | |
+| sport | sport not null | copied from team (trigger), used for the one-team rule |
+| jersey_number | smallint null | 0–99 |
+| joined_at | timestamptz default now() | |
+| left_at | timestamptz null | **null = current member** |
+| end_reason | membership_end null | |
+| added_by | uuid → accounts.id | |
+
+```sql
+-- Rule 6.1.1: one team per sport at a time
+create unique index one_current_team_per_sport
+  on team_members (person_id, sport) where left_at is null;
+
+-- Jersey numbers unique within the current squad
+create unique index jersey_unique_in_squad
+  on team_members (team_id, jersey_number)
+  where left_at is null and jersey_number is not null;
+```
+
+#### `invites`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| team_id | uuid → teams.id | |
+| person_id | uuid → people.id | must have `account_id` (check in function) |
+| invited_by | uuid → accounts.id | |
+| status | invite_status default 'pending' | |
+| created_at / responded_at | timestamptz | |
+
+```sql
+create unique index one_pending_invite
+  on invites (team_id, person_id) where status = 'pending';
+```
+
+---
+
+### 4.3 Tournaments
+
+#### `tournaments`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| sport | sport not null default 'football' | |
+| name | text not null | |
+| slug | text unique not null | for URLs |
+| season_year | smallint not null | |
+| status | tournament_status default 'draft' | |
+| start_date / end_date | date null | |
+| logo_path | text null | optional, Storage path in `tournament-media` |
+| banner_path | text null | optional, Storage path in `tournament-media` |
+| players_on_field | smallint not null default 6 | starters = first N sheet lines |
+| squad_size | smallint not null default 10 | max lines on a team sheet |
+| match_minutes | smallint not null default 30 | |
+| points_win / points_draw / points_loss | smallint default 3 / 1 / 0 | |
+| tiebreakers | jsonb default `'["points","goal_diff","goals_for","head_to_head"]'` | order of tiebreak rules |
+| created_by | uuid → accounts.id | |
+| created_at / updated_at | timestamptz | |
+
+#### `tournament_teams`
+| Column | Type | Notes |
+|---|---|---|
+| tournament_id | uuid → tournaments.id | PK part |
+| team_id | uuid → teams.id | PK part; team must be `active` |
+
+#### `stages`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| tournament_id | uuid → tournaments.id | |
+| name | text not null | "Group stage", "Knockouts" |
+| type | stage_type not null | |
+| order_no | smallint not null | 1, 2, 3… |
+
+#### `groups`
+Only for `league` stages. A plain league = one group.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| stage_id | uuid → stages.id | |
+| name | text not null | "Group A" |
+
+#### `group_teams`
+| Column | Type | Notes |
+|---|---|---|
+| group_id | uuid → groups.id | PK part |
+| team_id | uuid → teams.id | PK part |
+
+---
+
+### 4.4 Matches
+
+#### `matches`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| tournament_id | uuid → tournaments.id | |
+| stage_id | uuid → stages.id | |
+| group_id | uuid null → groups.id | league matches only |
+| round_label | text null | "Matchday 1", "Semi-final 1" |
+| round_no | smallint null | knockout round order (1 = first knockout round); used to draw the bracket |
+| match_no | smallint null | display order |
+| home_team_id | uuid null → teams.id | null = TBD (knockout) |
+| away_team_id | uuid null → teams.id | null = TBD |
+| kickoff_at | timestamptz null | |
+| venue | text null | |
+| status | match_status default 'scheduled' | |
+| started_at | timestamptz null | for the live clock |
+| home_score / away_score | smallint default 0 | **cache**, recalculated from events by trigger |
+| home_pens / away_pens | smallint null | shootout, knockout only |
+| winner_team_id | uuid null → teams.id | set at full time (knockout: may come from pens) |
+| next_match_id | uuid null → matches.id | knockout link: winner goes to… |
+| next_match_side | match_side null | …as home or away |
+| finished_at | timestamptz null | |
+| finished_by | uuid null → accounts.id | |
+| created_at / updated_at | timestamptz | |
+
+Checks:
+```sql
+check (home_team_id is null or away_team_id is null or home_team_id <> away_team_id)
+check ((next_match_id is null) = (next_match_side is null))
+```
+
+#### `match_team_sheets`
+Proof photo of the paper sheet.
+| Column | Type | Notes |
+|---|---|---|
+| match_id | uuid → matches.id | PK part |
+| team_id | uuid → teams.id | PK part |
+| photo_path | text null | Storage path in `team-sheets` |
+| entered_by | uuid → accounts.id | |
+| entered_at | timestamptz | |
+
+#### `match_lineups`
+One row per player on a team sheet.
+| Column | Type | Notes |
+|---|---|---|
+| match_id | uuid → matches.id | PK part |
+| person_id | uuid → people.id | PK part |
+| team_id | uuid → teams.id | team **on that day** |
+| sheet_order | smallint not null | 1…squad_size |
+| jersey_number | smallint null | snapshot |
+| position | football_position not null | snapshot of profile position, editable per match |
+| is_starter | boolean not null | `sheet_order <= players_on_field` (set by function) |
+| appeared | boolean not null default true | subs unticked at full time → false |
+
+```sql
+unique (match_id, team_id, sheet_order)
+check  (is_starter = false or appeared = true)   -- starters always appear
+```
+
+#### `match_events`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| match_id | uuid → matches.id | |
+| team_id | uuid → teams.id | **the player's team** (for own goal too) |
+| type | football_event not null | |
+| person_id | uuid → people.id | must be in that match's lineup for `team_id` |
+| assist_person_id | uuid null → people.id | goals only; same team, ≠ scorer |
+| minute | smallint null | optional |
+| created_by | uuid → accounts.id | |
+| created_at | timestamptz | |
+
+Score rule (used by the score trigger and views):
+- `goal` by team X → X scores.
+- `own_goal` by a player of team X → **the other team** scores.
+
+```sql
+check (assist_person_id is null or type = 'goal')
+check (assist_person_id is null or assist_person_id <> person_id)
+```
+
+#### `match_player_stats`
+Full-time entries that aren't events.
+| Column | Type | Notes |
+|---|---|---|
+| match_id | uuid → matches.id | PK part |
+| person_id | uuid → people.id | PK part |
+| saves | smallint not null default 0 | GKs |
+| clean_sheet_override | boolean null | **null = use the rule**, true/false = admin override |
+
+#### `match_awards`
+| Column | Type | Notes |
+|---|---|---|
+| match_id | uuid → matches.id | PK part |
+| type | match_award_type | PK part, so one MOTM and one Best Defender per match |
+| person_id | uuid → people.id | must have appeared in the match |
+
+#### `tournament_awards`
+| Column | Type | Notes |
+|---|---|---|
+| tournament_id | uuid → tournaments.id | PK part |
+| award | text | PK part, e.g. `best_player`, `best_defender`, `best_goalkeeper`, `golden_boot` |
+| person_id | uuid → people.id | |
+| note | text null | |
+
+---
+
+### 4.5 Moderation
+
+#### `profile_reports`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| person_id | uuid → people.id | profile being reported |
+| reported_by | uuid → accounts.id | |
+| reason | report_reason not null | |
+| note | text null | max 500 chars |
+| status | report_status not null default 'open' | |
+| action_taken | text null | `photo_removed`, `profile_deleted`, `unlinked`, `dismissed` |
+| resolved_by | uuid null → accounts.id | |
+| resolved_at | timestamptz null | |
+| created_at | timestamptz | |
+
+```sql
+create unique index one_open_report_per_user
+  on profile_reports (person_id, reported_by) where status = 'open';
+```
+
+### 4.6 System
+
+#### `rating_config`
+Weights for the rating formula (prd 6.4), one row per sport, so they can be tuned without a deploy.
+| Column | Type | Notes |
+|---|---|---|
+| sport | sport PK | |
+| weights | jsonb not null | see below |
+| updated_by / updated_at | | |
+
+```json
+{
+  "start": 2, "sub": 1,
+  "goal": { "GK": 6, "DEF": 6, "MID": 5, "FWD": 4 },
+  "assist": 3, "clean_sheet": 4, "saves_per_point": 2,
+  "motm": 3, "best_defender": 3,
+  "yellow": -1, "red": -3, "own_goal": -2,
+  "base": 50, "scale": 4, "confidence_k": 5,
+  "min_apps": 3, "floor": 40, "cap": 99
+}
+```
+
+#### `football_ratings`
+Cached result, recalculated for the affected players whenever a match is finished or reopened.
+| Column | Type | Notes |
+|---|---|---|
+| person_id | uuid PK → people.id | |
+| appearances | integer | |
+| total_points | numeric | |
+| rating | smallint null | null = fewer than `min_apps` → card shows "NEW" |
+| updated_at | timestamptz | |
+
+No tiers for now: every card uses the same design.
+
+#### `audit_log`
+| Column | Type | Notes |
+|---|---|---|
+| id | bigserial PK | |
+| actor | uuid → accounts.id | |
+| action | text | e.g. `match.reopen`, `event.delete`, `claim.approve` |
+| table_name | text | |
+| row_id | text | |
+| before / after | jsonb null | |
+| reason | text null | required for `match.reopen` |
+| created_at | timestamptz | |
+
+Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player_stats`, `match_awards`, `claims`, `teams`, `team_members`, `people` (deletes), `accounts` (block / unblock), `blocked_emails`, `profile_reports`.
+
+#### `operation_keys`
+Idempotency for the match console's offline queue (see `teckstack.md` 6.2).
+| Column | Type | Notes |
+|---|---|---|
+| key | uuid PK | generated on the device per operation |
+| actor | uuid → accounts.id | |
+| operation | text | e.g. `record_event` |
+| result | jsonb | what the first call returned; a retry gets the same answer |
+| created_at | timestamptz | |
+
+---
+
+## 5. Derived views
+
+All read-only and public (except as noted). Only **finished** matches count toward stats.
+
+### `v_match_conceded`
+Per (match, team): goals conceded in normal time = opponent `goal` events + own goals by this team's players.
+
+### `v_player_match_stats`
+One row per player per finished match where `appeared = true`.
+| Column | How |
+|---|---|
+| match_id, person_id, team_id, tournament_id | from lineup + match |
+| position, is_starter | lineup snapshot |
+| goals, assists, own_goals, yellows, reds | count from `match_events` |
+| saves | `match_player_stats.saves` |
+| clean_sheet | `coalesce(override, is_starter and position in ('GK','DEF') and conceded = 0)` |
+| motm, best_defender | from `match_awards` |
+| result | W / D / L for the player's team (normal time) |
+| won | true if the player's team won the match (normal time, or `winner_team_id` after a shootout) |
+
+### `v_player_career_stats`
+Per person: appearances, starts, goals, assists, goals_plus_assists, clean_sheets, saves, motm, best_defender, wins, yellows, reds. Summed from `v_player_match_stats`. These feed the card's 6 stats (`prd.md` P5).
+
+### `v_player_tournament_stats`
+Same columns, grouped by (person, tournament).
+
+### `v_player_teams`
+Per person: `current_team_id` (membership with `left_at is null`) and `previous_team_ids` (distinct teams from ended memberships, excluding the current one). Names only, no dates, per prd P1.
+
+### `v_standings`
+Per (group, team): P, W, D, L, GF, GA, GD, Pts, using the tournament's points settings, plus a `rank` computed **in the database** by the `tiebreakers` order, **including head-to-head** (a SQL function the view calls). The app never re-sorts standings.
+
+### `v_leaderboards`
+Per tournament, from `v_player_tournament_stats`: top goals, assists, saves, clean sheets, motm, best_defender. The app takes the top 10 of each.
+
+---
+
+## 6. Functions (RPC)
+
+Every write that touches several rows or needs a permission check goes through a `security definer` function that checks the caller first. The Next.js server actions call these.
+
+**Built in phases.** Some functions touch tables that arrive later. Each is written for the tables that exist in its step, then extended:
+- `admin_delete_profile`, `admin_unlink_and_block`, `admin_remove_photo`: Phase 1 (1.8) identity only → 2.1 adds ending memberships and clearing captain/owner links → 3.2 adds the "no lineups or events" check → 5.1 adds resolving reports.
+- `recalc_ratings` hooks into `finish_match` / `reopen_match` in 4.1.
+
+| Function | Who | What it does |
+|---|---|---|
+| `create_football_id(full_name, nickname, batch, position, phone)` | logged in, **active** account, no person yet (a pending claim is allowed) | creates `people` (linked to caller) + `football_profiles` + `people_private` (phone optional); **sets the caller's pending claim, if any, to `cancelled`** (the app asks him to confirm first) |
+| `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile |
+| `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app); no football profile |
+| `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; team managers or admin for unclaimed players | saves the photo fields, bumps `card_version` |
+| `submit_claim(person_id, message)` | logged in, **active** account, no person yet | creates pending claim |
+| `review_claim(claim_id, approve, reason)` | admin, or captain/owner of the person's current team | claim must be `pending`; approve → set `people.account_id` (**refused if the claiming account already has a person**); reject → reason |
+| `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; logo, jersey, colour optional; does **not** add the owner to the squad |
+| `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; logo, jersey, colour optional |
+| `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field |
+| `review_team(team_id, approve, reason)` | admin | pending → active / rejected |
+| `set_captain(team_id, person_id)` | owner, admin | checks current membership |
+| `invite_player(team_id, person_id)` | captain, owner, admin | person must be a claimed free agent |
+| `respond_invite(invite_id, accept)` | invited person | accept → create membership, cancel his other pending invites |
+| `add_unclaimed_player(team_id, full_name, batch, position, jersey)` | captain, owner, admin | creates person + profile + membership |
+| `remove_member(team_id, person_id)` / `leave_team(team_id)` | captain, owner, admin / self | sets `left_at`, `end_reason`; clears captain if needed |
+| `set_jersey(team_id, person_id, number)` | captain, owner, admin | |
+| `set_player_position(person_id, position)` | admin, or owner/captain of the person's current team | updates `football_profiles.position` (the player changes his own via `update_my_profile`); the trigger bumps `card_version`; audit log |
+| `merge_people(keep_id, drop_id)` | admin | moves all references to `keep_id`, ends `drop_id` memberships with `merged` |
+| `save_team_sheet(match_id, team_id, jersey_numbers[], photo_path)` | admin | maps numbers → current squad, writes lineup with `sheet_order`, `is_starter`, position snapshot |
+| `copy_last_lineup(match_id, team_id)` | admin | copies the team's previous finished match lineup |
+| `start_match(match_id)` | admin | both sheets present → `live`, `started_at`; sets the tournament `upcoming` → `live` if it isn't already |
+| `record_event(match_id, team_id, type, person_id, assist_id, minute)` | admin | validates lineup membership; score trigger updates cache |
+| `update_event(event_id, type, person_id, assist_id, minute)` | admin | same checks as `record_event`; audit log |
+| `delete_event(event_id)` | admin | |
+| `cancel_match(match_id, reason)` | admin | `scheduled` → `cancelled`; audit log |
+| `finish_match(match_id, payload)` | admin | one transaction: saves, appeared flags, clean-sheet overrides, awards, pens, winner, advance the knockout link, status `finished`, recalc ratings + bump `card_version` for every player in the match |
+| `reopen_match(match_id, reason)` | admin | `finished` → `live`; **refused if `next_match_id` points to a match that is no longer `scheduled`**; clears winner + the next-match slot; recalc ratings + bump `card_version` for every player in the match; audit log |
+| `recalc_ratings(person_ids[])` | internal | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config` |
+| `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
+| `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
+| `admin_remove_photo(person_id, reason)` | admin | clears the photo fields, deletes the files, bumps `card_version`, resolves the person's open photo reports |
+| `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships, clears captain/owner links (owned teams go to the admin to reassign), blocks the linked account and adds its email to `blocked_emails`, resolves the reports |
+| `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports |
+| `admin_unblock_email(email, reason)` | admin | removes from `blocked_emails`, sets the matching account back to `active` |
+
+Every write function used by the match console takes an optional `operation_key uuid`. If the key was seen before, it returns the stored result instead of writing again.
+
+---
+
+## 7. Row-level security summary
+
+Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin).
+
+| Table | Read | Insert / Update / Delete |
+|---|---|---|
+| accounts | self, admin | functions only (`admin_set_admin`, block / unblock functions) |
+| blocked_emails | admin | admin via functions |
+| profile_reports | reporter (own reports), admin | functions only |
+| people | public (`deleted_at is null`) | functions only (`create_football_id`, `update_my_profile`, `admin_*`, `add_unclaimed_player`, …) |
+| people_private | self, admin | functions only |
+| football_profiles | public | functions only (`update_my_profile`, `set_card_photo`, `add_unclaimed_player`, admin functions) |
+| claims | claimant, reviewers (admin / managers of that person's team) | functions only |
+| teams | public: `active`; requester + admin: all | functions only (owner and admin edit every field via `update_team`) |
+| team_members | public | functions only |
+| invites | invited person, team managers, admin | functions only |
+| tournaments, stages, groups, group_teams, tournament_teams | public when status ≠ `draft`; admin all | admin |
+| matches | public when tournament ≠ `draft` | admin (via functions) |
+| match_lineups, match_events, match_player_stats, match_awards | public | admin (via functions) |
+| match_team_sheets | admin, managers of that team | admin |
+| tournament_awards | public | admin |
+| rating_config | public | admin |
+| football_ratings | public | functions only |
+| audit_log | admin | triggers only |
+| operation_keys | none (functions only) | functions only |
+
+**Blocked accounts:** the helper `is_active()` returns false for a blocked account, and every insert/update policy and write function checks it. A blocked user can still read public pages like any visitor.
+
+---
+
+## 8. Storage buckets
+
+| Bucket | Public read | Write | Notes |
+|---|---|---|---|
+| `avatars` | yes | person himself; admin; team managers for unclaimed players | original: `avatars/{person_id}/{uuid}.webp` (long side ≤ 1600 px) · cut-out: `avatars/{person_id}/{uuid}-cutout.png` (transparent PNG, ≤ 1200 px) |
+| `team-logos` | yes | owner; admin | `team-logos/{team_id}/{uuid}.webp`; 512×512 |
+| `team-jerseys` | yes | owner; admin | `team-jerseys/{team_id}/{uuid}.webp`; 800×800 |
+| `team-sheets` | no | admin | `team-sheets/{match_id}/{team_id}.jpg`; readable by admin + that team's managers |
+| `tournament-media` | yes | admin | `tournament-media/{tournament_id}/{uuid}.webp`; logo 512×512, banner ≤ 1600 px wide |
+| `generated-cards` | yes | server only (secret key) | `generated-cards/{person_id}/{card_version}-story.png` and `-og.png`; a cache: rendered on first share, re-rendered when `card_version` changes; **older versions for that person are deleted on re-render** (1 GB Free-plan storage) |
+
+Upload limits: images only (`image/jpeg`, `image/png`, `image/webp`), max 10 MB in the bucket policy. Photos are **resized in the browser before upload** and uploaded straight to Storage (Vercel functions reject bodies over 4.5 MB); the server then re-encodes them with Sharp by storage path. Deleted profiles have all their files removed.
+
+---
+
+## 9. Realtime
+
+Supabase Realtime subscriptions:
+- `matches` (score, status) and `match_events` filtered by `match_id`: public match page live updates.
+- `matches` filtered by `status = 'live'`: home dashboard "Live now".
+- Free plan allows **200 concurrent connections**. If a subscription is refused, the page falls back to polling every ~15 s.
+
+---
+
+## 10. Adding cricket later
+
+- Add `cricket_profiles`, `cricket_innings`, `cricket_balls` (or summary tables) and `cricket_ratings`.
+- `people`, `teams`, `team_members`, `tournaments`, `stages`, `groups` and `matches` are reused as they are, with `sport = 'cricket'`.
+- The one-team rule is per sport, so a person can be on a football team and a cricket team at the same time.
+- Football tables stay untouched.

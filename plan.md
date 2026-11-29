@@ -1,0 +1,246 @@
+# Build Plan — BBHSAAFT
+
+> How we build it: phase by phase, step by step, with a **gate** (a checklist that must pass) at the end of every phase.
+> Specs (all in `docs/`): `prd.md` (what) · `appflow.md` (flows + routes) · `schema.md` (database) · `design.md` (UI + locked card) · `teckstack.md` (tools).
+> Card reference: **`docs/card-mock.html`** (the mock wins for card CSS; `design.md` wins for card behaviour). More card references may be added later.
+> Brand assets: `assets/brand/` (crest PNG for now; SVGs, bird mark and football icons to be provided).
+> Hosting: **free plans only** (Supabase Free, Vercel Hobby, Sentry Developer). See `teckstack.md` 11.
+> Priority: **polished over fast**. No phase starts until the previous gate passes.
+
+---
+
+## Overview
+
+| Phase | Goal | Size | Ends when |
+|---|---|---|---|
+| **0. Setup** | Accounts, keys and open decisions sorted before any code | S | Every service is created and every open question is answered |
+| **1. Foundation + identity** | A player can sign in, create his football ID, add a card photo, and see his card | L | Sign-up works on real phones, blocked emails stay out, RLS tests pass |
+| **2. Teams + squads** | Owners register teams, captains manage squads, players accept invites and claim profiles | L | The full register → approve → captain → invite → claim scenario passes |
+| **3. Tournaments + match day** | Admins build tournaments and run matches from a phone | XL | A simulated mini tournament is entered and checked by hand |
+| **4. Stats + cards + sharing** | Everything calculated, standings and leaderboards live, cards shareable | L | Numbers match hand calculations; card matches the reference; sharing works on Android and iPhone |
+| **5. Polish + launch** | Safety, admin tools, quality and a real dry run | M | Admins run a real friendly match without help; launch checklist done |
+| Later | AI team-sheet scan, past data, cricket, notifications | — | — |
+
+Sizes: S ≈ a few sessions · M ≈ 1 week · L ≈ 2 weeks · XL ≈ 3 weeks (part-time, rough).
+
+```mermaid
+flowchart LR
+    P0[0 Setup] --> P1[1 Foundation + identity]
+    P1 --> P2[2 Teams + squads]
+    P2 --> P3[3 Tournaments + match day]
+    P3 --> P4[4 Stats + cards + sharing]
+    P4 --> P5[5 Polish + launch]
+    P5 --> L[Later]
+```
+
+---
+
+## How every step is run
+
+1. **One step = one focused Claude Code session** (or a few), on its own branch: `phase-1/1.3-identity-schema`.
+2. The prompt points at the exact spec sections (e.g. "`schema.md` 4.1, `prd.md` 6.5"). No building from memory.
+3. **Database first**: migration → RLS → functions → pgTAP tests → generate types → then UI.
+4. Every step ends with its **checks** (tests + a manual check on a phone-width screen) before merging.
+5. **Spec changes go into the docs first**, then into code. If the code needs something the spec doesn't say, stop and update the spec.
+
+### Definition of done (every step)
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; pgTAP passes for any DB change
+- [ ] Supabase types regenerated after migrations
+- [ ] RLS: a test proves the wrong user **can't** do it, not just that the right user can
+- [ ] Works at **360 px** wide, in **dark and light**
+- [ ] No console errors; loading, empty and error states exist
+- [ ] Any new component added to `/dev/design`
+- [ ] Docs updated if behaviour changed
+
+---
+
+## Phase 0 — Setup (no app code)
+
+**Goal:** remove every blocker before coding starts.
+
+| # | Task | Notes |
+|---|---|---|
+| 0.1 | GitHub repo, branch protection on `main`, PR template with the definition of done | |
+| 0.2 | Supabase: **dev = local Supabase CLI** (needs Docker Desktop); **one free cloud project for prod**. The second free project slot is optional, for staging | Region close to Bangladesh (e.g. Singapore). Free plan: no backups, pauses after 7 days idle (see 5.7) |
+| 0.3 | Vercel project (Hobby, non-commercial) linked to the repo; preview deployments on PRs | |
+| 0.4 | **Google OAuth** client (consent screen, redirect URLs for local, preview, prod) | |
+| 0.5 | **Facebook app** (Facebook Login, `email` permission) | Facebook needs a **privacy policy URL** and a **data deletion instructions URL** before going live: write two simple pages now |
+| 0.6 | Sentry project (Developer, free); `.env.example` with variable names only (Supabase **publishable** / **secret** key names, `teckstack.md` 11) | |
+| 0.7 | Answer the open questions (`prd.md` 10) | Decided: owner powers, position, first admins seeded by hand, pending claims. Still open: end-of-tournament awards list (TBD), SVG logos (later), final app name (BBHSAAFT for now). First admins' emails needed by step 1.8 |
+| 0.8 | Get assets into `assets/brand/` | Crest PNG done (extracted from the mock). Still needed: SVG crest, bird mark, football icons |
+
+### Gate 0
+- [ ] Prod Supabase project, Vercel, Sentry exist; local Supabase CLI runs; keys stored in Vercel env (never in the repo)
+- [ ] Google + Facebook sign-in apps configured with all redirect URLs
+- [ ] Privacy policy and data deletion pages drafted
+- [ ] Open questions answered and written into `prd.md`
+
+---
+
+## Phase 1 — Foundation + identity
+
+**Goal:** a player signs in, creates his football ID, adds a card photo and sees his card (with placeholder stats). Admins can stop fake or abusive profiles.
+**Specs:** `prd.md` 5.1, 5.2 (P1, P5, P8–P10), 6.5 · `appflow.md` 2, 2a, 13 · `schema.md` 4.1, 6, 7, 8 · `design.md` 2–9, 13 · `teckstack.md` 3, 7, 9.
+
+| # | Step | What's built | Size |
+|---|---|---|---|
+| 1.1 | **Project scaffold** | Next.js (current major, pinned) + TS + Tailwind 4 + shadcn/ui; **Node 22** pinned (`.nvmrc` + `engines`), pnpm; folder structure from `teckstack.md` 3.6; tokens + fonts from `design.md` 13.1; `next-themes` (dark default); **ESLint 10 flat config** (`pnpm lint` runs ESLint directly, not `next lint`) + Prettier; Vitest, Playwright, pgTAP; Supabase CLI local; GitHub Actions CI | M |
+| 1.2 | **App shell + design basics** | AppShell, TopNav, BottomNav, PageHeader, ThemeToggle, EmptyState, skeletons, brand components (crest, bird mark, wordmark, stripe pattern); `/dev/design` page | M |
+| 1.3 | **Identity schema** | Migration: enums, `accounts` + sign-up trigger (no-email, blocklist and duplicate-email rules; never raises), `blocked_emails`, `people` (+ soft delete), `people_private` (phone), `football_profiles` (+ card photo fields), `claims` (table only), `audit_log`, `app_timezone()`; helpers `is_admin()`, `is_active()`, `my_person_id()`; RLS with **self-edits through functions only** (`update_my_profile`; no direct updates on `accounts`, `people`, `football_profiles`); `card_version` bump triggers for profile fields; `avatars` bucket + policies; pgTAP | M |
+| 1.4 | **Sign-in** | Supabase Auth Google + Facebook, automatic identity linking, `@supabase/ssr` 0.12.x in **`proxy.ts`** (Next 16 replaced `middleware.ts`) with the account-status check, login page, auth callback that catches provider errors (e.g. no email), `BlockedScreen` (no email / blocked) | M |
+| 1.5 | **Football ID + profile** | Onboarding (create path only; the claim search arrives in 2.6): **every account creates a football ID** (owners too; position required; optional phone), `create_football_id`, `/me` edit (incl. phone) via `update_my_profile`, public `/players` list (everyone with a football ID) + `/players/[id]` profile (info only, no stats yet) | M |
+| 1.6 | **PlayerCard component** | Port `card-mock.html` into `PlayerCard` + `card.css` exactly (`design.md` 8; the mock wins on CSS); all states from 8.8; placeholder stats; on `/dev/design` in every position and state | M |
+| 1.7 | **Card photo step** | `CardPhotoStep`: MediaPipe face detector + segmenter (lazy-loaded, self-hosted models), auto-fit to the head zone, `react-easy-crop` adjust, "Keep original background" toggle, warnings; upload original + cut-out (Sharp re-encode on the server); `set_card_photo` | L |
+| 1.8 | **Admin basics** | First admin seeded by SQL; `/admin` shell; `/admin/people` with Remove photo, Delete profile + block email, Unlink + block email (`admin_*` functions, **Phase 1 version**: only the identity tables exist yet; they are extended in 2.1 for memberships and captain/owner links, 3.2 for the match-history check, 5.1 for resolving reports; see `schema.md` 6); `/admin/blocked` with Unblock; audit triggers | M |
+
+**Not in this phase:** teams, claims, stats, sharing, reports (5.1).
+
+### Gate 1
+- [ ] Sign up with **Google** and with **Facebook** on a real Android phone and a real iPhone
+- [ ] Same email via both providers → **one** `auth.users` row with two identities (check in Supabase); a second profile can't be created
+- [ ] If linking ever produces a second user with the same email, the trigger blocks it cleanly (no sign-up crash)
+- [ ] A Facebook login with no email (phone-only account) ends on the "use Google" screen, whether Supabase rejects it at the callback or the trigger blocks it
+- [ ] Admin deletes a test profile → the profile disappears everywhere, its email **can't sign in again**; unblock → sign-in works again
+- [ ] Unlink + block on a profile keeps the profile (unclaimed) and blocks the email
+- [ ] Photo step: a normal selfie, a far-away full-body shot, a group photo, no face (a back view), a tiny photo, and a busy background. Each gives a usable card or a clear fallback
+- [ ] `PlayerCard` side by side with `card-mock.html`: same layout, sizes and colours
+- [ ] RLS tests: a user can't edit another person's profile or see another person's phone number; a blocked account can't write anything
+- [ ] Phone numbers never show up in public pages or API responses
+
+---
+
+## Phase 2 — Teams + squads
+
+**Goal:** owners register teams; admins approve; captains run squads; players accept invites and claim profiles that captains made for them.
+**Specs:** `prd.md` 4, 5.3, 6.1, A3, A4 · `appflow.md` 3–6, 10, 12 · `schema.md` 4.2, 6, 7, 8 · `design.md` 3.4, 10.2, 10.6, 11.3.
+
+| # | Step | What's built | Size |
+|---|---|---|---|
+| 2.1 | **Teams schema** | `teams` (colour, logo, jersey; all optional), `team_members` (one-team-per-sport index, jersey uniqueness), `invites`; buckets `team-logos`, `team-jerseys`; helpers `is_team_owner()`, `is_team_captain()`, `can_manage_team()`; all team functions from `schema.md` 6 (incl. `update_team`, `admin_create_person`, `set_player_position`); extend the `admin_*` functions for memberships and captain/owner links; `card_version` bump triggers for team and membership changes; RLS; pgTAP | L |
+| 2.2 | **Register a team** | `/teams/register` (needs a football ID first): `ImageUpload` (logo, jersey; optional), `TeamColorPicker` with eyedropper + computed text colour (optional, default colour), live preview; pending state | M |
+| 2.3 | **Admin approvals + create team** | `/admin` queue (pending teams), approve/reject with reason; `/admin/teams` incl. create team for an owner (existing person or new unclaimed owner via `admin_create_person`) | M |
+| 2.4 | **Team + owner pages** | `/teams`, `/teams/[id]` (header with colour accent and jersey, squad by position), `/owners/[id]`; `TeamBadge`, `TeamColorBar`, `PositionChip` | M |
+| 2.5 | **Squad management** | `/teams/[id]/manage`: Team tab (owner/admin edit every team field, add logo/jersey/colour later), squad list, inline jersey numbers, make captain, change position, remove, **Add player not on app** (with duplicate check + optional card photo), **Invite player** (free agents only), cancel invites; `/me/invites`, `/me/teams`; player **Leave team** | L |
+| 2.6 | **Claims** | Onboarding step 1 ("Has someone already added you?") + `PersonSearch`; `submit_claim`, `review_claim` (refuses if the account already has a person); creating an ID while a claim is pending cancels the claim after a confirm (`create_football_id` update); claims tab on the manage page + admin queue; `/me/claims` (incl. cancelled) | M |
+| 2.7 | **Profile updates** | Player profile shows current team + previous teams (from membership history); card shows the real team logo/name | S |
+
+### Gate 2 (scripted scenario, run on phones)
+- [ ] User A registers "Test FC" with logo, jersey and colour → admin approves → A is owner
+- [ ] A makes player B captain; B adds unclaimed player C (with photo) and invites free agent D; D accepts
+- [ ] D can't be invited by another team while in Test FC; after leaving, Test FC appears under his **previous teams**
+- [ ] Real C signs up, finds his profile, claims it; **captain B approves**; C now edits his own profile and keeps his photo
+- [ ] Admin creates "Old Boys FC" for an unclaimed owner; captain runs it without the owner ever logging in
+- [ ] Jersey numbers can't clash within a squad; a captain can't touch another team (RLS test)
+- [ ] Team colours: a very dark and a very light team colour both stay readable (text colour + outline rule)
+
+---
+
+## Phase 3 — Tournaments + match day
+
+**Goal:** admins set up any tournament format and run every match from a phone, even on weak mobile data.
+**Specs:** `prd.md` 5.4, 5.5, 6.2, 6.3 · `appflow.md` 7, 8 · `schema.md` 4.3, 4.4, 6, 9 · `design.md` 10.5, 10.7, 11.4 · `teckstack.md` 4.3, 5.5, 6.
+
+| # | Step | What's built | Size |
+|---|---|---|---|
+| 3.1 | **Tournament schema** | `tournaments`, `tournament_teams`, `stages`, `groups`, `group_teams`; RLS (public unless draft); pgTAP | M |
+| 3.2 | **Match schema + functions** | `matches` (knockout links, `round_no`), `match_team_sheets`, `match_lineups`, `match_events`, `match_player_stats`, `match_awards`, `tournament_awards`, `operation_keys`; score trigger; `team-sheets` bucket; `save_team_sheet`, `copy_last_lineup`, `start_match` (also sets the tournament LIVE), `record_event`, `update_event`, `delete_event`, `cancel_match`, `finish_match` (winner + knockout advance; stats come in 4.1), `reopen_match` (blocked once the next knockout match has started); extend `admin_delete_profile` with the match-history check; idempotency; pgTAP for every rule | XL |
+| 3.3 | **Tournament builder** | `/admin/tournaments` + stepper: details (incl. optional logo + banner) → settings → teams → stages/groups → fixtures (incl. TBD knockout slots + "winner goes to"; group → knockout slots filled **by hand**) → publish; `tournament-media` bucket | L |
+| 3.4 | **Match console** | `/admin/matches/[id]`: `JerseySheetInput` (+ quick add, same as last match, sheet photo), `EventPad`, `PlayerPicker`, `MatchClock`, `FullTimeChecklist` (saves, who played, clean-sheet overrides, MOM, Best Defender, penalties), reopen with reason | XL |
+| 3.5 | **Weak-connection safety** | Zustand console state; Dexie queue of pending operations with device-made keys; `SaveStatus` (Saving · Saved · Pending sync · Failed–Retry); nothing is lost on refresh or signal drop | L |
+| 3.6 | **Public match pages** | `/tournaments`, `/tournaments/[slug]` (overview, fixtures, results, teams tabs), `/matches/[id]` (scoreboard, timeline, lineups) with **Realtime** (falls back to polling every ~15 s if the Realtime connection is refused; Free plan caps at 200 concurrent); home: live now, upcoming, recent results | L |
+
+### Gate 3 (simulated mini tournament)
+- [ ] Set up 4 teams: 2 groups of 2 → semi-finals → final, with knockout links
+- [ ] Enter every match on a **phone**, including: own goal, red card, a sub who didn't play, a clean-sheet override, a knockout **draw decided on penalties**
+- [ ] Turn on airplane mode mid-match, record 3 events, turn it back on → all 3 saved **once** (no duplicates)
+- [ ] Refresh the console mid-match → nothing lost
+- [ ] Knockout winners move to the right slot **exactly once**; reopening a semi-final and changing the result moves the right team; reopening is refused once the final has started
+- [ ] A second phone watching `/matches/[id]` sees goals live within a few seconds
+- [ ] Every score and winner checked against a hand-written sheet
+- [ ] Non-admins can't call any match function (RLS + function tests)
+
+---
+
+## Phase 4 — Stats + cards + sharing
+
+**Goal:** every number is calculated and shown; cards carry real ratings and stats and can be shared to stories.
+**Specs:** `prd.md` 5.2, 5.4 (R6–R8), 6.2–6.4 · `appflow.md` 9, 11 · `schema.md` 4.6, 5 · `design.md` 7, 8, 10.3, 10.4 · `teckstack.md` 7, 10.
+
+| # | Step | What's built | Size |
+|---|---|---|---|
+| 4.1 | **Stats engine** | Views `v_match_conceded`, `v_player_match_stats` (clean-sheet rule + overrides, wins incl. shootouts), `v_player_career_stats`, `v_player_tournament_stats`, `v_player_teams`, `v_standings` (**all tiebreakers incl. head-to-head in the database**), `v_leaderboards`; `rating_config`, `football_ratings`, `recalc_ratings` hooked into `finish_match` / `reopen_match`; `card_version` bumped for **every player in a finished or reopened match**; pgTAP + Vitest for every rating rule | L |
+| 4.2 | **Player stats UI** | Profile `StatGrid`, per-tournament stats, recent matches, `FormGuide` | M |
+| 4.3 | **Tables + leaderboards** | Standings tab (`StandingsTable` with tiebreakers), custom SVG `Bracket`, leaderboards tab with categories; home top scorers | L |
+| 4.4 | **Live card** | `PlayerCard` with real rating ("NEW" under 3 apps) + the 6 position stats; card back (flip); reveal, tilt, twinkle (reduced-motion safe); card on player page + mini cards | M |
+| 4.5 | **Story + link preview** | `/card-render/[personId]`, Playwright-core + `@sparticuz/chromium` route (matched, pinned versions; `teckstack.md` 7), `generated-cards` cache by `card_version` (older versions deleted on re-render), 1080×1920 story layout, 1200×630 OG image, `ShareCardButton` (Web Share with file → download); visual snapshot test against a baseline made from `card-mock.html`, run in the Playwright Docker image | L |
+| 4.6 | **Rating settings** | `/admin/settings`: weights form with a live preview of 3 sample cards | S |
+
+### Gate 4
+- [ ] Using the Gate 3 tournament: every player's goals, assists, clean sheets, saves, wins and rating match a **hand calculation**
+- [ ] Standings (incl. a tie) and leaderboards match the hand sheet
+- [ ] Reopen a match, change a goal scorer → stats, standings, ratings and the cached card all update; the old card image is never served again
+- [ ] Penalty shootout goals don't count as goals; WIN counts the shootout winner
+- [ ] Card render passes the visual snapshot test (baseline from `card-mock.html`); long names, NEW, no photo and free agent all look right
+- [ ] Share to Instagram/Facebook story works on **Android Chrome** and **iPhone Safari**; desktop downloads the PNG
+- [ ] A shared profile link shows the card preview in WhatsApp and Facebook
+- [ ] First share renders in under ~8 s; repeat shares are instant (cached)
+
+---
+
+## Phase 5 — Polish + launch
+
+**Goal:** safe, solid and proven with real admins before the real tournament.
+**Specs:** `prd.md` 5.1 (A6, A10), 5.4 (R9), 7, 8 · `appflow.md` 13 · `design.md` 11.4, 11.5, 12 · `teckstack.md` 10, 11.
+
+| # | Step | What's built | Size |
+|---|---|---|---|
+| 5.1 | **Profile reports** | `profile_reports`, `report_profile`; extend the `admin_*` functions to resolve reports; `ReportProfileDialog`; `/admin/reports` with `ModerationActions`; open-report count on the admin home | M |
+| 5.2 | **Merge people** | `merge_people` + admin UI with a preview of what moves | M |
+| 5.3 | **Tournament completion** | Mark complete, end-of-tournament awards UI, awards on the tournament overview and player profiles | S |
+| 5.4 | **Audit log viewer + admins** | Admin screen to filter by match, person or admin; `/admin/admins` with `admin_set_admin` (grant / remove admin; an admin can't remove the last admin) | S |
+| 5.5 | **Quality sweep** | Every screen: loading, empty, error, offline states; accessibility audit (contrast, focus, screen reader on the card); Lighthouse mobile ≥ 90 on public pages | M |
+| 5.6 | **Security review** | Full RLS/function test pass, storage policies, no secret keys client-side, rate limits on reports and uploads, phone privacy check | M |
+| 5.7 | **Production readiness** | Prod Supabase migrated; **backups on the Free plan = regular `supabase db dump` exports (schema + data) kept off-platform + one test restore into local Supabase**; daily Vercel cron keep-alive so prod doesn't pause between tournaments; domain; Facebook app switched to **Live**; Sentry (with `tunnelRoute`) + Vercel Analytics on; privacy + data deletion pages live | M |
+| 5.8 | **Dry run** | A real friendly match run by the real admins, with real players signing up on match day; fix list; re-test | M |
+
+### Gate 5 (launch checklist)
+- [ ] Admins run the friendly match end to end **without help**, entering each match within 15 minutes of full time
+- [ ] At least 10 real players signed up, added photos and shared cards
+- [ ] Report → delete + block → the blocked email can't come back (tested on prod)
+- [ ] Database dump restore tested; error monitoring shows no unhandled errors from the dry run
+- [ ] All Gate 1–4 checks re-run on **production**
+- [ ] Owners, captains and admins know their jobs (a one-page guide each)
+
+---
+
+## Later (after launch)
+
+| Item | Notes |
+|---|---|
+| AI team-sheet scan | Photo → jersey numbers → admin confirms (`prd.md` M11) |
+| Past years' data import | CSV import tool for old tournaments |
+| Cricket | `cricket_*` tables on the same core (`schema.md` 10) |
+| Notifications | Invite, claim, match reminders |
+| Phone OTP login | `prd.md` A7 |
+| Card tiers / special editions | e.g. a tournament MVP card |
+| Bangla interface | needs a different card render approach for Bangla names |
+| Auto fixture generation | round-robin (`prd.md` R11) |
+
+---
+
+## Risks to watch
+
+| Risk | Phase | Plan |
+|---|---|---|
+| Background removal looks bad on some photos | 1 | "Keep original background" fallback; test a wide photo set at Gate 1 |
+| MediaPipe slow or broken on old phones | 1 | Lazy load, self-host models, manual crop fallback |
+| Facebook login without email / app review delays | 0, 5 | Google as the main button; start Facebook setup in Phase 0 |
+| Chromium on Vercel too heavy or slow | 4 | Cache by `card_version`; pin a matched `@sparticuz/chromium` / `playwright-core` pair; try `chromium-min`; move the render route to a small container if needed |
+| Free plan: prod pauses after 7 idle days | 5+ | Daily keep-alive cron (5.7) |
+| Free plan: no backups | 5+ | Regular `supabase db dump` exports + a tested restore (5.7) |
+| Free plan: 200 concurrent Realtime connections | 3 | Polling fallback on public match pages (3.6) |
+| Free plan: 1 GB storage / 5 GB egress | 1, 4 | Photos resized in the browser; old generated cards deleted; small WebP images |
+| Vercel Hobby is non-commercial only | all | No sponsorship, ads or fees on the app; move to Pro if that changes |
+| Weak signal at the ground | 3 | Offline queue + idempotency, proven at Gate 3 |
+| Stats wrong after corrections | 3, 4 | Views recompute from source; pgTAP + hand-checked gates |
+| Admins find the console hard under pressure | 3, 5 | Big targets, team colours, dry run before launch |

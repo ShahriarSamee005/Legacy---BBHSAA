@@ -1,0 +1,409 @@
+# App Flow — Alumni Football Tournament App
+
+> Companion to `prd.md` (requirements) and `schema.md` (database).
+> Feature IDs in brackets (e.g. [A2]) point to `prd.md`.
+
+---
+
+## 1. Sitemap
+
+```
+PUBLIC (no login)
+/                                  Home dashboard [D1–D3]
+/tournaments                       All tournaments (live, upcoming, completed)
+/tournaments/[slug]                Tournament page, tabs:
+    ?tab=overview                  dates, teams, format, awards
+    ?tab=fixtures                  upcoming matches by stage / round
+    ?tab=results                   finished matches
+    ?tab=standings                 group tables + knockout bracket
+    ?tab=leaderboards              scorers, assists, saves, clean sheets, MOTM, best defender
+    ?tab=teams                     participating teams
+/matches/[id]                      Match page: score, events timeline, lineups, awards (live updates)
+/teams                             All active teams
+/teams/[id]                        Team page: logo, owner, captain, squad, record, results
+/players                           Player search (name, batch, position, team)
+/players/[id]                      Player profile + card view + share
+/owners/[id]                       Owner profile: teams owned + their squads
+
+AUTH
+/login                             Google / Facebook
+/onboarding                        Create football ID or claim an existing one
+
+MY ACCOUNT (logged in)
+/me                                Edit my profile
+/me/invites                        Team invites (accept / decline)
+/me/claims                         My claim requests + status
+/me/teams                          Teams I own or captain (shortcut to manage)
+
+TEAM MANAGEMENT (owner / captain of that team)
+/teams/register                    Register a new team
+/teams/[id]/manage                 Squad, invites, add unclaimed player, jersey numbers,
+                                   captain (owner only), claims for this team, team details (owner only)
+
+ADMIN
+/admin                             Approvals queue (teams, claims) + today's matches
+/admin/teams                       All teams incl. pending; create a team for an owner
+/admin/people                      Search, edit, merge people
+/admin/tournaments                 List + create
+/admin/tournaments/[id]            Builder: settings, teams, stages, groups, fixtures, awards
+/admin/matches/[id]                Match console: team sheets → live → full time
+/admin/reports                     Profile reports + moderation actions
+/admin/blocked                     Blocked emails (view, unblock)
+/admin/admins                      Grant / remove admin
+/admin/settings                    Rating weights
+
+LEGAL (public, static; needed by the Facebook app before going live)
+/privacy                           Privacy policy
+/data-deletion                     Data deletion instructions
+
+INTERNAL
+/card-render/[personId]            Card page that the server screenshots (not linked, not indexed)
+/api/card/[personId]/story.png     1080×1920 story PNG (cached by card_version)
+/api/card/[personId]/og.png        1200×630 link-preview PNG
+/dev/design                        Component gallery; development only (404 in production)
+```
+
+### Navigation
+- **Bottom tab bar (mobile)**, top nav on desktop: **Home · Tournaments · Teams · Players · Me**
+- **Me** shows: my profile, my card, invites (badge count), my teams, and **Admin** if the user is an admin.
+- Logged-out users see **Sign in** in place of **Me**.
+
+---
+
+## 2. Sign up and football ID [A1, A2, A4]
+
+```mermaid
+flowchart TD
+    A[Tap Sign in] --> B{Google or Facebook}
+    B --> B1{Provider gave an email?}
+    B1 -- no --> X1[Stop: 'We need an email. Please continue with Google.'<br/>signed out]
+    B1 -- yes --> B2{Email blocked?}
+    B2 -- yes --> X2[Stop: 'This account can't be used.'<br/>signed out]
+    B2 -- no --> C[Account created / logged in<br/>same email = same account]
+    C --> D{Account already linked to a person?}
+    D -- yes --> Z[Go to Home]
+    D -- no --> E[Onboarding: 'Are you already in the app?'<br/>Search by name + batch]
+    E --> F{Found an unclaimed profile that's me?}
+    F -- yes --> G[Send claim request]
+    G --> H[Claim pending — wait screen<br/>can browse the app meanwhile]
+    F -- no --> I[Create football ID:<br/>name, nickname, batch, position, phone optional]
+    I --> P[Card photo step — see 2a]
+    P --> J[Profile live → card reveal]
+```
+
+**Steps: create a new ID**
+1. Sign in with Google or Facebook. The app checks for an email and the blocklist first [A8, A9, A11].
+2. Onboarding asks: *"Has a captain or admin already added you?"* and shows a search (name + batch).
+3. No match → **Create my football ID**: full name (prefilled from the login), nickname, batch year, position (GK/DEF/MID/FWD, required), phone (optional, private: only the player and admins see it). **Everyone** goes through this, including people who only want to own a team; every ID starts with zero stats.
+4. **Card photo** (2a). It can be skipped; the card then shows a silhouette.
+5. Profile goes live. The **card reveal** plays, with rating **NEW** and a share button.
+
+**Rules**
+- **One account per email, one profile per account** [A8]. The "Create" and "Claim" options disappear once the account has a profile.
+- If the user skips the search and creates a new ID while an unclaimed match exists, admins can **merge** them later [A6].
+- A user **can** create a new ID while his claim is pending. Before saving, he's asked to confirm: *"This cancels your claim for {name}."* Creating the ID sets the claim to **cancelled**; if he really was that player, admins merge the two profiles later [A6].
+
+### 2a. Card photo: auto-fit and background removal [P8–P10]
+All of this runs **on the phone**, before upload.
+
+```mermaid
+flowchart TD
+    A[Pick or take a photo] --> B{At least 600 px wide?}
+    B -- no --> B1[Warning: 'Photo is small, card may look blurry'<br/>continue or pick another]
+    B -- yes --> C[Detect face + shoulders]
+    B1 --> C
+    C --> D{Faces found?}
+    D -- none --> D1[Start from a centred crop]
+    D -- one --> E[Auto-frame: head placed in the card's head zone]
+    D -- several --> D2[Use the largest face<br/>tap another face to switch]
+    D1 --> F
+    D2 --> E
+    E --> F[Remove background → person cut-out]
+    F --> G[Live preview on the real card]
+    G --> H{Player happy?}
+    H -- adjust --> G1[Drag / pinch to reposition]
+    G1 --> G
+    H -- cut-out looks wrong --> G2[Toggle 'Keep original background'<br/>edges fade into the card]
+    G2 --> G
+    H -- yes --> I[Save: upload original + cut-out + crop position]
+```
+
+- The original photo is always kept. The cut-out and the crop position are saved beside it, so the card can be re-framed later without asking the player again.
+- The same step is used from **Me → Edit profile → Change card photo**, and by captains and admins adding photos for unclaimed players.
+
+---
+
+## 3. Claim review [A4]
+
+```mermaid
+flowchart LR
+    A[Claim submitted] --> B{Profile is in a team?}
+    B -- yes --> C[Shows in that team's manage page<br/>+ admin queue]
+    B -- no --> D[Shows in admin queue only]
+    C --> E{Captain / owner / admin decides}
+    D --> E
+    E -- approve --> F[Person linked to account<br/>user notified on next visit]
+    E -- reject --> G[Claim rejected with reason<br/>user can create new ID or retry]
+```
+
+- Only one **pending** claim per profile at a time.
+- A claim is **cancelled** automatically if the claimant creates his own football ID first (section 2); a cancelled claim drops out of every review queue.
+- Approval is refused if the claiming account already has a profile.
+- Once a profile is claimed, the user can edit it; existing stats and memberships stay.
+
+---
+
+## 4. Register a team [T1, T2]
+
+### 4a. Owner registers it himself
+```mermaid
+flowchart TD
+    A[/teams/register] --> B[Form: team name, short name;<br/>logo, jersey photo, team colour optional<br/>Owner = me]
+    B --> C[Team status: PENDING]
+    C --> D[Admin queue]
+    D -- approve --> E[Team ACTIVE<br/>I am owner]
+    D -- reject --> F[REJECTED + reason shown to requester]
+    E --> G[Prompt: add players and appoint a captain]
+```
+- The requester must already have a football ID (onboarding comes first). Owning a team doesn't put him in the squad; he can add himself, or not.
+- The team name must be unique among active and pending teams.
+- **Logo**, **jersey photo** and **team colour** are optional; the owner can add or change them later on the manage page (Team tab).
+- **Logo** and **jersey photo**: square-cropped on upload. **Team colour**: a colour picker, with an eyedropper on the uploaded jersey and logo to pick the real colour (default colour if none is picked). The app works out a readable text colour (white or navy) by itself.
+
+### 4b. Admin creates it for an owner
+1. `/admin/teams` → **Create team**.
+2. Name, short name, logo, jersey photo, team colour. Logo and jersey can be added later if the owner hasn't sent them yet.
+3. **Owner**: search existing people, or **create an unclaimed owner** (name, phone) via `admin_create_person`.
+4. Team is **ACTIVE** immediately (no approval step).
+5. Admin adds the first players and appoints the captain, or hands it to the captain.
+
+---
+
+## 5. Appoint captain [T3]
+1. Owner (or admin) opens `/teams/[id]/manage` → **Captain**.
+2. Picks from the **current squad**.
+3. If the chosen player is **unclaimed**, warn: *"This player can't log in yet, so he can't manage the squad until he claims his profile."* Allow it anyway.
+4. The old captain (if any) becomes a normal player.
+
+---
+
+## 6. Squad management [T5–T8]
+
+### 6a. Invite a player
+```mermaid
+flowchart TD
+    A[Captain: Invite player] --> B[Search players<br/>shows free agents with accounts only]
+    B --> C[Send invite]
+    C --> D[Player sees badge on Me → Invites]
+    D -- accept --> E{Still a free agent?}
+    E -- yes --> F[Joins team<br/>captain prompted to set jersey number]
+    E -- no --> G[Error: already joined another team<br/>invite closed]
+    D -- decline --> H[Invite closed]
+```
+- Pending invites can be **cancelled** by the captain or owner.
+- Accepting one invite **cancels** the player's other pending invites automatically.
+
+### 6b. Add an unclaimed player
+1. **Add player not on the app** → full name, batch, position, jersey number, optional card photo (same step as 2a).
+2. Joins the squad immediately as an unclaimed profile.
+3. Before creating it, show a duplicate check: *"Is this one of these?"* (people with similar names in the same batch).
+
+### 6c. Remove a player / leave the team
+1. Captain or owner taps **Remove**, or the player taps **Leave team** on his profile.
+2. Confirm dialog.
+3. Membership is **ended**, not deleted. The team now shows under his **Previous teams**.
+4. The player is a free agent and can be invited by any team.
+5. If the removed player was captain, the team has **no captain** and the owner is prompted.
+
+### 6d. Jersey numbers
+- Edit inline in the squad list. It must be unique within the current squad.
+- Players without a number are flagged: *"Needs a jersey number before match day."*
+
+### 6e. Position
+- The player picks his own position (onboarding, then **Me → Edit**).
+- The captain or owner can change a squad player's position from the squad row menu (**Change position**); admins can change anyone's.
+- The change applies to future team sheets and the card; past matches keep the position stored on their lineups.
+
+---
+
+## 7. Tournament setup (admin) [R1–R5]
+
+```mermaid
+flowchart LR
+    A[Create tournament<br/>status DRAFT] --> B[Settings]
+    B --> C[Add teams]
+    C --> D[Add stages]
+    D --> E[Groups + fixtures<br/>per stage]
+    E --> F[Publish<br/>status UPCOMING]
+    F --> G[First match starts<br/>status LIVE]
+    G --> H[Admin marks complete<br/>+ picks awards<br/>status COMPLETED]
+```
+
+**Steps**
+1. **Create**: name, season year, start and end dates; optional tournament logo and banner.
+2. **Settings**: players on field (default 6), squad size (default 10), match length in minutes (default 30), points W/D/L (default 3/1/0).
+3. **Teams**: pick from active teams.
+4. **Stages**, in order. Each is:
+   - **League**: create groups (A, B, …), assign teams to groups. One group = a plain league.
+   - **Knockout**: rounds (e.g. Semi-final, Final).
+5. **Fixtures**: for each match, set home team, away team, date and time, venue, round label.
+   - Knockout matches can leave teams empty (**TBD**) and be **linked** ("Winner of SF1 → Final, home side").
+   - Each knockout match has a **round number** (1 = first knockout round) so the bracket can be drawn.
+   - Teams coming out of the group stage are placed into their knockout matches **by hand** when the groups finish.
+6. **Publish**: the tournament becomes public with status **UPCOMING**.
+7. It becomes **LIVE** automatically when its first match starts.
+8. **Complete**: admin marks it completed and picks the end-of-tournament awards [R9].
+
+**Format examples**
+| Format | Stages |
+|---|---|
+| League only | 1 × League (1 group) |
+| Groups + knockout | League (groups A, B) → Knockout (SF, Final) |
+| Straight knockout | 1 × Knockout (QF, SF, Final) |
+
+---
+
+## 8. Match day (admin console) [M1–M10]
+
+### 8a. Match states
+```mermaid
+stateDiagram-v2
+    [*] --> Scheduled
+    Scheduled --> Live: Start match<br/>(both team sheets entered)
+    Live --> FullTime: End match
+    FullTime --> Finished: Confirm full time
+    Finished --> Live: Reopen (correction)
+    Scheduled --> Cancelled
+```
+*FullTime is a screen in the console, not a stored status: the match stays `live` until full time is confirmed.*
+- **Start match** also sets the tournament to **LIVE** if it's the tournament's first match.
+- **Cancelled**: admin cancels a scheduled match (`cancel_match`, reason required).
+- **Reopen** is refused for a knockout match once the match its winner went to has left `scheduled`.
+
+### 8b. Before kickoff: team sheets
+For **each team**:
+1. Tap **Enter team sheet**.
+2. Type jersey numbers **in sheet order**: `1, 4, 5, 7, 9, 11, 3, 8, 10, 14`.
+   - The first **6** (players on field) are marked **starters**; the rest are **subs**.
+   - Each number shows the matched player's name and photo immediately to confirm.
+3. Unknown number → **Quick add**: name + position → creates an unclaimed player and adds him to the squad.
+4. Or tap **Same as last match** and edit the differences.
+5. Optional: **Attach photo** of the paper sheet.
+6. Save. Then do the other team.
+7. **Start match** becomes available once both sheets are saved.
+
+### 8c. During the match
+Layout: score at the top, two team columns, big buttons.
+
+| Button | Then | Result |
+|---|---|---|
+| **Goal** | pick scorer (jersey chips from that team's lineup) → optional assist → minute (auto from match clock, editable) | score +1 |
+| **Own goal** | pick player who scored it | opponent score +1 |
+| **Yellow** | pick player | — |
+| **Red** | pick player | — |
+| **Undo** | removes the last event (with confirm) | — |
+
+- Events show in a timeline that can be edited (tap an event to change it with `update_event`, or delete it).
+- The public match page updates live [M7].
+- Save status is always visible (**Saved ✓ / Saving… / Offline, retrying**).
+
+### 8d. Full time
+1. **Score check**: shows the score calculated from events. If it doesn't match the paper, fix the events (the score can't be typed directly).
+2. **Penalties**: only for knockout matches that end level. Enter the shootout score.
+3. **Saves**: number input for each goalkeeper who appeared.
+4. **Who played**: subs are ticked by default; untick any who didn't come on.
+5. **Clean sheets**: auto list (starting GK/DEF, team conceded 0), each with a toggle. Admin can add another player or remove one.
+6. **Man of the Match**: pick one player from either team.
+7. **Best Defender of the Match**: pick one player from either team.
+8. **Confirm full time** → match **FINISHED** → stats, standings, leaderboards, ratings and bracket update.
+
+### 8e. Corrections
+1. Finished match → **Reopen** (confirm, with a reason). Not allowed for a knockout match whose next match has already started.
+2. Edit anything → **Confirm full time** again → everything recalculates.
+3. Every change is logged (who, when, before and after).
+
+---
+
+## 9. Player profile and card [P1–P7]
+
+```mermaid
+flowchart LR
+    A[/players/id] --> B[Profile view<br/>info, current + previous teams,<br/>stats, recent matches]
+    B -- Card toggle --> C[Card view]
+    C -- Share --> D[Server renders the same card<br/>as a 1080×1920 PNG, cached until stats or photo change]
+    D --> E{Mobile with share support?}
+    E -- yes --> F[Phone share sheet<br/>Instagram / Facebook stories]
+    E -- no --> G[Download PNG]
+```
+
+- **Profile view** (default): photo, name, nickname, batch, position, current team (linked), previous teams (linked chips), career stats grid, per-tournament stats (P1), recent matches (P1).
+- **Card view**: the locked card (`design.md` section 8) at full width with a **Share to story** button. Same design for everyone; no tiers.
+- The story image is rendered on the server from the same card component. It's cached in storage and re-rendered only when the player's stats, photo, team or rating change.
+- Own profile shows **Edit** (incl. phone, which only the player and admins see), **Change card photo** and **Leave team**.
+- Other people's profiles show **Report** (logged-in users only) in the overflow menu (section 13).
+
+---
+
+## 10. Team page and owner profile [T9, T10]
+
+**Team page `/teams/[id]`**
+- Header: logo, name, jersey photo, owner (linked), captain (linked); a thin accent in the team colour.
+- Squad: jersey number, photo, name, position, batch. Sorted GK → DEF → MID → FWD.
+- Record: tournaments played, W/D/L, recent results.
+- Owner and captain see a **Manage** button.
+
+**Owner profile `/owners/[id]`**
+- Name, photo (if any), and the teams he owns, each with its squad.
+- If the owner also plays, link to his player profile.
+
+---
+
+## 11. Home dashboard [D1–D3]
+1. **Live tournament banner** (if any) → tournament page.
+2. **Live now**: matches in progress with live scores.
+3. **Upcoming**: next matches (date, time, teams).
+4. **Recent results**.
+5. **Top scorers** of the current or last tournament.
+6. Empty state (no tournaments yet): explain the app plus **Create your football ID**.
+
+---
+
+## 12. Admin approvals queue `/admin`
+- **Pending teams**: name, logo, requester → Approve / Reject (reason).
+- **Pending claims**: profile ↔ account, with both shown side by side (name, batch, photo) → Approve / Reject.
+- **Open reports**: count + shortcut to `/admin/reports`.
+- **Today's matches**: shortcut into each match console.
+
+---
+
+## 13. Profile safety and moderation [A8–A11]
+
+### 13a. Report a profile
+1. A logged-in user opens a profile → overflow menu → **Report profile**.
+2. Picks a reason: **Fake / pretending to be someone**, **Inappropriate photo**, **Other**. Adds an optional note.
+3. Confirmation: *"Thanks, an admin will review this."* One open report per user per profile.
+
+### 13b. Admin review `/admin/reports`
+```mermaid
+flowchart TD
+    A[Open report] --> B[Admin sees: profile, photo, who made it,<br/>account email, match history yes/no, all reports on it]
+    B --> C{Decision}
+    C -- not a problem --> D[Dismiss]
+    C -- bad photo only --> E[Remove photo<br/>profile stays, owner notified on next visit]
+    C -- fake / abuse, no match history --> F[Delete profile + block email]
+    C -- abuse, has match history --> G[Unlink + block email<br/>profile goes back to unclaimed]
+    F --> H[Report resolved + audit log]
+    G --> H
+    E --> H
+    D --> H
+```
+
+- Every action needs a **reason** and asks for confirmation. Delete and unlink show exactly what will happen.
+- Admins can also take these actions straight from a profile, without a report (via the `/admin/people` row menu).
+
+### 13c. What a blocked person sees
+- On their next request they're signed out and see: *"This account can't be used. Contact the alumni association if you think this is a mistake."*
+- Signing in again with the same email (Google or Facebook) shows the same message.
+
+### 13d. Unblock `/admin/blocked`
+- A list of blocked emails with reason, date and admin. **Unblock** (with a reason) lets the email sign in again. A deleted profile doesn't come back; they start fresh.
