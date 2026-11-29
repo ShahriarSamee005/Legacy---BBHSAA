@@ -57,7 +57,7 @@ The platform must support:
                           (current major; 16.x at application
                           time of writing)        
 
-  Runtime                 Node.js 22 LTS          Pinned in `.nvmrc` and
+  Runtime                 Node.js 24 LTS          Pinned in `.nvmrc` and
                                                   `engines`; needed by
                                                   Sentry + chromium
 
@@ -776,7 +776,7 @@ component** is used everywhere:
     whose Chromium majors match (e.g. at time of writing playwright-core
     1.65 drives Chromium 159, while the latest `@sparticuz/chromium` was
     158: not a match). Upgrade them together only. The package needs
-    Node ^22.17. If the ~60 MB binary is too big for the function bundle,
+    Node ^22.17 or ^24 (we use 24). If the ~60 MB binary is too big for the function bundle,
     use `@sparticuz/chromium-min` with the pack hosted separately.
 -   **Cache cleanup:** when a new `card_version` is rendered, delete that
     person's older files in `generated-cards` (1 GB Free storage).

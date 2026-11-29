@@ -1,0 +1,28 @@
+# Secrets: real keys live only in these files, never in git
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output (filled out further in step 1.1)
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Tests
+playwright-report/
+test-results/
+
+# Local Claude Code settings (personal, not shared)
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db

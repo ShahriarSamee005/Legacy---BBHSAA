@@ -271,6 +271,12 @@ Profiles are public, so someone could pretend to be another person or upload an 
 | **Unlink + block email** | Abuse on a profile that **has** match history (e.g. someone wrongly claimed a real player) | Account detached and blocked, email blocklisted; the profile goes back to **unclaimed** so the real player's stats are kept and he can claim it |
 
 6. **A blocked email can never sign in again, or create or claim a profile.** Only an admin can unblock it.
+7. **Deletion requested by the player.** A player asks by email to the alumni association, from his login email (instructions at `/data-deletion`). An admin handles it by hand; there is no self-service button for now. His email is **not** blocked, so he can come back later.
+
+| Situation | What happens |
+|---|---|
+| **No match history** | Profile, photos, phone and the login account are deleted |
+| **Has match history** | The login account, photos and phone are deleted. The profile goes back to **unclaimed**, keeping his name and stats so tournament results stay correct. He can claim it again if he returns |
 
 ---
 

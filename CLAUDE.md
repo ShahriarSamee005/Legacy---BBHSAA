@@ -9,7 +9,7 @@ standings, leaderboards and ratings are always derived from match events, never 
 Public pages need no login.
 Stack: Next.js (App Router, TS, `proxy.ts`) + Tailwind 4 + shadcn/ui + Motion on Vercel; Supabase
 (Postgres, Auth Google/Facebook, Storage, Realtime); all permissions enforced by RLS and
-security-definer functions. Node 22, pnpm.
+security-definer functions. Node 24, pnpm.
 Hosting: free plans only (Supabase Free, Vercel Hobby, Sentry Developer). Don't add anything that
 needs a paid plan.
 
