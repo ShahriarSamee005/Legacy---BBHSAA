@@ -134,6 +134,34 @@
   --red-card: #ef4444;
 }
 
+/* Page width and padding (design.md 5): max 1120 px; 16 mobile · 24 tablet · 32 desktop */
+@utility page-container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 640px) {
+    padding-inline: 24px;
+  }
+  @media (width >= 1024px) {
+    padding-inline: 32px;
+  }
+}
+
+/* The card's stripe pattern at 50% strength (design.md 8.3: rgba(168,223,247,.07) → .035) */
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 70px,
+    rgb(168 223 247 / 0.035) 70px 140px
+  );
+}
+
+/* Space for the fixed mobile bottom bar: 64 px + the phone's safe area (design.md 5) */
+@utility pb-bottom-nav {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

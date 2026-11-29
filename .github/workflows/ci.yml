@@ -45,6 +45,9 @@ jobs:
   e2e:
     name: End-to-end (Playwright, 360 px)
     runs-on: ubuntu-latest
+    env:
+      # Shows /dev/design in this production build so e2e can test it (404 everywhere else).
+      ENABLE_DEV_DESIGN: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

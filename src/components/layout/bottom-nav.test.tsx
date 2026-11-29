@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BottomNav } from "./bottom-nav";
+import { isActive } from "./nav-items";
+
+const pathname = vi.hoisted(() => ({ current: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+
+function tabs() {
+  return within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
+}
+
+describe("BottomNav", () => {
+  beforeEach(() => {
+    pathname.current = "/";
+  });
+
+  it("shows the five tabs in order, with Sign in for logged-out users", () => {
+    render(<BottomNav />);
+    expect(tabs().map((link) => link.textContent)).toEqual([
+      "Home",
+      "Tournaments",
+      "Teams",
+      "Players",
+      "Sign in",
+    ]);
+    expect(tabs().map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/tournaments",
+      "/teams",
+      "/players",
+      "/login",
+    ]);
+  });
+
+  it("marks only Home as the current page on /", () => {
+    render(<BottomNav />);
+    const current = tabs().filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current.map((link) => link.textContent)).toEqual(["Home"]);
+  });
+
+  it("keeps a section active on its sub-pages", () => {
+    pathname.current = "/players/123";
+    render(<BottomNav />);
+    expect(screen.getByRole("link", { name: "Players" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("isActive", () => {
+  it("matches Home only on /", () => {
+    expect(isActive("/", "/")).toBe(true);
+    expect(isActive("/teams", "/")).toBe(false);
+  });
+
+  it("doesn't confuse routes that share a prefix", () => {
+    expect(isActive("/teams/register", "/teams")).toBe(true);
+    expect(isActive("/teamsx", "/teams")).toBe(false);
+  });
+});
