@@ -1,6 +1,6 @@
 # Design — BBHSAAFT
 
-> Working name: **BBHSAAFT** (Blue Bird High School Alumni Association Football Tournament). Final name TBD.
+> App name: **Legacy** (wordmark **LEGACY**), decided 2026-11-30. The code still says BBHSAAFT until the rename step `phase-1/1.2a-rename`.
 > Companion to `prd.md`, `appflow.md`, `schema.md`, `teckstack.md`. Screen names and routes match `appflow.md`.
 > Stack: Next.js (App Router) + Tailwind CSS 4 + shadcn/ui + Motion. **English only.**
 > **Locked card:** `card-mock.html` is the reference. **The mock wins for card CSS** (sizes, positions, gradients); **this file wins for card behaviour** (states, photo modes, motion, data). More card references may be added later.
@@ -34,7 +34,7 @@ Rules:
 - For now we use the **PNG** crest (`assets/brand/crest.png`, 309×360, extracted from `card-mock.html`), with its white background removed (outer area transparent, inner white band kept). Swap in **SVG** versions when the alumni association provides them. The **bird mark** has no file yet: it will be provided.
 - Leave clear space around a logo of at least the height of the bird's wing.
 - Never stretch, recolour or place a logo on a busy photo.
-- **Wordmark**: "BBHSAAFT" in the display font, uppercase, letter-spacing `0.04em`. Replace it when the real name is chosen.
+- **Wordmark**: "LEGACY" in the display font, uppercase, letter-spacing `0.04em` (the code shows "BBHSAAFT" until the rename step).
 
 ---
 
@@ -511,4 +511,4 @@ Follows `teckstack.md` 3.6:
 
 1. **SVG logos**: the alumni crest and bird as vectors (the PNG crest in `assets/brand/` works for now; the bird mark will be provided).
 2. **Custom football icons**: to be provided (ball, boot, ball-plus, glove, award ribbon, whistle, in one consistent style) before Phase 4. The mock uses stand-in icons.
-3. **Final app name**: replace "BBHSAAFT" in the wordmark and the OG image.
+3. **App name decided: Legacy.** Replace "BBHSAAFT" in the wordmark, metadata and OG image in step `phase-1/1.2a-rename`.

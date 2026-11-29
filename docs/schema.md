@@ -14,6 +14,7 @@
 5. **Permissions live in the database.** Row-level security (RLS) on every table. Multi-step writes go through Postgres functions so they're all-or-nothing.
 6. **Users never update rows directly.** RLS can't limit *which columns* change, so self-edits (profile, phone) go through functions (`update_my_profile`), and `update` is revoked from `authenticated` on `accounts`, `people`, `people_private` and `football_profiles`. Locked columns (`account_id`, `deleted_at`, `is_admin`, `status`, `card_version`, …) can only change inside functions.
 7. **One organisation, one timezone.** All "today" logic uses `app_timezone()` (returns `'Asia/Dhaka'`); the app uses the same constant.
+8. **Internal functions stay out of the API.** Trigger functions (sign-up, `updated_at`, `card_version` bumps, audit) live in a `private` schema that the Data API doesn't expose. Functions meant to be called by the app (`update_my_profile`, …) and the RLS helpers (`is_admin()`, …) live in `public`; `execute` is revoked from `anon` on every write function.
 
 ---
 
@@ -46,6 +47,8 @@ erDiagram
 
 ## 3. Enums
 
+Each enum is created in the migration of the step that first needs it (identity enums in 1.3, team enums in 2.1, …).
+
 ```sql
 create type sport              as enum ('football', 'cricket');
 create type football_position  as enum ('GK', 'DEF', 'MID', 'FWD');
@@ -77,8 +80,8 @@ Types: `uuid` PKs default `gen_random_uuid()`; `timestamptz` defaults `now()`.
 One row per login. Created by a trigger on `auth.users` insert.
 | Column | Type | Notes |
 |---|---|---|
-| id | uuid PK | = `auth.users.id` |
-| email | text null | from auth provider; **null = provider gave none → account starts `blocked`** |
+| id | uuid PK → auth.users.id on delete cascade | = `auth.users.id`; deleting the login deletes the account row |
+| email | text null | from auth provider; **null = provider gave none → account starts `blocked`**. Set at sign-up only, never synced afterwards (known limitation, `plan.md` risks) |
 | display_name | text | from auth provider |
 | is_admin | boolean not null default false | global admin |
 | status | account_status not null default 'active' | |
@@ -90,7 +93,7 @@ One row per login. Created by a trigger on `auth.users` insert.
 create unique index accounts_email_unique on accounts (lower(email)) where email is not null;
 ```
 
-**Sign-up trigger** (`on auth.users insert`, `security definer`, fixed `search_path`): creates the `accounts` row. If the email is null → `status = 'blocked'`, `blocked_reason = 'no_email'`. If the email is in `blocked_emails` → `status = 'blocked'`, `blocked_reason = 'blocklisted'`. If another account already has the same email (identity linking didn't merge them) → the row is inserted with `email = null`, `status = 'blocked'`, `blocked_reason = 'duplicate_email'` (so the unique index can't fail). The trigger never raises an error (that would break Supabase sign-up); the app checks `status` on every session and signs blocked users out with a message.
+**Sign-up trigger** (`on auth.users insert`, `security definer`, fixed `search_path`): creates the `accounts` row. If the email is null → `status = 'blocked'`, `blocked_reason = 'no_email'`. If the email is in `blocked_emails` → `status = 'blocked'`, `blocked_reason = 'blocklisted'`. If another account already has the same email (identity linking didn't merge them) → the row is inserted with `email = null`, `status = 'blocked'`, `blocked_reason = 'duplicate_email'` (so the unique index can't fail). The trigger never raises an error (that would break Supabase sign-up); the app checks `status` on every session and signs blocked users out with a message. If something unexpected fails inside the trigger, it catches the error, logs a warning and lets sign-up finish **without** an `accounts` row; the app treats a login with **no `accounts` row as blocked** (step 1.4).
 
 > One account per email: turn on Supabase **automatic identity linking** (verified emails), so Google and Facebook with the same email become one `auth.users` row. The unique index above is the safety net. Verify both behaviours with real accounts in step 1.4 (Facebook emails may not count as verified; Supabase itself may reject a provider login with no email at the callback, before this trigger runs).
 
@@ -121,6 +124,17 @@ A real human: player, owner, or both. **Sport-neutral.**
 
 Index: `people (batch_year)`, trigram index on `full_name` for search (`pg_trgm`).
 Every public view and RLS read policy filters `deleted_at is null`.
+
+**Field rules** (checked in the database, so every write path obeys them; text is trimmed first):
+| Field | Rule |
+|---|---|
+| `full_name` | required, 2–80 characters |
+| `nickname` | optional, up to 30 characters |
+| `batch_year` | optional, 1961 to the current year (table check: 1961–2100; the current-year limit is checked in the write functions) |
+| `football_profiles.bio` | optional, up to 300 characters |
+| `people_private.phone` | optional, 7–20 characters of digits, spaces, `-`, `(`, `)` and a leading `+`; stored as typed |
+
+**When things are deleted:** `people.account_id` → on delete **set null** (deleting a login turns its profile back into unclaimed, keeping name and stats; `prd.md` 6.5 rule 7). `claims.account_id` → on delete cascade. Every "done by" column (`created_by`, `deleted_by`, `blocked_by`, `reviewed_by`, `audit_log.actor`, …) → on delete set null, so history rows are kept.
 
 #### `people_private`
 Kept separate so RLS can hide it completely from the public.
@@ -531,7 +545,7 @@ Every write that touches several rows or needs a permission check goes through a
 | Function | Who | What it does |
 |---|---|---|
 | `create_football_id(full_name, nickname, batch, position, phone)` | logged in, **active** account, no person yet (a pending claim is allowed) | creates `people` (linked to caller) + `football_profiles` + `people_private` (phone optional); **sets the caller's pending claim, if any, to `cancelled`** (the app asks him to confirm first) |
-| `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile |
+| `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile. **Saves every field at once** (the `/me` form sends them all); an empty optional field clears it; full name and position are required |
 | `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app); no football profile |
 | `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; team managers or admin for unclaimed players | saves the photo fields, bumps `card_version` |
 | `submit_claim(person_id, message)` | logged in, **active** account, no person yet | creates pending claim |
@@ -580,7 +594,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | profile_reports | reporter (own reports), admin | functions only |
 | people | public (`deleted_at is null`) | functions only (`create_football_id`, `update_my_profile`, `admin_*`, `add_unclaimed_player`, …) |
 | people_private | self, admin | functions only |
-| football_profiles | public | functions only (`update_my_profile`, `set_card_photo`, `add_unclaimed_player`, admin functions) |
+| football_profiles | public, **except profiles of deleted people** (`deleted_at` set) | functions only (`update_my_profile`, `set_card_photo`, `add_unclaimed_player`, admin functions) |
 | claims | claimant, reviewers (admin / managers of that person's team) | functions only |
 | teams | public: `active`; requester + admin: all | functions only (owner and admin edit every field via `update_team`) |
 | team_members | public | functions only |
@@ -603,7 +617,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 
 | Bucket | Public read | Write | Notes |
 |---|---|---|---|
-| `avatars` | yes | person himself; admin; team managers for unclaimed players | original: `avatars/{person_id}/{uuid}.webp` (long side ≤ 1600 px) · cut-out: `avatars/{person_id}/{uuid}-cutout.png` (transparent PNG, ≤ 1200 px) |
+| `avatars` | yes | person himself (only inside his own `{person_id}/` folder); admin (any folder); team managers for unclaimed players on their team (**added in step 2.1**, when teams exist) | original: `avatars/{person_id}/{uuid}.webp` (long side ≤ 1600 px) · cut-out: `avatars/{person_id}/{uuid}-cutout.png` (transparent PNG, ≤ 1200 px) |
 | `team-logos` | yes | owner; admin | `team-logos/{team_id}/{uuid}.webp`; 512×512 |
 | `team-jerseys` | yes | owner; admin | `team-jerseys/{team_id}/{uuid}.webp`; 800×800 |
 | `team-sheets` | no | admin | `team-sheets/{match_id}/{team_id}.jpg`; readable by admin + that team's managers |

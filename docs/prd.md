@@ -1,6 +1,6 @@
 # PRD — Alumni Football Tournament App
 
-> Working name: **BBHSAAFT** (final name TBD) · School: **Blue Bird High School, Sylhet** · Run by: **Blue Bird High School Alumni Association, Sylhet**
+> App name: **Legacy** (decided 2026-11-30; internal identifiers stay `bbhsaaft`) · School: **Blue Bird High School, Sylhet** · Run by: **Blue Bird High School Alumni Association, Sylhet**
 > Status: Phase 0 (spec) · Last updated: 2026-11-29
 > Companion files: `appflow.md` (screens + flows), `schema.md` (database), `design.md` (UI), `teckstack.md` (technology); build order in `../plan.md`
 > Language: **English only** for now.
@@ -325,9 +325,10 @@ Profiles are public, so someone could pretend to be another person or upload an 
 
 1. **Tournament awards list**: which end-of-tournament awards are standard? (TBD)
 2. **Vector logos**: SVG versions of the alumni crest and the bird mark (PNG crest in `assets/brand/` for now); custom football icons. (Later)
-3. **Final app name**: decided later; **BBHSAAFT** until then. Keep the logo off the Google consent screen until it's final, since a logo triggers Google's brand verification.
+### Decided
+- **App name** (2026-11-30): **Legacy**, wordmark **LEGACY**. Internal identifiers (package name, Supabase project id, folders, branches) stay `bbhsaaft`. The code rename is its own step, `phase-1/1.2a-rename`, after 1.3. The Google consent screen logo can now be added (it triggers Google's brand verification).
 
-### Decided (2026-11-29)
+**Decided 2026-11-29:**
 - **Owner powers**: an owner has every captain power on his own team, plus appointing the captain and editing team details; a captain has neither of those (section 4).
 - **Position**: the player chooses his own position; admins, and the owner or captain of his current team, can change it.
 - **First admins**: seeded by hand (SQL) in step 1.8.
