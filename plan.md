@@ -61,7 +61,7 @@ flowchart LR
 | # | Task | Notes |
 |---|---|---|
 | 0.1 | GitHub repo, branch protection on `main`, PR template with the definition of done | |
-| 0.2 | Supabase: **dev = local Supabase CLI** (needs Docker Desktop); **one free cloud project for prod**. The second free project slot is optional, for staging | Region close to Bangladesh (e.g. Singapore). Free plan: no backups, pauses after 7 days idle (see 5.7) |
+| 0.2 | Supabase: **dev = local Supabase CLI** (needs Docker Desktop); **one free cloud project for prod**. The second free project slot is optional, for staging | Prod region: **ap-northeast-2 (Seoul)**, Postgres 17 (local CLI matches: `major_version: 17`). Free plan: no backups, pauses after 7 days idle (see 5.7) |
 | 0.3 | Vercel project (Hobby, non-commercial) linked to the repo; preview deployments on PRs | |
 | 0.4 | **Google OAuth** client (consent screen, redirect URLs for local, preview, prod) | |
 | 0.5 | **Facebook app** (Facebook Login, `email` permission) | Facebook needs a **privacy policy URL** and a **data deletion instructions URL** before going live: write two simple pages now |
@@ -70,10 +70,20 @@ flowchart LR
 | 0.8 | Get assets into `assets/brand/` | Crest PNG done (extracted from the mock). Still needed: SVG crest, bird mark, football icons |
 
 ### Gate 0
-- [ ] Prod Supabase project, Vercel, Sentry exist; local Supabase CLI runs; keys stored in Vercel env (never in the repo)
-- [ ] Google + Facebook sign-in apps configured with all redirect URLs
+- [ ] Prod Supabase project exists; keys stored outside the repo (`.env`, later Vercel env)
+- [ ] Google sign-in configured (Google Cloud client + Supabase provider + Supabase redirect URLs)
 - [ ] Privacy policy and data deletion pages drafted
 - [ ] Open questions answered and written into `prd.md`
+
+**Deferred items (Phase 1 may start without them; each must be done by its deadline):**
+
+| Item | Deadline | Why |
+|---|---|---|
+| Facebook app + Supabase provider | before step **1.4** | 1.4 builds Facebook sign-in |
+| Vercel project + env keys | before **Gate 1** | real-phone testing and OAuth redirects need a deployed URL |
+| Local Supabase CLI running | in step **1.1** | installed there as a project dev dependency |
+| Sentry project | before step **5.7** | error monitoring is turned on at launch prep |
+| End-of-tournament awards list | before step **5.3** | only the completion screen needs it |
 
 ---
 

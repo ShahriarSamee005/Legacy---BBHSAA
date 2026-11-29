@@ -51,15 +51,20 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
 ## Branches
 `phase-<n>/<step>-<short-slug>`, e.g. `phase-1/1.3-identity-schema`. Never work on `main`.
 
-## Commands (TBD until step 1.1 scaffold exists)
-- Install: TBD (`pnpm install`)
-- Dev server: TBD
-- Typecheck / lint / unit tests: TBD (`pnpm typecheck` · `pnpm lint` (ESLint CLI) · `pnpm test`)
-- E2E: TBD
-- Local Supabase: TBD (`supabase start`; needs Docker Desktop)
-- DB tests (pgTAP): TBD (`supabase test db`)
-- New migration: TBD
-- Regenerate types: TBD
+## Commands
+- Install: `pnpm install` (Node 24, see `.nvmrc`)
+- Dev server: `pnpm dev` (http://localhost:3000)
+- Production build: `pnpm build`, then `pnpm start`
+- Typecheck: `pnpm typecheck` (generates Next route types, then `tsc --noEmit`)
+- Lint: `pnpm lint` (ESLint 10 CLI, flat config in `eslint.config.mjs`)
+- Format: `pnpm format` (write) · `pnpm format:check` (CI)
+- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts`) · `pnpm test:watch`
+- E2E: `pnpm test:e2e` (Playwright, `e2e/`, 360 px viewport; first time: `pnpm exec playwright install chromium`)
+- Local Supabase (needs Docker Desktop running): `pnpm db:start` · `pnpm db:stop` · `pnpm db:reset` (re-applies migrations)
+- DB tests (pgTAP): `pnpm db:test` (`supabase/tests/database/*.test.sql`)
+- New migration: `pnpm supabase migration new <name>` (writes to `supabase/migrations/`)
+- Regenerate types: `pnpm db:types` (writes `src/types/database.ts`; run after every migration)
+- Supabase CLI: run as `pnpm supabase …` (installed as a dev dependency; config in `supabase/config.jsonc`)
 
 ## Hard rules
 - **Work locally only.** Never push, open PRs, use the `gh` CLI, or touch GitHub in any way.
@@ -77,4 +82,6 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
   Supabase secret key to the browser or through `NEXT_PUBLIC_*`. Don't use the legacy
   `anon` / `service_role` keys.
 - Users never update rows directly: writes go through functions (`schema.md` principle 6).
+- Before using a Next.js API, check the docs for the installed version in
+  `node_modules/next/dist/docs/` (Next 16.4 differs from older guides).
 - Phone numbers never appear in public pages, URLs or API responses.

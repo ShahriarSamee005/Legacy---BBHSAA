@@ -3,14 +3,30 @@
 .env.*
 !.env.example
 
-# Dependencies and build output (filled out further in step 1.1)
+# Dependencies
 node_modules/
+.pnp
+.pnp.*
+
+# Next.js build output
 .next/
 out/
 build/
-coverage/
 *.tsbuildinfo
 next-env.d.ts
+
+# Vercel
+.vercel
+
+# Coverage
+coverage/
+
+# Debug logs
+npm-debug.log*
+.pnpm-debug.log*
+
+# Certificates
+*.pem
 
 # Supabase local
 supabase/.temp/

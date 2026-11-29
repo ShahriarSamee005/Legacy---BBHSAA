@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+build
+coverage
+pnpm-lock.yaml
+playwright-report
+test-results
+supabase/.temp
+src/types/database.ts
+# specs and the locked card mock are hand-written; don't reformat them
+docs
+plan.md
+CLAUDE.md
+# owned by other tools / hand-edited config
+.claude
+.github/pull_request_template.md
+supabase/config.jsonc

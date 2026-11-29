@@ -1,0 +1,157 @@
+/* Design tokens: docs/design.md section 3 (colour), 4 (type), 5 (shape), 13.1 (this file).
+   The player card has its own untouched tokens in features/player-cards/card.css (step 1.6). */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* dark mode follows the .dark class set by next-themes, not the OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Brand palette (design.md 3.1).
+   Note: these sky-* tokens replace Tailwind's built-in sky-500/400/200.
+   Use only the brand tokens below; don't mix in other Tailwind sky shades. */
+@theme {
+  --color-navy-950: #070e22;
+  --color-navy-900: #0c183c;
+  --color-navy-800: #13224d;
+  --color-navy-700: #1d2f63;
+  --color-navy-600: #2a3f7a;
+  --color-royal-500: #2460a8;
+  --color-royal-400: #3a78c2;
+  --color-sky-500: #0ba8e4;
+  --color-sky-400: #3dbdf0;
+  --color-sky-200: #a8dff7;
+  --color-ice-50: #eef6fc;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-emphasis: cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+/* Semantic tokens exposed as Tailwind utilities (bg-surface, text-muted-foreground, text-live, ...).
+   shadcn names map onto design.md names (13.1). */
+@theme inline {
+  /* fonts: next/font sets --font-inter and --font-barlow-condensed on <html> (layout.tsx) */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-heading: var(--font-barlow-condensed), system-ui, sans-serif;
+
+  /* radius (design.md 5) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+
+  /* design.md names */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-live: var(--live);
+  --color-win: var(--win);
+  --color-draw: var(--draw);
+  --color-loss: var(--loss);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-yellow-card: var(--yellow-card);
+  --color-red-card: var(--red-card);
+
+  /* shadcn names */
+  --color-background: var(--background);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--surface-raised);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-raised);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--loss);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--surface-raised);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+}
+
+:root {
+  /* light (design.md 3.2, 3.3) */
+  --background: #eef6fc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #d5e2ef;
+  --text: #0c183c;
+  --text-muted: #4a5b7c;
+  --text-subtle: #7a89a6;
+  --primary: #2460a8;
+  --primary-foreground: #ffffff;
+  --accent: #0ba8e4;
+  --ring: #3a78c2;
+  --live: #d92d20;
+  --win: #15803d;
+  --draw: #6b7a99;
+  --loss: #b42318;
+  --warning: #b54708;
+  --success: #15803d;
+  --yellow-card: #ca8a04;
+  --red-card: #dc2626;
+  --radius: 14px;
+}
+
+.dark {
+  /* dark, the default (design.md 3.2, 3.3) */
+  --background: #070e22;
+  --surface: #0c183c;
+  --surface-raised: #13224d;
+  --border: #1d2f63;
+  --text: #f3f7fc;
+  --text-muted: #a3b1cc;
+  --text-subtle: #6e7fa3;
+  --primary: #0ba8e4;
+  --primary-foreground: #0c183c;
+  --accent: #2460a8;
+  --ring: #3dbdf0;
+  --live: #f04438;
+  --win: #22c55e;
+  --draw: #a3b1cc;
+  --loss: #f97066;
+  --warning: #f79009;
+  --success: #22c55e;
+  --yellow-card: #facc15;
+  --red-card: #ef4444;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-body text-foreground;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  @media (min-width: 640px) {
+    body {
+      font-size: 16px;
+      line-height: 24px;
+    }
+  }
+  /* numbers line up in scores and tables (design.md 4.1) */
+  .tabular-nums,
+  .font-display {
+    font-variant-numeric: tabular-nums;
+  }
+}

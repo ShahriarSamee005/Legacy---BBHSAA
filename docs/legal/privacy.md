@@ -46,7 +46,7 @@ We don't sell your data, show ads, or share it with anyone for marketing.
 
 ## Who handles the data for us
 
-- **Supabase** stores the database, photos and sign-in accounts (servers in Singapore).
+- **Supabase** stores the database, photos and sign-in accounts (servers in Seoul, South Korea).
 - **Vercel** hosts the website.
 - **Sentry** receives error reports.
 - **Google** and **Facebook** handle sign-in when you choose them.
