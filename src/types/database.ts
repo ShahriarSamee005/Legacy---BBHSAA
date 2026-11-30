@@ -214,6 +214,9 @@ isOneToOne: true
 "my_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"set_card_photo":
+{ Args: { "p_crop": Json,"p_cutout_path": string,"p_mode": Database["public"]['Enums']["card_photo_mode"],"p_person_id": string,"p_photo_path": string }; Returns: undefined
+                           },
 "update_my_profile":
 { Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
                            }

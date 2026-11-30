@@ -52,14 +52,14 @@ function fromDbError(error: DbError): ProfileActionResult {
  */
 const nullable = <T>(value: T | null) => value as T;
 
-/** Onboarding: create the caller's football ID, then show his new profile. */
+/** Onboarding: create the caller's football ID, then go on to the card photo step. */
 export async function createFootballId(values: ProfileFormValues): Promise<ProfileActionResult> {
   const parsed = createFootballIdSchema.safeParse(values);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
   const input = parsed.data;
   const supabase = await createClient();
-  const { data: personId, error } = await supabase.rpc("create_football_id", {
+  const { error } = await supabase.rpc("create_football_id", {
     p_full_name: input.fullName,
     p_nickname: nullable(input.nickname),
     p_batch_year: nullable(input.batchYear),
@@ -73,7 +73,8 @@ export async function createFootballId(values: ProfileFormValues): Promise<Profi
   }
 
   revalidatePath("/players");
-  redirect(`/players/${personId}`);
+  // step 3: the card photo (appflow.md 2); it can be skipped
+  redirect("/onboarding?step=photo");
 }
 
 /** /me: save every field at once (schema.md 6 update_my_profile). */

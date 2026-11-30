@@ -10,20 +10,42 @@ import { signOut } from "@/features/authentication/actions";
 import { getSignedInAccount } from "@/features/authentication/current-account";
 import { updateMyProfile } from "@/features/people/actions";
 import { ProfileForm } from "@/features/people/profile-form";
-import { getMyProfile } from "@/features/people/queries";
+import { avatarUrl, getMyProfile } from "@/features/people/queries";
+import { savedCardPhoto } from "@/features/player-cards/card-crop";
+import { CardPhotoSheet } from "@/features/player-cards/card-photo-sheet";
+import { PlayerCard } from "@/features/player-cards/player-card";
 
 export const metadata: Metadata = {
   title: "My profile · Legacy",
 };
 
-// /me (design.md 11.2). Links to invites, claims, my teams, my card and card photo arrive with
-// their steps (2.5, 2.6, 1.6, 1.7).
+// /me (design.md 11.2): the player's own card + Change card photo (1.7), profile form, theme,
+// sign out. Links to invites, claims and my teams arrive with their steps (2.5, 2.6).
 export default async function MePage() {
   const account = await getSignedInAccount();
   if (!account) redirect("/login");
 
   const profile = await getMyProfile();
   if (!profile) redirect("/onboarding");
+
+  // The player's own card (Phase 1: free agent, NEW, no stats yet; design.md 8.8)
+  const card = {
+    name: profile.fullName,
+    teamName: null,
+    teamLogoUrl: null,
+    teamShortName: null,
+    teamColor: null,
+    position: profile.position,
+    rating: null,
+    batchYear: profile.batchYear,
+    stats: null,
+  };
+  const photo = savedCardPhoto({
+    originalUrl: avatarUrl(profile.photoPath),
+    cutoutUrl: avatarUrl(profile.cardCutoutPath),
+    mode: profile.cardPhotoMode,
+    crop: profile.cardCrop,
+  });
 
   return (
     <>
@@ -37,6 +59,17 @@ export default async function MePage() {
         }
       />
       <div className="page-container flex max-w-xl flex-col gap-10 pb-12">
+        <section aria-labelledby="your-card" className="flex flex-col gap-4">
+          <h2 id="your-card" className="text-lg font-semibold">
+            Your card
+          </h2>
+          <PlayerCard {...card} photo={photo} width={328} className="self-center sm:self-start" />
+          <div className="flex flex-col gap-2">
+            <CardPhotoSheet personId={profile.personId} card={card} />
+            {!photo && <p className="text-text-muted">Add a photo so teammates recognise you.</p>}
+          </div>
+        </section>
+
         <ProfileForm
           mode="edit"
           action={updateMyProfile}

@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
 
+import {
+  CardPhotoStep,
+  PhotoWorking,
+  STEP_TEXT,
+  StepNote,
+} from "@/features/player-cards/card-photo-step";
 import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
 
 // PlayerCard samples for /dev/design (design.md 13.3). Development only.
@@ -297,6 +303,22 @@ export function CardSamples() {
         </div>
       </Sample>
 
+      <Sample label="Saved crop (design.md 8.5) · centred / zoom 1.6 on the head / zoom 2 top-left">
+        <div className="flex flex-wrap gap-6" data-testid="saved-crops">
+          <PlayerCard {...MOCK_CARD} photo={{ ...ORIGINAL, crop: null }} width={160} />
+          <PlayerCard
+            {...MOCK_CARD}
+            photo={{ ...ORIGINAL, crop: { x: 0.5, y: 0.25, zoom: 1.6 } }}
+            width={160}
+          />
+          <PlayerCard
+            {...MOCK_CARD}
+            photo={{ ...ORIGINAL, crop: { x: 0, y: 0, zoom: 2 } }}
+            width={160}
+          />
+        </div>
+      </Sample>
+
       <Sample label="Mini card · 120 px">
         <div className="flex flex-wrap gap-4">
           <PlayerCard {...MOCK_CARD} width={120} />
@@ -309,6 +331,44 @@ export function CardSamples() {
           <div className="w-max px-6 py-8" data-testid="card-reference">
             <PlayerCard {...MOCK_CARD} width={600} />
           </div>
+        </div>
+      </Sample>
+    </div>
+  );
+}
+
+const STEP_CARD = {
+  name: "Rahim Chowdhury",
+  teamName: null,
+  teamLogoUrl: null,
+  teamShortName: null,
+  teamColor: null,
+  position: "DEF",
+  rating: null,
+  batchYear: 2019,
+  stats: null,
+} as const;
+
+/** The card photo step (design.md 9): live, plus its Working state and notes. */
+export function CardPhotoSamples() {
+  return (
+    <div className="flex flex-col gap-10">
+      <Sample label="Live · pick a photo (Save fails here: there's no player)">
+        <div className="max-w-xl">
+          <CardPhotoStep personId="00000000-0000-0000-0000-000000000000" card={STEP_CARD} />
+        </div>
+      </Sample>
+      <Sample label="Working">
+        <PhotoWorking card={STEP_CARD} status={STEP_TEXT.removing} />
+      </Sample>
+      <Sample label="Notes (amber)">
+        <div className="flex max-w-[320px] flex-col gap-3">
+          {/* written out (not a list): a server-rendered list of client components warned
+              about keys in dev even with unique keys */}
+          <StepNote>{STEP_TEXT.small}</StepNote>
+          <StepNote>{STEP_TEXT.noFace}</StepNote>
+          <StepNote>{STEP_TEXT.toolsFailed}</StepNote>
+          <StepNote>{STEP_TEXT.wrongType}</StepNote>
         </div>
       </Sample>
     </div>

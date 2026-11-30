@@ -20,6 +20,7 @@ import { teamInitials } from "@/lib/utilities/team-initials";
 import type { Position } from "@/lib/validations/profile";
 
 import { BatchMedal } from "./batch-medal";
+import { cropStyle, type CardCrop } from "./card-crop";
 import { cardStats, type CardStat, type CardStatKey, type CardStatValues } from "./card-stats";
 import { fitName, fitTeamName } from "./card-text-fit";
 import "./card.css";
@@ -27,8 +28,7 @@ import "./card.css";
 // The locked player card (design.md 8, 10.3), ported from docs/card-mock.html.
 // Pure and presentational: no data fetching, no state. Same look in light and dark mode.
 
-/** Fractions of the source image (schema.md football_profiles.card_crop). Applied from step 1.7. */
-export type CardCrop = { x: number; y: number; zoom: number };
+export type { CardCrop };
 
 export type CardPhoto = {
   url: string;
@@ -205,10 +205,18 @@ function CardPhotoLayer({ photo }: { photo: CardPhoto | null }) {
       </div>
     );
   }
-  // card_crop is applied from step 1.7 (design.md 8.5); until then the photo fills the box, centred.
+  // card_crop (design.md 8.5): cover + object-position + scale around the anchor; null = centred
   return (
     <div className={cn("pc-ph", photo.mode === "original" ? "pc-ph--original" : "pc-ph--cutout")}>
-      <Image src={photo.url} alt="" fill sizes="600px" unoptimized draggable={false} />
+      <Image
+        src={photo.url}
+        alt=""
+        fill
+        sizes="600px"
+        unoptimized
+        draggable={false}
+        style={cropStyle(photo.crop)}
+      />
     </div>
   );
 }

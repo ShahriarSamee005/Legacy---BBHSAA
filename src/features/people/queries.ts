@@ -126,6 +126,11 @@ export type MyProfile = {
   position: Position;
   bio: string | null;
   phone: string | null;
+  /** Card photo (schema.md 4.1): original in people.photo_path, the rest on football_profiles. */
+  photoPath: string | null;
+  cardCutoutPath: string | null;
+  cardPhotoMode: "cutout" | "original";
+  cardCrop: unknown;
 };
 
 /** The caller's own editable profile, including his private phone (/me). */
@@ -136,13 +141,21 @@ export async function getMyProfile(): Promise<MyProfile | null> {
   const [{ data: person }, { data: secret }] = await Promise.all([
     supabase
       .from("people")
-      .select("full_name, nickname, batch_year, football_profiles(position, bio)")
+      .select(
+        "full_name, nickname, batch_year, photo_path, football_profiles(position, bio, card_cutout_path, card_photo_mode, card_crop)",
+      )
       .eq("id", personId)
       .maybeSingle(),
     supabase.from("people_private").select("phone").eq("person_id", personId).maybeSingle(),
   ]);
   if (!person) return null;
-  const football = person.football_profiles as { position: Position; bio: string | null } | null;
+  const football = person.football_profiles as {
+    position: Position;
+    bio: string | null;
+    card_cutout_path: string | null;
+    card_photo_mode: "cutout" | "original";
+    card_crop: unknown;
+  } | null;
   return {
     personId,
     fullName: person.full_name,
@@ -151,6 +164,10 @@ export async function getMyProfile(): Promise<MyProfile | null> {
     position: football?.position ?? "MID",
     bio: football?.bio ?? null,
     phone: secret?.phone ?? null,
+    photoPath: person.photo_path,
+    cardCutoutPath: football?.card_cutout_path ?? null,
+    cardPhotoMode: football?.card_photo_mode ?? "cutout",
+    cardCrop: football?.card_crop ?? null,
   };
 }
 

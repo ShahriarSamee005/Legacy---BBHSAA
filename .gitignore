@@ -42,3 +42,6 @@ test-results/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# MediaPipe wasm, copied from node_modules (scripts/copy-mediapipe-wasm.mjs)
+/public/mediapipe/wasm/

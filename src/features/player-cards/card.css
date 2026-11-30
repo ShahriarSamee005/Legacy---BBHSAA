@@ -146,6 +146,8 @@
   top: 40px;
   width: 572px;
   height: 650px;
+  /* a zoomed photo (card_crop, design.md 8.5) stays inside the photo box */
+  overflow: hidden;
 }
 
 .player-card .pc-ph--original {

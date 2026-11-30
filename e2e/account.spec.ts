@@ -41,6 +41,9 @@ async function createFootballId(
   await page.getByRole("radio", { name: new RegExp(`^${fields.position}`) }).click();
   if (fields.phone) await page.getByLabel("Phone").fill(fields.phone);
   await page.getByRole("button", { name: "Create my football ID" }).click();
+  // step 3 is the card photo (1.7): skip it here
+  await page.waitForURL(/\/onboarding\?step=photo$/);
+  await page.getByRole("button", { name: "Skip for now" }).click();
   await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
 }
 
