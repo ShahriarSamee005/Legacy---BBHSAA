@@ -6,3 +6,8 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Queries saved by Supabase Studio's SQL editor (they can contain emails). Only our own
+# snippets are tracked: add a line like the one below for each new one.
+snippets/*
+!snippets/make-admin.sql
