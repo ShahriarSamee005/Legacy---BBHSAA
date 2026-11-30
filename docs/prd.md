@@ -270,7 +270,7 @@ Profiles are public, so someone could pretend to be another person or upload an 
 | **Delete profile + block email** | Fake / impersonation / abuse, profile has **no** match history | Profile hidden everywhere, photos deleted, memberships ended, the account is blocked and its email added to the blocklist |
 | **Unlink + block email** | Abuse on a profile that **has** match history (e.g. someone wrongly claimed a real player) | Account detached and blocked, email blocklisted; the profile goes back to **unclaimed** so the real player's stats are kept and he can claim it |
 
-6. **A blocked email can never sign in again, or create or claim a profile.** Only an admin can unblock it.
+6. **A blocked email can never sign in again, or create or claim a profile.** Only an admin can unblock it. Unblocking an email whose profile was deleted detaches that deleted profile from the account, so the person starts fresh with a new football ID.
 7. **Deletion requested by the player.** A player asks by email to the alumni association, from his login email (instructions at `/data-deletion`). An admin handles it by hand; there is no self-service button for now. His email is **not** blocked, so he can come back later.
 
 | Situation | What happens |

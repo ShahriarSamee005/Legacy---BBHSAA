@@ -199,7 +199,24 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "app_timezone":
+            "admin_blocked_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "blocked_at": string,"blocked_by_name": string,"email": string,"person_deleted": boolean,"person_id": string,"person_name": string,"reason": string
+            }[]
+                           },
+"admin_delete_profile":
+{ Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_remove_photo":
+{ Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_unblock_email":
+{ Args: { "p_email": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_unlink_and_block":
+{ Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
+                           },
+"app_timezone":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "create_football_id":

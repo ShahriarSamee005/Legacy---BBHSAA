@@ -419,4 +419,4 @@ flowchart TD
 | Any other provider error (on the login form, `?error=signin`) | *"Sign-in didn't work. Please try again."* |
 
 ### 13d. Unblock `/admin/blocked`
-- A list of blocked emails with reason, date and admin. **Unblock** (with a reason) lets the email sign in again. A deleted profile doesn't come back; they start fresh.
+- A list of blocked emails with reason, date and admin. **Unblock** (with a reason) lets the email sign in again. A deleted profile doesn't come back; they start fresh (unblocking detaches the deleted profile from their account, so onboarding lets them create a new football ID).

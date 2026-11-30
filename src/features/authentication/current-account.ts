@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 export type SignedInAccount = {
   displayName: string | null;
   email: string | null;
+  /** Active admin (accounts.is_admin): shows the Admin link (appflow.md 1 Navigation). */
+  isAdmin: boolean;
 };
 
 /**
@@ -19,12 +21,13 @@ export async function getSignedInAccount(): Promise<SignedInAccount | null> {
 
   const { data: account } = await supabase
     .from("accounts")
-    .select("display_name, email")
+    .select("display_name, email, is_admin")
     .eq("id", uid)
     .maybeSingle();
 
   return {
     displayName: account?.display_name ?? null,
     email: account?.email ?? (typeof data.claims.email === "string" ? data.claims.email : null),
+    isAdmin: account?.is_admin ?? false,
   };
 }

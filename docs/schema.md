@@ -483,7 +483,9 @@ No tiers for now: every card uses the same design.
 | reason | text null | required for `match.reopen` |
 | created_at | timestamptz | |
 
-Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player_stats`, `match_awards`, `claims`, `teams`, `team_members`, `people` (deletes), `accounts` (block / unblock), `blocked_emails`, `profile_reports`.
+Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player_stats`, `match_awards`, `claims`, `teams`, `team_members`, `people` (delete, unlink, photo removal), `accounts` (block / unblock), `blocked_emails`, `profile_reports`.
+
+**How the triggers get the actor and reason** (step 1.8): `actor` is `auth.uid()`. A function that needs a reason stores it for its own transaction with `set_config('app.audit_reason', reason, true)`; the triggers read it with `current_setting('app.audit_reason', true)`. Identity actions (1.8): `person.delete` (`deleted_at` set), `person.unlink` (`account_id` cleared), `person.photo_remove` (`photo_path` cleared by an admin), `account.block` / `account.unblock` (`status` changed), `email.block` / `email.unblock` (`blocked_emails` insert / delete), `claim.<status>` (a claim created or its status changed). `prd.md` 6.5: every admin action is logged with its reason.
 
 #### `operation_keys`
 Idempotency for the match console's offline queue (see `teckstack.md` 6.2).
@@ -574,10 +576,14 @@ Every write that touches several rows or needs a permission check goes through a
 | `recalc_ratings(person_ids[])` | internal | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config` |
 | `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
 | `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
-| `admin_remove_photo(person_id, reason)` | admin | clears the photo fields, deletes the files, bumps `card_version`, resolves the person's open photo reports |
-| `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships, clears captain/owner links (owned teams go to the admin to reassign), blocks the linked account and adds its email to `blocked_emails`, resolves the reports |
-| `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports |
-| `admin_unblock_email(email, reason)` | admin | removes from `blocked_emails`, sets the matching account back to `active` |
+| `admin_remove_photo(person_id, reason)` | admin | clears the photo fields (`photo_path`, cut-out, crop; mode back to `cutout`), bumps `card_version`, resolves the person's open photo reports (5.1). The files are deleted by the calling server action (below) |
+| `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships, clears captain/owner links (owned teams go to the admin to reassign), blocks the linked account and adds its email to `blocked_emails`, resolves the reports. Phase 1: works on unclaimed profiles too (then there's no account to block); clears the photo fields; the files are deleted by the calling server action |
+| `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports. Needs a claimed profile. Phase 1 (no match history yet): offered alongside delete |
+| `admin_unblock_email(email, reason)` | admin | removes from `blocked_emails`, sets the matching account back to `active`, and **detaches a deleted profile from that account** (`account_id = null`), so the person can start fresh with a new football ID (`create_football_id` refuses while any profile, even a deleted one, is linked) |
+
+| `admin_blocked_list()` | admin | read-only, for `/admin/blocked`: every row of `blocked_emails` with the blocking admin's name and the linked profile's name (also when that profile is deleted, which the `people` RLS hides even from admins) and whether it's deleted |
+
+**Rules for every `admin_*` moderation function above** (step 1.8): caller is an active admin; a reason of 3–500 characters (stored in the audit log and `blocked_reason`, never shown to the blocked person); the person must exist and not be deleted; an admin can't moderate **their own** profile or **another admin's** (admin rights are removed with `admin_set_admin` in 5.4). **Photo files:** a database function can't delete Storage files (Supabase blocks SQL deletes on `storage.objects`), so the server action that calls `admin_remove_photo`, `admin_delete_profile` or `admin_unlink_and_block` then empties the person's `avatars/{person_id}/` folder through the Storage API (admins may delete in any folder, section 8).
 
 Every write function used by the match console takes an optional `operation_key uuid`. If the key was seen before, it returns the stored result instead of writing again.
 

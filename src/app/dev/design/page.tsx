@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { BLOCK_REASONS } from "@/features/authentication/account-status";
 import { SignInButtons } from "@/features/authentication/sign-in-buttons";
 import { BlockedScreen } from "@/features/moderation/blocked-screen";
+import { ModerationActions } from "@/features/moderation/moderation-actions";
+import { UnblockButton } from "@/features/moderation/unblock-button";
 import { ProfileForm } from "@/features/people/profile-form";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
@@ -32,7 +34,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const SAMPLE_ACCOUNT = { displayName: "Rahim Chowdhury", email: "rahim@example.com" };
+const SAMPLE_ACCOUNT = {
+  displayName: "Rahim Chowdhury",
+  email: "rahim@example.com",
+  isAdmin: false,
+};
+const SAMPLE_ADMIN = { ...SAMPLE_ACCOUNT, isAdmin: true };
 
 function isEnabled() {
   return process.env.NODE_ENV === "development" || process.env.ENABLE_DEV_DESIGN === "1";
@@ -202,9 +209,10 @@ export default function DesignPage() {
             <BottomNav signedIn className="static md:block" />
           </div>
         </Sample>
-        <Sample label="AccountMenu">
-          <div>
+        <Sample label="AccountMenu · player / admin">
+          <div className="flex gap-4">
             <AccountMenu account={SAMPLE_ACCOUNT} />
+            <AccountMenu account={SAMPLE_ADMIN} />
           </div>
         </Sample>
         <Sample label="ThemeToggle">
@@ -338,6 +346,38 @@ export default function DesignPage() {
           design.md 9. Pick a photo to try face finding and background removal on this device.
         </p>
         <CardPhotoSamples />
+      </Section>
+
+      <Section title="Moderation">
+        <p className="text-text-muted">
+          design.md 10.6. Open a menu item to see its ConfirmDialog (confirming fails here: you
+          aren&apos;t acting as an admin on a real profile).
+        </p>
+        <Sample label="ModerationActions · claimed with photo / unclaimed without photo">
+          <div className="flex gap-4">
+            <ModerationActions
+              person={{
+                id: "00000000-0000-4000-8000-000000000001",
+                fullName: "Rahim Chowdhury",
+                hasPhoto: true,
+                claimedBy: { email: "rahim@example.com" },
+              }}
+            />
+            <ModerationActions
+              person={{
+                id: "00000000-0000-4000-8000-000000000002",
+                fullName: "Arif Hossain",
+                hasPhoto: false,
+                claimedBy: null,
+              }}
+            />
+          </div>
+        </Sample>
+        <Sample label="Unblock · with a deleted profile">
+          <div>
+            <UnblockButton email="fake@example.com" hadDeletedProfile />
+          </div>
+        </Sample>
       </Section>
 
       <Section title="Skeletons">

@@ -47,7 +47,8 @@ async function admin(path: string, init: RequestInit = {}) {
     throw new Error(
       `${init.method ?? "GET"} ${path} → ${response.status} ${await response.text()}`,
     );
-  return response.status === 204 ? null : response.json();
+  const text = await response.text();
+  return text ? JSON.parse(text) : null; // 201/204 with return=minimal have no body
 }
 
 export type TestUser = { id: string; email: string; fullName: string };
@@ -131,5 +132,92 @@ export async function deleteTestUser(user: TestUser) {
     method: "DELETE",
     headers: { Prefer: "return=minimal" },
   });
+  // a moderation test may have blocklisted the email (step 1.8)
+  await admin(`/rest/v1/blocked_emails?email=eq.${encodeURIComponent(user.email.toLowerCase())}`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" },
+  });
   await admin(`/auth/v1/admin/users/${user.id}`, { method: "DELETE" });
+}
+
+/** Makes the user an admin (as supabase/snippets/make-admin.sql does by hand). */
+export async function makeAdmin(user: TestUser) {
+  await admin(`/rest/v1/accounts?id=eq.${user.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ is_admin: true }),
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
+/**
+ * Gives the user a football ID (person + football profile), optionally with a card photo
+ * uploaded to Storage. Returns the person id. Faster than going through onboarding.
+ */
+export async function createPlayerFor(
+  user: TestUser,
+  options: { position?: string; photo?: Buffer } = {},
+): Promise<string> {
+  const [person] = (await admin("/rest/v1/people", {
+    method: "POST",
+    body: JSON.stringify({ account_id: user.id, full_name: user.fullName, created_by: user.id }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  const id = person!.id;
+  await admin("/rest/v1/football_profiles", {
+    method: "POST",
+    body: JSON.stringify({ person_id: id, position: options.position ?? "MID" }),
+    headers: { Prefer: "return=minimal" },
+  });
+  if (options.photo) {
+    const path = `${id}/${crypto.randomUUID()}.webp`;
+    const { api, secretKey } = localStack();
+    const upload = await fetch(`${api}/storage/v1/object/avatars/${path}`, {
+      method: "POST",
+      headers: {
+        apikey: secretKey,
+        Authorization: `Bearer ${secretKey}`,
+        "content-type": "image/webp",
+      },
+      body: new Uint8Array(options.photo),
+    });
+    if (!upload.ok) throw new Error(`photo upload → ${upload.status} ${await upload.text()}`);
+    await admin(`/rest/v1/people?id=eq.${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ photo_path: path }),
+      headers: { Prefer: "return=minimal" },
+    });
+  }
+  return id;
+}
+
+/** Files in the person's avatars folder (to check photos were deleted). */
+export async function photoFiles(personId: string): Promise<string[]> {
+  const files = (await admin("/storage/v1/object/list/avatars", {
+    method: "POST",
+    body: JSON.stringify({ prefix: `${personId}/`, limit: 100 }),
+  })) as { name: string }[];
+  return files.map((file) => file.name);
+}
+
+/** The account's status and the person rows still linked to it (read with the secret key). */
+export async function accountState(user: TestUser) {
+  const [account] = (await admin(
+    `/rest/v1/accounts?id=eq.${user.id}&select=status,blocked_reason`,
+  )) as { status: string; blocked_reason: string | null }[];
+  const blocked = (await admin(
+    `/rest/v1/blocked_emails?email=eq.${encodeURIComponent(user.email.toLowerCase())}&select=email`,
+  )) as unknown[];
+  return {
+    status: account?.status,
+    blockedReason: account?.blocked_reason,
+    blocklisted: blocked.length > 0,
+  };
+}
+
+/** Deletes a person row by id (for profiles a test unlinked from its user). */
+export async function deletePerson(personId: string) {
+  await admin(`/rest/v1/people?id=eq.${personId}`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" },
+  });
 }

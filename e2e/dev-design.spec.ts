@@ -26,6 +26,7 @@ test.describe("/dev/design gallery", () => {
         "Profile form",
         "Player card",
         "Card photo step",
+        "Moderation",
         "PageHeader",
         "EmptyState",
         "Skeletons",

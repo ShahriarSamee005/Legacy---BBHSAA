@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, UserRound } from "lucide-react";
+import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -15,7 +15,7 @@ import { signOut } from "@/features/authentication/actions";
 import type { SignedInAccount } from "@/features/authentication/current-account";
 
 // Desktop avatar menu for a signed-in user (design.md 10.1 TopNav "avatar menu").
-// More links (card, invites, Admin) join it with their steps.
+// Admin shows for admins (appflow.md 1 Navigation, step 1.8). More links join with their steps.
 function initials(account: SignedInAccount) {
   const source = account.displayName?.trim() || account.email || "?";
   const words = source.split(/\s+/).filter(Boolean);
@@ -49,6 +49,14 @@ export function AccountMenu({ account }: { account: SignedInAccount }) {
             My profile
           </Link>
         </DropdownMenuItem>
+        {account.isAdmin && (
+          <DropdownMenuItem asChild className="min-h-11">
+            <Link href="/admin">
+              <ShieldCheck aria-hidden strokeWidth={1.75} />
+              Admin
+            </Link>
+          </DropdownMenuItem>
+        )}
         <form action={signOut}>
           <DropdownMenuItem asChild className="min-h-11 w-full">
             <button type="submit">

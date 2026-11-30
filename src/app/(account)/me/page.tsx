@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -53,9 +53,19 @@ export default async function MePage() {
         title="My profile"
         subtitle={account.email ?? undefined}
         actions={
-          <Button asChild variant="outline">
-            <Link href={`/players/${profile.personId}`}>View my profile</Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href={`/players/${profile.personId}`}>View my profile</Link>
+            </Button>
+            {account.isAdmin && (
+              <Button asChild variant="outline">
+                <Link href="/admin">
+                  <ShieldCheck aria-hidden strokeWidth={1.75} />
+                  Admin
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
       <div className="page-container flex max-w-xl flex-col gap-10 pb-12">
