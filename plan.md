@@ -132,7 +132,7 @@ flowchart LR
 | 2.3 | **Admin approvals + create team** | `/admin` queue (pending teams), approve/reject with reason; `/admin/teams` incl. create team for an owner (existing person or new unclaimed owner via `admin_create_person`) | M |
 | 2.4 | **Team + owner pages** | `/teams`, `/teams/[id]` (header with colour accent and jersey, squad by position), `/owners/[id]`; `TeamBadge`, `TeamColorBar`, `PositionChip` | M |
 | 2.5 | **Squad management** | `/teams/[id]/manage`: Team tab (owner/admin edit every team field, add logo/jersey/colour later), squad list, inline jersey numbers, make captain, change position, remove, **Add player not on app** (with duplicate check + optional card photo), **Invite player** (free agents only), cancel invites; `/me/invites`, `/me/teams`; player **Leave team** | L |
-| 2.6 | **Claims** | Onboarding step 1 ("Has someone already added you?") + `PersonSearch`; `submit_claim`, `review_claim` (refuses if the account already has a person); creating an ID while a claim is pending cancels the claim after a confirm (`create_football_id` update); claims tab on the manage page + admin queue; `/me/claims` (incl. cancelled) | M |
+| 2.6 | **Claims** | Onboarding step 1 ("Has someone already added you?") + `PersonSearch`; `submit_claim`, `review_claim` (refuses if the account already has a person); creating an ID while a claim is pending shows the confirm dialog (the database already cancels the claim since 1.5); claims tab on the manage page + admin queue; `/me/claims` (incl. cancelled) | M |
 | 2.7 | **Profile updates** | Player profile shows current team + previous teams (from membership history); card shows the real team logo/name | S |
 
 ### Gate 2 (scripted scenario, run on phones)

@@ -43,6 +43,9 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Onboarding (create or claim a football ID) takes over from here in step 1.5.
+  // No football ID yet → onboarding (appflow.md 2, "When onboarding shows").
+  const { data: personId } = await supabase.rpc("my_person_id");
+  if (!personId) return to("/onboarding");
+
   return to(safeNextPath(searchParams.get("next")));
 }

@@ -21,7 +21,8 @@ PUBLIC (no login)
 /matches/[id]                      Match page: score, events timeline, lineups, awards (live updates)
 /teams                             All active teams
 /teams/[id]                        Team page: logo, owner, captain, squad, record, results
-/players                           Player search (name, batch, position, team)
+/players                           Player search (name, batch, position, team): ?q=&batch=&position=
+                                   (team filter once teams exist); 30 per page + "Show more"
 /players/[id]                      Player profile + card view + share
 /owners/[id]                       Owner profile: teams owned + their squads
 
@@ -103,6 +104,7 @@ flowchart TD
 **Rules**
 - **One account per email, one profile per account** [A8]. The "Create" and "Claim" options disappear once the account has a profile.
 - If the user skips the search and creates a new ID while an unclaimed match exists, admins can **merge** them later [A6].
+- **When onboarding shows:** right after sign-in, an account with no football ID goes to `/onboarding`; `/me` also sends it there. Other pages stay browsable. `/onboarding` for an account that already has an ID goes to its own profile.
 - A user **can** create a new ID while his claim is pending. Before saving, he's asked to confirm: *"This cancels your claim for {name}."* Creating the ID sets the claim to **cancelled**; if he really was that player, admins merge the two profiles later [A6].
 
 ### 2a. Card photo: auto-fit and background removal [P8–P10]

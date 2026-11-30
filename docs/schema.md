@@ -544,7 +544,7 @@ Every write that touches several rows or needs a permission check goes through a
 
 | Function | Who | What it does |
 |---|---|---|
-| `create_football_id(full_name, nickname, batch, position, phone)` | logged in, **active** account, no person yet (a pending claim is allowed) | creates `people` (linked to caller) + `football_profiles` + `people_private` (phone optional); **sets the caller's pending claim, if any, to `cancelled`** (the app asks him to confirm first) |
+| `create_football_id(full_name, nickname, batch, position, phone)` | logged in, **active** account, no person yet (a pending claim is allowed) | creates `people` (linked to caller) + `football_profiles` + `people_private` (phone optional) and **returns the new person's id**; same field rules as `update_my_profile`; **sets the caller's pending claim, if any, to `cancelled`** (the app asks him to confirm first) |
 | `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile. **Saves every field at once** (the `/me` form sends them all); an empty optional field clears it; full name and position are required |
 | `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app); no football profile |
 | `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; team managers or admin for unclaimed players | saves the photo fields, bumps `card_version` |

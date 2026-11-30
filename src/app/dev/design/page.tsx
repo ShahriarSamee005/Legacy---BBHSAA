@@ -10,13 +10,18 @@ import { AccountMenu } from "@/components/layout/account-menu";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { TopNav } from "@/components/layout/top-nav";
+import { BatchTag } from "@/components/shared/batch-tag";
+import { ClaimedBadge } from "@/components/shared/claimed-badge";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PlayerAvatar } from "@/components/shared/player-avatar";
+import { PositionChip } from "@/components/shared/position-chip";
 import { ListSkeleton, PageHeaderSkeleton, TileGridSkeleton } from "@/components/shared/skeletons";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { BLOCK_REASONS } from "@/features/authentication/account-status";
 import { SignInButtons } from "@/features/authentication/sign-in-buttons";
 import { BlockedScreen } from "@/features/moderation/blocked-screen";
+import { ProfileForm } from "@/features/people/profile-form";
 
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
@@ -248,6 +253,75 @@ export default function DesignPage() {
           />
           <EmptyState message="No matches today." />
         </div>
+      </Section>
+
+      <Section title="Identity">
+        <Sample label="PlayerAvatar 24 / 32 / 40 / 56 / 96 (initials, photo, jersey badge)">
+          <div className="flex flex-wrap items-end gap-4">
+            <PlayerAvatar name="Rahim Chowdhury" size={24} />
+            <PlayerAvatar name="Rahim Chowdhury" size={32} />
+            <PlayerAvatar name="Rahim Chowdhury" size={40} />
+            <PlayerAvatar name="Imran" size={56} />
+            <PlayerAvatar name="Rahim Chowdhury" size={96} />
+            <PlayerAvatar name="Bird photo" photoUrl="/brand/bird.png" size={56} />
+            <PlayerAvatar name="Rahim Chowdhury" size={40} jerseyNumber={7} />
+            <PlayerAvatar name="Rahim Chowdhury" size={40} jerseyNumber={10} />
+          </div>
+        </Sample>
+        <Sample label="PositionChip">
+          <div className="flex flex-wrap gap-2">
+            <PositionChip position="GK" />
+            <PositionChip position="DEF" />
+            <PositionChip position="MID" />
+            <PositionChip position="FWD" />
+          </div>
+        </Sample>
+        <Sample label="BatchTag (none renders nothing)">
+          <div className="flex flex-wrap gap-2">
+            <BatchTag year={2019} />
+            <BatchTag year={1998} />
+            <BatchTag year={null} />
+          </div>
+        </Sample>
+        <Sample label="ClaimedBadge">
+          <div className="flex items-center gap-4">
+            <ClaimedBadge claimed />
+            <ClaimedBadge claimed={false} />
+          </div>
+        </Sample>
+      </Section>
+
+      <Section title="Profile form">
+        <p className="text-text-muted">Previews only: saving is turned off here.</p>
+        <Sample label="Create (onboarding), empty">
+          <div className="max-w-xl">
+            <ProfileForm
+              mode="create"
+              defaultValues={{
+                fullName: "Rahim Chowdhury",
+                nickname: "",
+                batchYear: "",
+                position: "",
+                phone: "",
+              }}
+            />
+          </div>
+        </Sample>
+        <Sample label="Edit (/me), filled">
+          <div className="max-w-xl">
+            <ProfileForm
+              mode="edit"
+              defaultValues={{
+                fullName: "Rahim Chowdhury",
+                nickname: "Rahim",
+                batchYear: "2012",
+                position: "DEF",
+                bio: "Left-footed centre back.",
+                phone: "+880 1712-345678",
+              }}
+            />
+          </div>
+        </Sample>
       </Section>
 
       <Section title="Skeletons">

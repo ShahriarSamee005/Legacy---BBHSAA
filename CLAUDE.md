@@ -62,7 +62,8 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
 - Format: `pnpm format` (write) · `pnpm format:check` (CI)
 - Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts`) · `pnpm test:watch`
 - E2E: `pnpm test:e2e` (Playwright, `e2e/`, 360 px viewport; first time: `pnpm exec playwright install chromium`)
-- Local Supabase (needs Docker Desktop running): `pnpm db:start` · `pnpm db:stop` · `pnpm db:reset` (re-applies migrations)
+- Local Supabase (needs Docker Desktop running): `pnpm db:start` · `pnpm db:stop` · `pnpm db:reset` (re-applies
+  migrations and loads `supabase/seed.sql`, local-only sample data; it also wipes local accounts, so sign in again)
 - DB tests (pgTAP): `pnpm db:test` (`supabase/tests/database/*.test.sql`)
 - New migration: `pnpm supabase migration new <name>` (writes to `supabase/migrations/`)
 - Regenerate types: `pnpm db:types` (writes `src/types/database.ts`; run after every migration)

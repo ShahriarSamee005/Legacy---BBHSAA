@@ -22,6 +22,8 @@ test.describe("/dev/design gallery", () => {
         "Buttons",
         "Navigation",
         "Sign-in",
+        "Identity",
+        "Profile form",
         "PageHeader",
         "EmptyState",
         "Skeletons",

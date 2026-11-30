@@ -202,6 +202,9 @@ isOneToOne: true
             "app_timezone":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"create_football_id":
+{ Args: { "p_batch_year": number,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
+                           },
 "is_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

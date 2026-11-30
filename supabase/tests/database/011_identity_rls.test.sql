@@ -40,7 +40,7 @@ insert into public.blocked_emails (email, reason) values ('someone@example.com',
 set local role anon;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 
-select is((select count(*)::int from public.people), 3,
+select is((select count(*)::int from public.people where id::text like 'b1000000-%'), 3,
   'visitors see every profile except the deleted one');
 select is((select count(*)::int from public.football_profiles
            where person_id = 'b1000000-0000-0000-0000-0000000000dd'), 0,
@@ -107,7 +107,8 @@ select set_config('request.jwt.claims',
 select is(public.is_admin(), true, 'C is an admin');
 select is((select phone from public.people_private where person_id = 'b1000000-0000-0000-0000-00000000000b'),
   '+8801722222222', 'an admin can read any phone');
-select is((select count(*)::int from public.accounts), 4, 'an admin can read every account');
+select is((select count(*)::int from public.accounts where id::text like 'a1000000-%'), 4,
+  'an admin can read every account');
 select cmp_ok((select count(*)::int from public.audit_log), '>=', 1, 'an admin can read the audit log');
 select cmp_ok((select count(*)::int from public.blocked_emails), '>=', 1, 'an admin can read the blocklist');
 reset role;

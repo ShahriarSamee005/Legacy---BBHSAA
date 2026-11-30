@@ -73,7 +73,8 @@ delete from auth.users where id = 'a0000000-0000-0000-0000-000000000001';
 select is((select count(*)::int from public.accounts where id = 'a0000000-0000-0000-0000-000000000001'),
   0, 'deleting a login deletes its account row');
 
-select is((select count(*)::int from public.accounts), 3, 'one account row per remaining login that could be written');
+select is((select count(*)::int from public.accounts where id::text like 'a0000000-%'), 3,
+  'one account row per remaining login that could be written');
 
 select * from finish();
 rollback;

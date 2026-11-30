@@ -17,7 +17,7 @@ export const MAIN_NAV: readonly NavItem[] = [
   { href: "/", label: "Home", icon: House, prefetch: true },
   { href: "/tournaments", label: "Tournaments", icon: Trophy, prefetch: false }, // step 3.6
   { href: "/teams", label: "Teams", icon: Shield, prefetch: false }, // step 2.4
-  { href: "/players", label: "Players", icon: Users, prefetch: false }, // step 1.5
+  { href: "/players", label: "Players", icon: Users, prefetch: true },
 ];
 
 export const SIGN_IN_ITEM: NavItem = {
@@ -31,7 +31,7 @@ export const ME_ITEM: NavItem = {
   href: "/me",
   label: "Me",
   icon: UserRound,
-  prefetch: false, // step 1.5
+  prefetch: true,
 };
 
 /** Home matches only "/"; every other item also matches its sub-pages (e.g. /players/123). */

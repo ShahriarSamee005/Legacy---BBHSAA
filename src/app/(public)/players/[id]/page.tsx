@@ -1,0 +1,75 @@
+import { Pencil } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+
+import { BatchTag } from "@/components/shared/batch-tag";
+import { ClaimedBadge } from "@/components/shared/claimed-badge";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PlayerAvatar } from "@/components/shared/player-avatar";
+import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
+import { Button } from "@/components/ui/button";
+import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
+
+// Player profile, info only for now (design.md 11.1, appflow.md 9). Stats (4.2), teams (2.7),
+// the card toggle (1.6) and Report (5.1) arrive with their steps.
+const loadPlayer = cache(getPlayer);
+
+export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
+  const player = await loadPlayer((await params).id);
+  return { title: player ? `${player.fullName} · Legacy` : "Player not found · Legacy" };
+}
+
+export default async function PlayerPage({ params }: PageProps<"/players/[id]">) {
+  const { id } = await params;
+  const [player, myPersonId] = await Promise.all([loadPlayer(id), getMyPersonId()]);
+  if (!player) notFound();
+  const isMe = myPersonId === player.id;
+
+  return (
+    <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <PlayerAvatar name={player.fullName} photoUrl={avatarUrl(player.photoPath)} size={96} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-[28px] leading-8 font-bold text-balance sm:text-[32px] sm:leading-9">
+              {player.fullName}
+            </h1>
+            <ClaimedBadge claimed={player.claimed} />
+          </div>
+          {player.nickname && <p className="text-text-muted">&ldquo;{player.nickname}&rdquo;</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <PositionChip position={player.position} />
+            <BatchTag year={player.batchYear} />
+          </div>
+        </div>
+        {isMe && (
+          <Button asChild variant="outline" className="self-start sm:self-center">
+            <Link href="/me">
+              <Pencil aria-hidden strokeWidth={1.75} />
+              Edit
+            </Link>
+          </Button>
+        )}
+      </header>
+
+      <section aria-labelledby="about" className="flex flex-col gap-3">
+        <h2 id="about" className="text-lg font-semibold">
+          About
+        </h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[15px]">
+          <dt className="text-text-muted">Position</dt>
+          <dd>{POSITION_NAMES[player.position]}</dd>
+          <dt className="text-text-muted">Batch</dt>
+          <dd>{player.batchYear ?? "—"}</dd>
+          <dt className="text-text-muted">Member since</dt>
+          <dd>{new Date(player.memberSince).getFullYear()}</dd>
+        </dl>
+        {player.bio && <p className="whitespace-pre-line text-text-muted">{player.bio}</p>}
+      </section>
+
+      <EmptyState message="Stats, teams and the player card will show here once matches are played." />
+    </div>
+  );
+}

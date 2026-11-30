@@ -1,0 +1,59 @@
+-- LOCAL DEVELOPMENT ONLY. Loaded by `pnpm db:reset` / `supabase start` on the local stack.
+-- Never run against the cloud project (`supabase db push` doesn't seed without --include-seed).
+-- Sample data so /players has something to show (plan.md 1.5). All emails are @example.com.
+
+-- Two claimed players need logins; the sign-up trigger creates their accounts rows.
+-- Nobody can sign in as them: there's no Google account behind these.
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+values
+  ('5eed0000-0000-0000-0000-000000000a01', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'rahim.seed@example.com', '{"full_name": "Rahim Chowdhury"}', '{"provider": "google"}', now(), now()),
+  ('5eed0000-0000-0000-0000-000000000a02', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+   'tanvir.seed@example.com', '{"full_name": "Tanvir Hasan"}', '{"provider": "google"}', now(), now());
+
+insert into public.people (id, account_id, full_name, nickname, batch_year, created_by) values
+  -- claimed
+  ('5eed0000-0000-0000-0000-000000000001', '5eed0000-0000-0000-0000-000000000a01', 'Rahim Chowdhury', 'Rahim', 2012, '5eed0000-0000-0000-0000-000000000a01'),
+  ('5eed0000-0000-0000-0000-000000000002', '5eed0000-0000-0000-0000-000000000a02', 'Tanvir Hasan', null, 2016, '5eed0000-0000-0000-0000-000000000a02'),
+  -- unclaimed players (added by a captain or admin)
+  ('5eed0000-0000-0000-0000-000000000003', null, 'Arif Rahman', 'Arif', 2009, null),
+  ('5eed0000-0000-0000-0000-000000000004', null, 'Sabbir Ahmed', null, 2011, null),
+  ('5eed0000-0000-0000-0000-000000000005', null, 'Imran Hossain', 'Imu', 2014, null),
+  ('5eed0000-0000-0000-0000-000000000006', null, 'Fahim Uddin', null, 2018, null),
+  ('5eed0000-0000-0000-0000-000000000007', null, 'Mahfuz Alam', null, 2005, null),
+  ('5eed0000-0000-0000-0000-000000000008', null, 'Shafiqul Islam', 'Shafiq', 1998, null),
+  ('5eed0000-0000-0000-0000-000000000009', null, 'Nayeem Chowdhury', null, 2020, null),
+  ('5eed0000-0000-0000-0000-000000000010', null, 'Rakib Hasan', 'Rakib', 2016, null),
+  ('5eed0000-0000-0000-0000-000000000011', null, 'Zubair Khan', null, 2012, null),
+  ('5eed0000-0000-0000-0000-000000000012', null, 'Mushfiq Rahim', null, 2007, null),
+  ('5eed0000-0000-0000-0000-000000000013', null, 'Towhid Islam', null, null, null),
+  ('5eed0000-0000-0000-0000-000000000014', null, 'Abdullah Al Mamun Chowdhury', 'Mamun', 2010, null),
+  -- deleted by an admin: must be hidden everywhere
+  ('5eed0000-0000-0000-0000-000000000015', null, 'Deleted Seed Player', null, 2013, null),
+  -- an owner with no football ID: not a player, so not listed on /players
+  ('5eed0000-0000-0000-0000-000000000016', null, 'Owner Without Profile', null, 1995, null);
+
+update public.people set deleted_at = now(), delete_reason = 'seed: deleted example'
+  where id = '5eed0000-0000-0000-0000-000000000015';
+
+insert into public.football_profiles (person_id, position, bio) values
+  ('5eed0000-0000-0000-0000-000000000001', 'DEF', 'Left-footed centre back.'),
+  ('5eed0000-0000-0000-0000-000000000002', 'MID', null),
+  ('5eed0000-0000-0000-0000-000000000003', 'GK', null),
+  ('5eed0000-0000-0000-0000-000000000004', 'FWD', null),
+  ('5eed0000-0000-0000-0000-000000000005', 'MID', null),
+  ('5eed0000-0000-0000-0000-000000000006', 'DEF', null),
+  ('5eed0000-0000-0000-0000-000000000007', 'FWD', null),
+  ('5eed0000-0000-0000-0000-000000000008', 'GK', null),
+  ('5eed0000-0000-0000-0000-000000000009', 'FWD', null),
+  ('5eed0000-0000-0000-0000-000000000010', 'MID', null),
+  ('5eed0000-0000-0000-0000-000000000011', 'DEF', null),
+  ('5eed0000-0000-0000-0000-000000000012', 'MID', null),
+  ('5eed0000-0000-0000-0000-000000000013', 'DEF', null),
+  ('5eed0000-0000-0000-0000-000000000014', 'FWD', null),
+  ('5eed0000-0000-0000-0000-000000000015', 'MID', null);
+
+-- Phones exist only to prove they never appear on public pages (e2e checks for this number).
+insert into public.people_private (person_id, phone) values
+  ('5eed0000-0000-0000-0000-000000000001', '+880 1700-000001'),
+  ('5eed0000-0000-0000-0000-000000000003', '+880 1700-000003');

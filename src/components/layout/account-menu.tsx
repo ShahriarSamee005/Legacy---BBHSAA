@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
+import Link from "next/link";
 
 import {
   DropdownMenu,
@@ -14,7 +15,7 @@ import { signOut } from "@/features/authentication/actions";
 import type { SignedInAccount } from "@/features/authentication/current-account";
 
 // Desktop avatar menu for a signed-in user (design.md 10.1 TopNav "avatar menu").
-// Profile links (My profile, card, invites, Admin) join it from step 1.5.
+// More links (card, invites, Admin) join it with their steps.
 function initials(account: SignedInAccount) {
   const source = account.displayName?.trim() || account.email || "?";
   const words = source.split(/\s+/).filter(Boolean);
@@ -42,6 +43,12 @@ export function AccountMenu({ account }: { account: SignedInAccount }) {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="min-h-11">
+          <Link href="/me">
+            <UserRound aria-hidden strokeWidth={1.75} />
+            My profile
+          </Link>
+        </DropdownMenuItem>
         <form action={signOut}>
           <DropdownMenuItem asChild className="min-h-11 w-full">
             <button type="submit">
