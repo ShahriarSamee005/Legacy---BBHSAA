@@ -1,0 +1,16 @@
+import type { NextRequest } from "next/server";
+
+import { updateSession } from "@/lib/supabase/proxy";
+
+// Runs before every page request (teckstack.md 9 "Session check").
+export async function proxy(request: NextRequest) {
+  return updateSession(request);
+}
+
+export const config = {
+  matcher: [
+    // Everything except Next's static files, image optimisation, brand assets and other files
+    // with an extension (images, fonts, robots.txt, …).
+    "/((?!_next/static|_next/image|brand/|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)",
+  ],
+};

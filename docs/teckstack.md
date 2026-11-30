@@ -874,10 +874,12 @@ Google/Facebook authentication implementation.
     a provider returns no email (some Facebook accounts), Supabase may
     reject the login at the callback (an `error` / `error_description`
     query param) before any trigger runs; the auth callback route must
-    catch that and show the "Please continue with Google" screen. If the
-    user is created anyway, the sign-up trigger marks the account
-    `blocked` with reason `no_email`. Verify which path happens with a
-    real phone-only Facebook account in step 1.4.
+    catch that and show the "Please continue with Google" screen. The
+    provider setting `email_optional` stays **off** (the default), so
+    this callback path is the normal one. If the user is created anyway,
+    the sign-up trigger marks the account `blocked` with reason
+    `no_email`. Verify which path happens with a real phone-only Facebook
+    account in step 1.9 (1.4 is Google only).
 -   **Duplicate email.** If identity linking doesn't merge Google and
     Facebook (e.g. Facebook's email isn't treated as verified), the
     trigger blocks the second account with reason `duplicate_email`
@@ -887,8 +889,19 @@ Google/Facebook authentication implementation.
     an error, because that breaks Supabase sign-up with a generic
     message.
 -   **Session check.** `proxy.ts` (with `@supabase/ssr` 0.12.x) refreshes
-    the session, reads `accounts.status` (cached briefly) on every
-    request and signs out blocked accounts.
+    the session, reads `accounts.status` on every request and signs out
+    blocked accounts (or logins with no `accounts` row), sending them to
+    `/login?blocked=<reason>`. "Cached briefly" = the result is kept in a
+    60-second httpOnly cookie; it only decides which screen to show, and
+    RLS (`is_active()`) remains the real guard on every write.
+-   **Providers in one place.** `features/authentication/providers.ts`
+    lists the sign-in providers; the login page draws one button per
+    entry and the sign-in action refuses anything not listed. Google
+    only until step 1.9 adds Facebook.
+-   **Local development** signs in against **local Supabase** (Google
+    provider in `supabase/config.jsonc`, keys in `supabase/.env`;
+    `.env.local` points the app at `http://127.0.0.1:54321`). See
+    `CLAUDE.md` commands.
 -   **One profile per account** is enforced by the unique
     `people.account_id`.
 

@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
 
+import type { SignedInAccount } from "@/features/authentication/current-account";
+
 import { BottomNav } from "./bottom-nav";
 import { TopNav } from "./top-nav";
 
 // Top nav (≥ 768 px) or bottom tab bar (< 768 px) around the page content (design.md 10.1).
-export function AppShell({ children }: { children: ReactNode }) {
+// `account` is the signed-in user (null for visitors), read once per request by the layout.
+export function AppShell({
+  account,
+  children,
+}: {
+  account: SignedInAccount | null;
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -13,11 +22,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <TopNav />
+      <TopNav account={account} />
       <main id="main" className="flex-1 pb-bottom-nav md:pb-0">
         {children}
       </main>
-      <BottomNav />
+      <BottomNav signedIn={account !== null} />
     </div>
   );
 }

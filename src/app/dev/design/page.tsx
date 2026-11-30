@@ -6,6 +6,7 @@ import { BirdMark } from "@/components/brand/bird-mark";
 import { Crest } from "@/components/brand/crest";
 import { StripePattern } from "@/components/brand/stripe-pattern";
 import { Wordmark } from "@/components/brand/wordmark";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { TopNav } from "@/components/layout/top-nav";
@@ -13,6 +14,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ListSkeleton, PageHeaderSkeleton, TileGridSkeleton } from "@/components/shared/skeletons";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { BLOCK_REASONS } from "@/features/authentication/account-status";
+import { SignInButtons } from "@/features/authentication/sign-in-buttons";
+import { BlockedScreen } from "@/features/moderation/blocked-screen";
 
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
@@ -20,6 +24,8 @@ export const metadata: Metadata = {
   title: "Design system · Legacy",
   robots: { index: false, follow: false },
 };
+
+const SAMPLE_ACCOUNT = { displayName: "Rahim Chowdhury", email: "rahim@example.com" };
 
 function isEnabled() {
   return process.env.NODE_ENV === "development" || process.env.ENABLE_DEV_DESIGN === "1";
@@ -169,14 +175,29 @@ export default function DesignPage() {
         <p className="text-text-muted">
           Live app: top nav from 768 px, bottom bar below. Both shown here at any width.
         </p>
-        <Sample label="TopNav">
+        <Sample label="TopNav · signed out">
           <div className="overflow-hidden rounded-lg border border-border">
-            <TopNav className="static block" />
+            <TopNav account={null} className="static block" />
           </div>
         </Sample>
-        <Sample label="BottomNav">
+        <Sample label="TopNav · signed in">
           <div className="overflow-hidden rounded-lg border border-border">
-            <BottomNav className="static md:block" />
+            <TopNav account={SAMPLE_ACCOUNT} className="static block" />
+          </div>
+        </Sample>
+        <Sample label="BottomNav · signed out">
+          <div className="overflow-hidden rounded-lg border border-border">
+            <BottomNav signedIn={false} className="static md:block" />
+          </div>
+        </Sample>
+        <Sample label="BottomNav · signed in">
+          <div className="overflow-hidden rounded-lg border border-border">
+            <BottomNav signedIn className="static md:block" />
+          </div>
+        </Sample>
+        <Sample label="AccountMenu">
+          <div>
+            <AccountMenu account={SAMPLE_ACCOUNT} />
           </div>
         </Sample>
         <Sample label="ThemeToggle">
@@ -184,6 +205,24 @@ export default function DesignPage() {
             <ThemeToggle />
           </div>
         </Sample>
+      </Section>
+
+      <Section title="Sign-in">
+        <p className="text-text-muted">
+          One button per provider in providers.ts (Google only until step 1.9).
+        </p>
+        <Sample label="SignInButtons">
+          <div className="dark max-w-sm rounded-lg bg-background p-4">
+            <SignInButtons />
+          </div>
+        </Sample>
+        {BLOCK_REASONS.map((reason) => (
+          <Sample key={reason} label={`BlockedScreen · ${reason}`}>
+            <div className="overflow-hidden rounded-lg border border-border">
+              <BlockedScreen reason={reason} className="min-h-0 py-8" />
+            </div>
+          </Sample>
+        ))}
       </Section>
 
       <Section title="PageHeader">

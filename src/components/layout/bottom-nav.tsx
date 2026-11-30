@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-import { isActive, MAIN_NAV, SIGN_IN_ITEM } from "./nav-items";
+import { isActive, MAIN_NAV, ME_ITEM, SIGN_IN_ITEM } from "./nav-items";
 
 // Mobile tab bar (design.md 10.1, 5): 64 px + safe area, hidden from 768 px up.
 // Active tab: --primary with a 2 px top bar. Each tab is a ≥ 44 px touch target.
-export function BottomNav({ className }: { className?: string }) {
+// Signed-in users get "Me" as the last tab; visitors get "Sign in".
+export function BottomNav({ signedIn, className }: { signedIn: boolean; className?: string }) {
   const pathname = usePathname();
-  const items = [...MAIN_NAV, SIGN_IN_ITEM];
+  const items = [...MAIN_NAV, signedIn ? ME_ITEM : SIGN_IN_ITEM];
 
   return (
     <nav

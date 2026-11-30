@@ -10,6 +10,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Pages create a Supabase client, so the build and e2e need these to exist. Placeholders only:
+# nothing in CI signs in, and visitors never contact Supabase. Not secrets (publishable key slot).
+env:
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+
 jobs:
   checks:
     name: Typecheck, lint, unit tests, build

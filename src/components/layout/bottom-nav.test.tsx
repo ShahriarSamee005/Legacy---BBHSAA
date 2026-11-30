@@ -18,7 +18,7 @@ describe("BottomNav", () => {
   });
 
   it("shows the five tabs in order, with Sign in for logged-out users", () => {
-    render(<BottomNav />);
+    render(<BottomNav signedIn={false} />);
     expect(tabs().map((link) => link.textContent)).toEqual([
       "Home",
       "Tournaments",
@@ -36,14 +36,21 @@ describe("BottomNav", () => {
   });
 
   it("marks only Home as the current page on /", () => {
-    render(<BottomNav />);
+    render(<BottomNav signedIn={false} />);
     const current = tabs().filter((link) => link.getAttribute("aria-current") === "page");
     expect(current.map((link) => link.textContent)).toEqual(["Home"]);
   });
 
+  it("shows Me instead of Sign in for signed-in users", () => {
+    render(<BottomNav signedIn />);
+    expect(tabs().at(-1)?.textContent).toBe("Me");
+    expect(tabs().at(-1)).toHaveAttribute("href", "/me");
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
   it("keeps a section active on its sub-pages", () => {
     pathname.current = "/players/123";
-    render(<BottomNav />);
+    render(<BottomNav signedIn={false} />);
     expect(screen.getByRole("link", { name: "Players" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });

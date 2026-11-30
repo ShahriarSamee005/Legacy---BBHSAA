@@ -26,7 +26,9 @@ PUBLIC (no login)
 /owners/[id]                       Owner profile: teams owned + their squads
 
 AUTH
-/login                             Google / Facebook
+/login                             Google / Facebook (Facebook from step 1.9). Also shows the
+                                   blocked screen (?blocked=<reason>) and sign-in errors (?error=signin)
+/auth/callback                     Finishes a provider sign-in (internal, no page)
 /onboarding                        Create football ID or claim an existing one
 
 MY ACCOUNT (logged in)
@@ -404,6 +406,15 @@ flowchart TD
 ### 13c. What a blocked person sees
 - On their next request they're signed out and see: *"This account can't be used. Contact the alumni association if you think this is a mistake."*
 - Signing in again with the same email (Google or Facebook) shows the same message.
+- The screen is `/login?blocked=<reason>`. One message per reason:
+
+| Reason | Message |
+|---|---|
+| `no_email` | *"We need an email. Please continue with Google."* (section 2) |
+| `blocklisted`, or blocked by an admin | *"This account can't be used. Contact the alumni association if you think this is a mistake."* The admin's written reason is **never** shown |
+| `duplicate_email` | *"This email is already linked to another sign-in. Please use the one you first signed up with."* |
+| No `accounts` row (sign-up trigger failed) | *"We couldn't finish setting up your account. Please try again, or contact the alumni association."* |
+| Any other provider error (on the login form, `?error=signin`) | *"Sign-in didn't work. Please try again."* |
 
 ### 13d. Unblock `/admin/blocked`
 - A list of blocked emails with reason, date and admin. **Unblock** (with a reason) lets the email sign in again. A deleted profile doesn't come back; they start fresh.

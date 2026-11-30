@@ -307,7 +307,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | `BottomNav` | Home · Tournaments · Teams · Players · Me. Active tab in `--primary` with a 2 px top bar. Badge dot on Me for invites |
 | `PageHeader` | title, optional subtitle, actions; hero variant with the card's stripe pattern at 50% |
 | `ThemeToggle` | system / dark / light |
-| `BlockedScreen` | full-page message for blocked accounts (appflow 13c), crest + text + sign-out |
+| `BlockedScreen` | full-page message for blocked accounts (appflow 13c), crest + text + one action. Five states, one per reason: `no_email` (action: Continue with Google), `blocklisted`, admin block, `duplicate_email`, missing account row (action: Back to home). The user is already signed out when it shows |
 
 ### 10.2 Identity bits
 | Component | Notes |

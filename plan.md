@@ -79,8 +79,8 @@ flowchart LR
 
 | Item | Deadline | Why |
 |---|---|---|
-| Facebook app + Supabase provider | before step **1.4** | 1.4 builds Facebook sign-in |
-| Vercel project + env keys | before **Gate 1** | real-phone testing and OAuth redirects need a deployed URL |
+| Facebook app + Supabase provider | before step **1.9** | 1.9 builds Facebook sign-in (1.4 is Google only) |
+| Vercel project + env keys | in step **1.9** (before **Gate 1**) | real-phone testing and OAuth redirects need a deployed URL |
 | Local Supabase CLI running | in step **1.1** | installed there as a project dev dependency |
 | Sentry project | before step **5.7** | error monitoring is turned on at launch prep |
 | End-of-tournament awards list | before step **5.3** | only the completion screen needs it |
@@ -97,11 +97,12 @@ flowchart LR
 | 1.1 | **Project scaffold** | Next.js (current major, pinned) + TS + Tailwind 4 + shadcn/ui; **Node 24** pinned (`.nvmrc` + `engines`; also set Node 24 in Vercel project settings), pnpm; folder structure from `teckstack.md` 3.6; tokens + fonts from `design.md` 13.1; `next-themes` (dark default); **ESLint 10 flat config** (`pnpm lint` runs ESLint directly, not `next lint`) + Prettier; Vitest, Playwright, pgTAP; Supabase CLI local; GitHub Actions CI | M |
 | 1.2 | **App shell + design basics** | AppShell, TopNav, BottomNav, PageHeader, ThemeToggle, EmptyState, skeletons, brand components (crest, bird mark, wordmark, stripe pattern); `/dev/design` page | M |
 | 1.3 | **Identity schema** | Migration: enums, `accounts` + sign-up trigger (no-email, blocklist and duplicate-email rules; never raises), `blocked_emails`, `people` (+ soft delete), `people_private` (phone), `football_profiles` (+ card photo fields), `claims` (table only), `audit_log`, `app_timezone()`; helpers `is_admin()`, `is_active()`, `my_person_id()`; RLS with **self-edits through functions only** (`update_my_profile`; no direct updates on `accounts`, `people`, `football_profiles`); `card_version` bump triggers for profile fields; `avatars` bucket + policies; pgTAP | M |
-| 1.4 | **Sign-in** | Supabase Auth Google + Facebook, automatic identity linking, `@supabase/ssr` 0.12.x in **`proxy.ts`** (Next 16 replaced `middleware.ts`) with the account-status check, login page, auth callback that catches provider errors (e.g. no email), `BlockedScreen` (no email / blocked; also when the account row is missing, `schema.md` 4.1). **Local sign-in:** decide and document how to sign in against local Supabase, i.e. Google OAuth configured in `supabase/config.jsonc` with a redirect to `localhost` (a localhost redirect URI on the Google client), so seeded users from 1.5 can actually be used | M |
+| 1.4 | **Sign-in (Google)** | Supabase Auth with **Google only** (Facebook arrives in 1.9), automatic identity linking, `@supabase/ssr` 0.12.x in **`proxy.ts`** (Next 16 replaced `middleware.ts`) with the account-status check, login page, auth callback that handles **any** provider error generically (incl. "no email"), `BlockedScreen` for every `blocked_reason` (`no_email`, `blocklisted`, `duplicate_email`, an admin's block) and for a missing account row (`schema.md` 4.1), all states on `/dev/design`. Built so Facebook is a config entry plus one button: **one list of sign-in providers**; **no Facebook button until 1.9**. **Local sign-in:** decide and document how to sign in against local Supabase, i.e. Google OAuth configured in `supabase/config.jsonc` with a redirect to `localhost` (a localhost redirect URI on the Google client), so seeded users from 1.5 can actually be used | M |
 | 1.5 | **Football ID + profile** | Onboarding (create path only; the claim search arrives in 2.6): **every account creates a football ID** (owners too; position required; optional phone), `create_football_id`, `/me` edit (incl. phone) via `update_my_profile`, public `/players` list (everyone with a football ID) + `/players/[id]` profile (info only, no stats yet); **local-only `supabase/seed.sql`** with sample people and football profiles so `/players` has data in development (never run against prod) | M |
 | 1.6 | **PlayerCard component** | Port `card-mock.html` into `PlayerCard` + `card.css` exactly (`design.md` 8; the mock wins on CSS); all states from 8.8; placeholder stats; on `/dev/design` in every position and state | M |
 | 1.7 | **Card photo step** | `CardPhotoStep`: MediaPipe face detector + segmenter (lazy-loaded, self-hosted models), auto-fit to the head zone, `react-easy-crop` adjust, "Keep original background" toggle, warnings; upload original + cut-out (Sharp re-encode on the server); `set_card_photo` | L |
 | 1.8 | **Admin basics** | First admin seeded by SQL; `/admin` shell; `/admin/people` with Remove photo, Delete profile + block email, Unlink + block email (`admin_*` functions, **Phase 1 version**: only the identity tables exist yet; they are extended in 2.1 for memberships and captain/owner links, 3.2 for the match-history check, 5.1 for resolving reports; see `schema.md` 6); `/admin/blocked` with Unblock; audit triggers | M |
+| 1.9 | **Facebook sign-in + Vercel** | Facebook app (Facebook Login, `email` permission) and the Supabase Facebook provider; the **Facebook button** (one entry in the providers list); **Vercel project** (Legacy-based name) with env keys; OAuth redirect URLs for the deployed URL (Supabase URL configuration, Google and Facebook clients); public **`/privacy`** and **`/data-deletion`** pages from `docs/legal/` (Facebook needs both URLs to go Live) | M |
 
 **Not in this phase:** teams, claims, stats, sharing, reports (5.1).
 
@@ -244,7 +245,7 @@ flowchart LR
 |---|---|---|
 | Background removal looks bad on some photos | 1 | "Keep original background" fallback; test a wide photo set at Gate 1 |
 | MediaPipe slow or broken on old phones | 1 | Lazy load, self-host models, manual crop fallback |
-| Facebook login without email / app review delays | 0, 5 | Google as the main button; start Facebook setup in Phase 0 |
+| Facebook login without email / app review delays | 1.9, 5 | Google as the main button and the only one until 1.9; set up the Facebook app before 1.9 |
 | Chromium on Vercel too heavy or slow | 4 | Cache by `card_version`; pin a matched `@sparticuz/chromium` / `playwright-core` pair; try `chromium-min`; move the render route to a small container if needed |
 | Free plan: prod pauses after 7 idle days | 5+ | Daily keep-alive cron (5.7) |
 | Free plan: no backups | 5+ | Regular `supabase db dump` exports + a tested restore (5.7) |

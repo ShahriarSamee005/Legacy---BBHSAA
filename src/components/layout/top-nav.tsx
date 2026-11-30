@@ -7,13 +7,21 @@ import { BirdMark } from "@/components/brand/bird-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
+import type { SignedInAccount } from "@/features/authentication/current-account";
 import { cn } from "@/lib/utils";
 
+import { AccountMenu } from "./account-menu";
 import { isActive, MAIN_NAV, SIGN_IN_ITEM } from "./nav-items";
 
 // Desktop/tablet top bar (design.md 10.1), shown from 768 px up.
-// Not yet: search (step 1.5) and the avatar menu (step 1.4); "Sign in" stands in for now.
-export function TopNav({ className }: { className?: string }) {
+// Signed in: avatar menu. Visitors: "Sign in". Not yet: search (step 1.5).
+export function TopNav({
+  account,
+  className,
+}: {
+  account: SignedInAccount | null;
+  className?: string;
+}) {
   const pathname = usePathname();
 
   return (
@@ -58,11 +66,15 @@ export function TopNav({ className }: { className?: string }) {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button asChild>
-            <Link href={SIGN_IN_ITEM.href} prefetch={SIGN_IN_ITEM.prefetch}>
-              {SIGN_IN_ITEM.label}
-            </Link>
-          </Button>
+          {account ? (
+            <AccountMenu account={account} />
+          ) : (
+            <Button asChild>
+              <Link href={SIGN_IN_ITEM.href} prefetch={SIGN_IN_ITEM.prefetch}>
+                {SIGN_IN_ITEM.label}
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
     </header>

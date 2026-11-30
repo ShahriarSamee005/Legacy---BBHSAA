@@ -1,7 +1,7 @@
-import { House, LogIn, Shield, Trophy, Users, type LucideIcon } from "lucide-react";
+import { House, LogIn, Shield, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
 
 // Main navigation (appflow.md 1 "Navigation"): Home · Tournaments · Teams · Players · Me.
-// Logged-out users see "Sign in" in place of "Me" (sign-in arrives in step 1.4).
+// Logged-out users see "Sign in" in place of "Me".
 export type NavItem = {
   href: string;
   label: string;
@@ -24,7 +24,14 @@ export const SIGN_IN_ITEM: NavItem = {
   href: "/login",
   label: "Sign in",
   icon: LogIn,
-  prefetch: false, // step 1.4
+  prefetch: true,
+};
+
+export const ME_ITEM: NavItem = {
+  href: "/me",
+  label: "Me",
+  icon: UserRound,
+  prefetch: false, // step 1.5
 };
 
 /** Home matches only "/"; every other item also matches its sub-pages (e.g. /players/123). */
