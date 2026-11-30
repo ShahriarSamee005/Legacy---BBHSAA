@@ -135,6 +135,8 @@ flowchart LR
 | 2.6 | **Claims** | Onboarding step 1 ("Has someone already added you?") + `PersonSearch`; `submit_claim`, `review_claim` (refuses if the account already has a person); creating an ID while a claim is pending shows the confirm dialog (the database already cancels the claim since 1.5); claims tab on the manage page + admin queue; `/me/claims` (incl. cancelled) | M |
 | 2.7 | **Profile updates** | Player profile shows current team + previous teams (from membership history); card shows the real team logo/name | S |
 
+**Decision before step 2.1:** is a team's **short name required**? `prd.md` T1 reads as if it is ("name and short name"), but `schema.md` has `teams.short_name` nullable. Lean: **optional** (then fix T1). Without one, the app shows initials from the team name (`design.md` 8.8, `teamInitials()`).
+
 ### Gate 2 (scripted scenario, run on phones)
 - [ ] User A registers "Test FC" with logo, jersey and colour → admin approves → A is owner
 - [ ] A makes player B captain; B adds unclaimed player C (with photo) and invites free agent D; D accepts

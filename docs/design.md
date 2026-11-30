@@ -185,7 +185,7 @@ Everything respects `prefers-reduced-motion`: no tilt, no twinkle, flip becomes 
 
 ## 8. The player card (LOCKED)
 
-**Reference:** `card-mock.html` (static mock at base size; port it into the `PlayerCard` component rather than redrawing). Where the mock and this section differ on CSS, **the mock wins** (e.g. the mock's extra `.tmline` gradient under the team plate is part of the design). The mock's photo uses the `original` mask only because its placeholder is a drawing; the default mode is still `cutout` (8.5). **One design for every player**: no tiers, and no team colours except the no-logo fallback shield (8.8).
+**Reference:** `card-mock.html` (static mock at base size; port it into the `PlayerCard` component rather than redrawing). Where the mock and this section differ on CSS, **the mock wins**, with one exception, decided 2026-11-30: **the team plate's bottom line**. The mock's CSS defines a `.tmline` gradient under the plate that its HTML never places; the card draws it, and drops the plate's own 2 px `#cfe6f6` bottom border that would cover it (8.4). The mock's photo uses the `original` mask only because its placeholder is a drawing; the default mode is still `cutout` (8.5). **One design for every player**: no tiers, and no team colours except the no-logo fallback shield (8.8).
 
 ### 8.1 Coordinate system
 - Base size **600 × 944** px (ratio ≈ 0.636). Everything below is in base pixels; the component scales the whole card with a single `transform: scale()` (or by setting a `--card-scale` variable), so positions never drift.
@@ -219,13 +219,15 @@ Each frame layer is the same polygon, inset by *d* (x moves toward the centre, y
 | **Team logo ring** | left 34, top 40, 118 × 118 circle | 4 px chrome ring `linear-gradient(150deg,#fff,#7fa6c8 40%,#eaf5fc 65%,#4d6f96)`; inside `radial-gradient(circle at 40% 35%,#1D2F63,#0C183C 70%)`; logo fitted at ~70% of the circle; shadow `0 6px 16px rgba(0,0,0,.6)` |
 | **Player name** | left 168, top 52 | Barlow Condensed 700 italic **32 px**, white, one line |
 | Name underline | left 150, top 94, 270 × 2 | `linear-gradient(90deg, rgba(255,255,255,.2), #fff 30%, rgba(255,255,255,.15))` |
-| **Team plate** | left 152, top 100, 262 × 32 | right end cut at 92% (`clip-path: polygon(0 0,100% 0,92% 100%,0 100%)`); fill `linear-gradient(90deg, rgba(29,47,99,.95), rgba(29,47,99,.55))`; 2 px bottom line `#cfe6f6`; text 600 italic **20 px** `#DCE6F2`, 16 px left padding |
+| **Team plate** | left 152, top 100, 262 × 32 | right end cut at 92% (`clip-path: polygon(0 0,100% 0,92% 100%,0 100%)`); fill `linear-gradient(90deg, rgba(29,47,99,.95), rgba(29,47,99,.55))`; **no bottom border** (the mock's 2 px `#cfe6f6` border is dropped); text 600 italic **20 px** `#DCE6F2`, 16 px left padding |
+| **Plate line** (`.tmline`) | left 152, top 130, 262 × 2 | `linear-gradient(90deg, #fff, #a8dff7 70%, transparent)`, drawn over the plate's bottom edge and fading out past its cut |
 | **Position + rating** | right 42, top 44, baseline-aligned, gap 12 | position 700 italic **30 px** `#DCE6F2` · rating 800 italic **76 px** white, `text-shadow 0 2px 10px rgba(0,0,0,.6)` |
 
 ### 8.5 Player photo
 - **Photo box:** left 14, top 40, 572 × 650 (sits under the header and runs behind the stats panel).
 - **Head zone** (what auto-fit aims for): centre x = 300; top of head at y ≈ 165; head (crown to chin) ≈ 190 px tall; shoulders reach the stats line at y ≈ 626.
 - `card_crop` (`schema.md`) stores `x`, `y`, `zoom` as fractions of the source image, so the same crop fits any render size.
+- **No crop yet** (`card_crop` null): the photo fills the photo box, centred (`object-fit: cover; object-position: center`), like the mock. How `x`, `y`, `zoom` map onto the box is written here in step 1.7, which produces the crop.
 - **Mode `cutout`** (default): the transparent PNG sits straight on the striped body. Only the bottom fades: `mask-image: linear-gradient(180deg, #000 78%, transparent 96%)`.
 - **Mode `original`** ("Keep original background"): the full photo, with all four edges faded into the body:
   `mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(180deg, transparent, #000 16%, #000 78%, transparent 96%)` with `mask-composite: intersect`.
@@ -262,9 +264,11 @@ Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV gl
 | Fewer than 3 appearances | **"NEW"** in place of the rating (800 italic 52 px) |
 | No photo | a navy-700 head-and-shoulders silhouette in the head zone |
 | No team (free agent) | logo ring shows the bird mark; team plate reads **"Free agent"** |
-| Team has no logo | short name on a shield in the team colour inside the ring |
+| Team has no logo | short name on a shield in the team colour inside the ring (the mock's shield: white 3 px outline; text white or `navy-900` by the 3.4 rule). Team with no colour either: the shield uses `royal-500` `#2460A8` |
+| Team has no logo and no short name | the shield shows **initials from the team name**: the first letter of each word, at most 3 ("Green Valley Rovers" → "GVR"); a one-word name uses its first 3 letters ("Phoenix" → "PHO"). Shared helper `teamInitials()` in `lib/utilities/team-initials.ts`, also for `TeamBadge` and scoreboards |
+| No stats yet (Phase 1 placeholder) | all six values show **0**, and the rating shows "NEW" |
 | Long name | shrink from 32 → 24 px; still too long → first + last name; then ellipsis. Width limit: 300 px (must not reach the rating) |
-| Long team name | shrink 20 → 16 px, then ellipsis |
+| Long team name | shrink 20 → 16 px, then ellipsis where the plate's cut starts (≈ 225 px of text) |
 | No batch | medal shows "—" |
 | Back of card (flip) | same frame and body; full career stats in two columns, previous teams as small logos, "Member since" year |
 
@@ -322,7 +326,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 ### 10.3 Player card
 | Component | Notes |
 |---|---|
-| `PlayerCard` | the locked card (section 8). Props: `name, teamName, teamLogoUrl, teamShortName, teamColor, position, rating \| null, batchYear, photo { url, mode, crop } \| null, stats[6]`. Pure and presentational: no data fetching. `variant: 'interactive' \| 'static'` (static for the render page) |
+| `PlayerCard` | the locked card (section 8). Props: `name, teamName, teamLogoUrl, teamShortName, teamColor, position, rating \| null, batchYear, photo { url, mode, crop } \| null, stats[6] \| null, width`. `stats` are the six values in the order of the 8.6 table for that position (labels and icons come from `position`); `null` shows the placeholder (8.8). `width` is the rendered width in px (default 360); the card scales its 600 × 944 base by `--card-scale = width / 600`. Pure and presentational: no data fetching. `variant: 'interactive' \| 'static'` (static for the render page) arrives in 4.4 with the motion |
 | `PlayerCardBack` | flip side |
 | `CardPhotoStep` | section 9; wraps MediaPipe + `react-easy-crop` |
 | `ShareCardButton` | fetches `/api/card/[id]/story.png` → Web Share API with file → download fallback; loading state "Making your card…" |
@@ -510,5 +514,5 @@ Follows `teckstack.md` 3.6:
 ## 14. Open items
 
 1. **SVG logos**: the alumni crest and bird as vectors (the PNG crest in `assets/brand/` works for now; the bird mark will be provided).
-2. **Custom football icons**: to be provided (ball, boot, ball-plus, glove, award ribbon, whistle, in one consistent style) before Phase 4. The mock uses stand-in icons.
+2. **Custom football icons**: to be provided (ball, boot, ball-plus, glove, award ribbon, whistle, in one consistent style) before Phase 4. The mock uses stand-in icons. Until they arrive, the card uses **Tabler Icons** (MIT) stand-ins in `components/brand/icons/football-icons.tsx`: the mock's six (shirt APP, shield CS, award BDF, ball-football GLS, trophy WIN, star MOM) plus shoe (AST), hand-stop (SAV) and ball-football with a small plus (G+A).
 3. **App name: Legacy.** Done in the code (step `phase-1/1.2a-rename`); the OG image uses it when it's built in step 4.5.
