@@ -1,11 +1,13 @@
 # Privacy Policy — Legacy
 
-> **Draft.** Not legal advice; have someone in the association review it before it goes live.
-> Becomes the public `/privacy` page. Fill in the `[BRACKETED]` items.
+> Source of the public `/privacy` page (step 1.9): edit here, the page is rebuilt on the next deploy.
+> Lines starting with `>` aren't shown. Not legal advice: worth a read by someone in the association.
 
-**Effective date:** [EFFECTIVE DATE]
+**Effective date:** 10 December 2026
+
 **Run by:** Blue Bird High School Alumni Association, Sylhet ("we", "us")
-**Contact:** [CONTACT EMAIL]
+
+**Contact:** [ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)
 
 Legacy is the alumni association's football tournament app. It keeps fixtures, results, team pages and a football profile for every alumni player. This page explains what we collect, what is public, and how to have your data deleted.
 
@@ -68,4 +70,4 @@ If we change this policy, we'll update the date at the top of this page.
 
 ## Contact
 
-Questions or requests: **[CONTACT EMAIL]**.
+Questions or requests: **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)**.

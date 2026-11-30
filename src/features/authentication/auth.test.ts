@@ -5,8 +5,8 @@ import { classifySignInError, failureRedirect, safeNextPath } from "./auth-error
 import { findProvider, SIGN_IN_PROVIDERS } from "./providers";
 
 describe("sign-in providers", () => {
-  it("is Google only until step 1.9", () => {
-    expect(SIGN_IN_PROVIDERS.map((p) => p.id)).toEqual(["google"]);
+  it("is Google, then Facebook (step 1.9, design.md 11.2)", () => {
+    expect(SIGN_IN_PROVIDERS.map((p) => p.id)).toEqual(["google", "facebook"]);
   });
 
   it("has exactly one primary (main) button, listed first", () => {
@@ -16,7 +16,7 @@ describe("sign-in providers", () => {
 
   it("refuses providers that aren't enabled, or junk input", () => {
     expect(findProvider("google")?.id).toBe("google");
-    expect(findProvider("facebook")).toBeNull();
+    expect(findProvider("facebook")?.id).toBe("facebook");
     expect(findProvider("github")).toBeNull();
     expect(findProvider(null)).toBeNull();
     expect(findProvider({ id: "google" })).toBeNull();

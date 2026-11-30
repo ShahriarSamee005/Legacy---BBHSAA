@@ -1,6 +1,6 @@
 // THE list of sign-in providers (teckstack.md 9 "Providers in one place").
 // The login page draws one button per entry, in this order; the sign-in action refuses anything
-// not listed. Facebook is added in step 1.9 as one more entry (plus its icon in sign-in-buttons).
+// not listed. Facebook was added in step 1.9 (design.md 11.2: Google first, then Facebook).
 
 export type SignInProviderId = "google" | "facebook";
 
@@ -14,6 +14,7 @@ export type SignInProvider = {
 
 export const SIGN_IN_PROVIDERS: readonly SignInProvider[] = [
   { id: "google", label: "Continue with Google", primary: true },
+  { id: "facebook", label: "Continue with Facebook", primary: false },
 ];
 
 /** The provider with this id if it's enabled, else null (never trust form input). */

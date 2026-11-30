@@ -393,6 +393,19 @@
         "skip_nonce_check": false,
         "email_optional": false
       },
+      // Legacy step 1.9: Facebook sign-in, same pattern as Google (keys in supabase/.env).
+      // The Facebook app needs the redirect URI http://127.0.0.1:54321/auth/v1/callback for local
+      // sign-in (Facebook may refuse a non-https address; then test Facebook on the deployed site).
+      // email_optional stays false: a login without an email is rejected at the callback.
+      "facebook": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_SECRET)",
+        "redirect_uri": "",
+        "url": "",
+        "skip_nonce_check": false,
+        "email_optional": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

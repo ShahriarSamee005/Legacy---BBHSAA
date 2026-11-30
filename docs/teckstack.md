@@ -1052,6 +1052,39 @@ them. Never expose the secret key through `NEXT_PUBLIC_` variables.
 Keep local `.env` files out of version control. Commit an `.env.example`
 containing variable names but no secrets.
 
+### Go-live checklist (step 1.9)
+
+Done by hand in the dashboards (the code never touches them). `<app>` = the Vercel address
+(**`legacy-bbhsaa.vercel.app`**), `<ref>` = the Supabase project ref.
+
+1.  **Database.** Apply the migrations to the cloud project from the repo:
+    `pnpm supabase login`, `pnpm supabase link --project-ref <ref>` (asks for the database
+    password), `pnpm supabase db push`. This applies `supabase/migrations/` only; it never runs
+    `supabase/seed.sql` (local sample data). Re-run `db push` whenever a step adds a migration,
+    before that code is deployed.
+2.  **Supabase → Authentication → URL configuration.** Site URL `https://<app>`. Redirect URLs:
+    `https://<app>/auth/callback` and, for preview deployments, the Vercel preview pattern
+    `https://*-<vercel-team>.vercel.app/auth/callback`.
+3.  **Supabase → Authentication → Providers.** Google and Facebook on (client id + secret),
+    "Allow users without an email" **off** for both; **Email** provider **off**. Automatic identity
+    linking on (the default), so the same verified email via Google and Facebook is one user.
+4.  **Google Cloud → OAuth client.** Authorised JavaScript origin `https://<app>`. The redirect
+    URI stays Supabase's (`https://<ref>.supabase.co/auth/v1/callback`).
+5.  **Meta for Developers → the Facebook app.** Facebook Login → Valid OAuth Redirect URIs:
+    `https://<ref>.supabase.co/auth/v1/callback`. App settings → Basic: App domain `<app>`,
+    Privacy Policy URL `https://<app>/privacy`, User data deletion → instructions URL
+    `https://<app>/data-deletion`. Permissions: `email` and `public_profile`. Then switch the app
+    to **Live**: until then only people with a role on the app can sign in.
+6.  **Vercel → the project → Settings.** Node.js version 24. Environment variables:
+    `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (cloud values; Production
+    and Preview), `NEXT_PUBLIC_APP_URL=https://<app>` (**Production only**: previews use the
+    address the browser is on). Don't set `ENABLE_DEV_DESIGN`. Preview deployments use the same
+    (production) Supabase project until a staging project is added (second free slot), before
+    Phase 3.
+7.  **After the first deploy.** Open `https://<app>/privacy` and `/data-deletion`; sign in with
+    Google; run `supabase/snippets/make-admin.sql` with your email in the cloud SQL editor; then
+    the Gate 1 checks on real phones (`plan.md`).
+
 ### Reliability
 
 Before the first tournament:

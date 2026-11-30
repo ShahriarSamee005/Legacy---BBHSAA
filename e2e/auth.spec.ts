@@ -21,17 +21,24 @@ async function expectNoSidewaysScroll(page: Page) {
 
 test.describe("login page", () => {
   for (const theme of ["dark", "light"] as const) {
-    test(`shows Google only, no Facebook, at 360 px in ${theme} mode`, async ({ page }) => {
+    test(`shows Google then Facebook, at 360 px in ${theme} mode`, async ({ page }) => {
       const errors = collectErrors(page);
       await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
       await page.goto("/login");
 
-      await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-      await expect(page.getByText(/facebook/i)).toHaveCount(0);
+      // design.md 11.2: Google first (primary), then Facebook (step 1.9)
+      await expect(page.getByRole("button", { name: /^Continue with/ })).toHaveText([
+        "Continue with Google",
+        "Continue with Facebook",
+      ]);
       await expect(page.getByText("Your alumni football ID")).toBeVisible();
       await expect(
         page.getByText("We use your email to keep one profile per person."),
       ).toBeVisible();
+      await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
+        "href",
+        "/privacy",
+      );
       // (Next adds its own empty role="alert" route announcer, so match our message by text.)
       await expect(page.getByRole("alert").filter({ hasText: /S/ })).toHaveCount(0);
       await expectNoSidewaysScroll(page);

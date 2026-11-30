@@ -69,9 +69,14 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
 - Regenerate types: `pnpm db:types` (writes `src/types/database.ts`; run after every migration)
 - Supabase CLI: run as `pnpm supabase …` (installed as a dev dependency; config in `supabase/config.jsonc`)
 - Local sign-in: `pnpm db:start`, then `pnpm dev`, open http://localhost:3000/login (localhost, not
-  127.0.0.1) and use Google. Needs `supabase/.env` with the Google client id/secret and the redirect
-  URI `http://127.0.0.1:54321/auth/v1/callback` on the Google client. `.env.local` points the app at
-  local Supabase, so development never touches the cloud project.
+  127.0.0.1) and use Google or Facebook. Needs `supabase/.env` with the Google and Facebook client
+  ids/secrets (`.env.example` lists the names) and the redirect URI
+  `http://127.0.0.1:54321/auth/v1/callback` on both the Google client and the Facebook app (if
+  Facebook refuses it, test Facebook on the deployed site). `.env.local` points the app at local
+  Supabase, so development never touches the cloud project.
+- Make yourself admin (local or cloud): sign in once, then run `supabase/snippets/make-admin.sql`
+  with your email in the Supabase SQL editor (local Studio: http://127.0.0.1:54323).
+- Going live: the checklist in `docs/teckstack.md` 11 ("Go-live checklist").
 
 ## Hard rules
 - **Work locally only.** Never push, open PRs, use the `gh` CLI, or touch GitHub in any way.

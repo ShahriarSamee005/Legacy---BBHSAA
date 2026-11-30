@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Crest } from "@/components/brand/crest";
@@ -48,7 +49,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <SignInButtons />
 
         <p className="text-[13px] text-text-muted">
-          We use your email to keep one profile per person.
+          We use your email to keep one profile per person.{" "}
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
+          >
+            Privacy policy
+          </Link>
         </p>
       </div>
     </main>

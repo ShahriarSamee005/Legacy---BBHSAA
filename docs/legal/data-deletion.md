@@ -1,20 +1,21 @@
 # Data Deletion Instructions — Legacy
 
-> **Draft.** Becomes the public `/data-deletion` page (Facebook requires this URL before the app goes live).
-> Rule source: `prd.md` 6.5 item 7. Fill in the `[BRACKETED]` items.
+> Source of the public `/data-deletion` page (step 1.9; Facebook requires this URL before the app goes
+> live). Edit here, the page is rebuilt on the next deploy. Rule source: `prd.md` 6.5 item 7.
 
 **Run by:** Blue Bird High School Alumni Association, Sylhet
-**Contact:** [CONTACT EMAIL]
+
+**Contact:** [ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)
 
 You can ask us to delete your Legacy data at any time, whether you signed in with Google or Facebook.
 
 ## How to ask
 
-1. Send an email to **[CONTACT EMAIL]** with the subject **"Delete my data"**.
+1. Send an email to **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)** with the subject **"Delete my data"**.
 2. Send it **from the email address you use to sign in** (your Google or Facebook email), so we know the request is really from you.
 3. Optional: include your name and batch, so we find the right profile quickly.
 
-An admin handles each request by hand and replies when it's done, within **[NUMBER] days**.
+An admin handles each request by hand and replies when it's done, within **30 days**.
 
 ## What gets deleted
 
@@ -38,4 +39,4 @@ You can also remove Legacy from your Facebook account: Facebook → **Settings &
 
 ## Questions
 
-Email **[CONTACT EMAIL]**.
+Email **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)**.

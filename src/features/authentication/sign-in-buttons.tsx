@@ -33,9 +33,22 @@ function GoogleIcon() {
   );
 }
 
+// The Facebook "f" logo as Facebook's brand guidelines allow on login buttons: white f on #0866FF.
+function FacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden>
+      <circle cx="12" cy="12" r="12" fill="#0866FF" />
+      <path
+        fill="#fff"
+        d="M13.4 24v-8.4h2.8l.42-3.27H13.4v-2.09c0-.95.26-1.6 1.62-1.6h1.73V5.72a23 23 0 0 0-2.52-.13c-2.5 0-4.2 1.52-4.2 4.32v2.42H7.2v3.27h2.83V24z"
+      />
+    </svg>
+  );
+}
+
 const ICONS: Record<SignInProviderId, ReactNode> = {
   google: <GoogleIcon />,
-  facebook: null, // added with the Facebook button in step 1.9
+  facebook: <FacebookIcon />,
 };
 
 export function SignInButtons() {
