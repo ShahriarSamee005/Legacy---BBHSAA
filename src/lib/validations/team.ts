@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { normalizeHex } from "@/lib/utilities/color";
+import { createFootballIdSchema } from "@/lib/validations/profile";
 
 // Team input rules (schema.md 4.2, 6 register_team / update_team). The database checks the same
 // rules and has the final word; this gives instant field errors and re-checks in server actions.
@@ -52,3 +53,19 @@ export type TeamDetailsInput = z.output<typeof teamDetailsSchema>;
 /** Browser-side output sizes (schema.md 8): logo 512×512, jersey 800×800, square WebP. */
 export const TEAM_IMAGE_SIZES = { logo: 512, jersey: 800 } as const;
 export type TeamImageKind = keyof typeof TEAM_IMAGE_SIZES;
+
+/** schema.md 3 team_status, in the order the /admin/teams filter shows them. */
+export const TEAM_STATUSES = ["pending", "active", "rejected", "archived"] as const;
+export type TeamStatusValue = (typeof TEAM_STATUSES)[number];
+
+/**
+ * A new unclaimed owner for "Create team" (appflow.md 4b, schema.md 6 admin_create_person): name
+ * required, batch and phone optional, with the same rules as a football ID.
+ */
+export const newOwnerSchema = createFootballIdSchema.pick({
+  fullName: true,
+  batchYear: true,
+  phone: true,
+});
+export type NewOwnerFormValues = { fullName: string; batchYear: string; phone: string };
+export type NewOwnerInput = z.output<typeof newOwnerSchema>;

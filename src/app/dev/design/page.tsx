@@ -25,13 +25,20 @@ import { ModerationActions } from "@/features/moderation/moderation-actions";
 import { UnblockButton } from "@/features/moderation/unblock-button";
 import { ProfileForm } from "@/features/people/profile-form";
 import { RegisterTeamForm } from "@/features/teams/register-team-form";
+import { AdminTeamItem, ApprovalItem } from "@/features/administration/approval-item";
+import type { AdminTeam } from "@/features/administration/queries";
 import { TeamPreview } from "@/features/teams/team-preview";
 import { TeamRequestCard } from "@/features/teams/team-request-card";
 import { TeamBadge, TEAM_BADGE_SIZES } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
-import { ImageUploadSample, TeamColorPickerSample } from "./team-samples";
+import {
+  ImageUploadSample,
+  OwnerPickerSample,
+  PersonSearchSample,
+  TeamColorPickerSample,
+} from "./team-samples";
 
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
@@ -70,6 +77,29 @@ function Sample({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
+
+const SAMPLE_OWNER: NonNullable<AdminTeam["owner"]> = {
+  id: "00000000-0000-0000-0000-000000000001",
+  fullName: "Rahim Chowdhury",
+  batchYear: 2012,
+  photoUrl: null,
+  claimed: true,
+  hasFootballId: true,
+};
+const SAMPLE_TEAM: AdminTeam = {
+  id: "00000000-0000-0000-0000-0000000000a1",
+  name: "Blue Bird Old Boys",
+  shortName: "BBOB",
+  logoUrl: null,
+  jerseyUrl: null,
+  primaryColor: "#8B1E3F",
+  status: "pending",
+  rejectReason: null,
+  createdAt: "2026-12-01T08:00:00Z",
+  reviewedAt: null,
+  selfRegistered: true,
+  owner: SAMPLE_OWNER,
+};
 
 const COLOURS = [
   ["background", "bg-background"],
@@ -428,6 +458,16 @@ export default function DesignPage() {
             ))}
           </div>
         </Sample>
+        <Sample label="PersonSearch (sample data: try “ra”, “zz” for no match, “error” for a failure)">
+          <div className="max-w-xl">
+            <PersonSearchSample />
+          </div>
+        </Sample>
+        <Sample label="OwnerPicker (Create team): existing person or new unclaimed owner">
+          <div className="max-w-xl">
+            <OwnerPickerSample />
+          </div>
+        </Sample>
         <Sample label="RegisterTeamForm (preview only: saving is turned off here)">
           <div className="max-w-xl">
             <RegisterTeamForm
@@ -435,6 +475,57 @@ export default function DesignPage() {
                 name: "Blue Bird Old Boys",
                 shortName: "BBOB",
                 primaryColor: "#8B1E3F",
+              }}
+            />
+          </div>
+        </Sample>
+      </Section>
+
+      <Section title="Admin approvals">
+        <p className="text-text-muted">
+          design.md 10.6. Approve and Reject fail here: these teams don&apos;t exist.
+        </p>
+        <Sample label="ApprovalItem (generic)">
+          <ApprovalItem
+            label="Sample approval"
+            leading={<TeamBadge name="Phoenix" shortName="PHNX" color="#FACC15" size={40} />}
+            title="Phoenix"
+            meta={<span>Something waiting for an admin</span>}
+            actions={<Button variant="outline">Look</Button>}
+          />
+        </Sample>
+        <Sample label="AdminTeamItem: pending (self-registered), active (admin-created for an unclaimed owner), rejected">
+          <div className="flex flex-col gap-3">
+            <AdminTeamItem team={SAMPLE_TEAM} />
+            <AdminTeamItem
+              team={{
+                ...SAMPLE_TEAM,
+                id: "00000000-0000-0000-0000-0000000000a2",
+                name: "Old Boys FC",
+                shortName: "OBFC",
+                primaryColor: "#13224D",
+                status: "active",
+                selfRegistered: false,
+                reviewedAt: "2026-12-01T09:00:00Z",
+                owner: {
+                  ...SAMPLE_OWNER,
+                  fullName: "Shafiqul Islam",
+                  batchYear: 1998,
+                  claimed: false,
+                  hasFootballId: false,
+                },
+              }}
+            />
+            <AdminTeamItem
+              team={{
+                ...SAMPLE_TEAM,
+                id: "00000000-0000-0000-0000-0000000000a3",
+                name: "Weekend Kickers",
+                shortName: "WKK",
+                primaryColor: "#FACC15",
+                status: "rejected",
+                rejectReason: "Not an alumni team.",
+                reviewedAt: "2026-12-01T10:00:00Z",
               }}
             />
           </div>

@@ -126,9 +126,26 @@ export async function deleteAccountRow(user: TestUser) {
   });
 }
 
-/** Removes the teams the user registered (step 2.2) and their images, so the person can go. */
+/**
+ * The user's own person plus the unclaimed people they created as an admin (step 2.3: a new
+ * unclaimed owner made with admin_create_person).
+ */
+async function testPeopleOf(user: TestUser): Promise<string[]> {
+  const people = (await admin(
+    `/rest/v1/people?or=(account_id.eq.${user.id},and(created_by.eq.${user.id},account_id.is.null))&select=id`,
+  )) as { id: string }[];
+  return (people ?? []).map((p) => p.id);
+}
+
+/**
+ * Removes the teams the user registered (2.2), reviewed or created as an admin (2.3), or that their
+ * test people own, with their images, so the people can go.
+ */
 export async function deleteTestTeams(user: TestUser) {
-  const teams = (await admin(`/rest/v1/teams?requested_by=eq.${user.id}&select=id`)) as {
+  const people = await testPeopleOf(user);
+  const filters = [`requested_by.eq.${user.id}`, `reviewed_by.eq.${user.id}`];
+  if (people.length) filters.push(`owner_person_id.in.(${people.join(",")})`);
+  const teams = (await admin(`/rest/v1/teams?or=(${filters.join(",")})&select=id`)) as {
     id: string;
   }[];
   if (!teams || teams.length === 0) return;
@@ -168,13 +185,16 @@ export async function deleteTestTeams(user: TestUser) {
   });
 }
 
-/** Deletes the test user and the profile it created, so test players don't pile up. */
+/** Deletes the test user and the profiles it created, so test players don't pile up. */
 export async function deleteTestUser(user: TestUser) {
   await deleteTestTeams(user);
-  await admin(`/rest/v1/people?account_id=eq.${user.id}`, {
-    method: "DELETE",
-    headers: { Prefer: "return=minimal" },
-  });
+  const people = await testPeopleOf(user);
+  if (people.length) {
+    await admin(`/rest/v1/people?id=in.(${people.join(",")})`, {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    });
+  }
   // a moderation test may have blocklisted the email (step 1.8)
   await admin(`/rest/v1/blocked_emails?email=eq.${encodeURIComponent(user.email.toLowerCase())}`, {
     method: "DELETE",
@@ -263,4 +283,40 @@ export async function deletePerson(personId: string) {
     method: "DELETE",
     headers: { Prefer: "return=minimal" },
   });
+}
+
+/** A pending team registered by the user (as register_team would make it), for the admin queue. */
+export async function createPendingTeamFor(
+  user: TestUser,
+  ownerPersonId: string,
+  name: string,
+  shortName = "TST",
+): Promise<string> {
+  const [team] = (await admin("/rest/v1/teams", {
+    method: "POST",
+    body: JSON.stringify({
+      name,
+      short_name: shortName,
+      owner_person_id: ownerPersonId,
+      requested_by: user.id,
+      status: "pending",
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  return team!.id;
+}
+
+/** A team's status, reject reason and owner (read with the secret key), or null. */
+export async function teamByName(name: string) {
+  const [team] = (await admin(
+    `/rest/v1/teams?name=eq.${encodeURIComponent(name)}&select=id,status,reject_reason,requested_by,owner_person_id,owner:people!teams_owner_person_id_fkey(full_name,batch_year,account_id)`,
+  )) as {
+    id: string;
+    status: string;
+    reject_reason: string | null;
+    requested_by: string | null;
+    owner_person_id: string;
+    owner: { full_name: string; batch_year: number | null; account_id: string | null };
+  }[];
+  return team ?? null;
 }

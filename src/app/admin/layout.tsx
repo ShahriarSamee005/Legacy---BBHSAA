@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 const TABS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/teams", label: "Teams" },
   { href: "/admin/people", label: "People" },
   { href: "/admin/blocked", label: "Blocked emails" },
 ] as const;

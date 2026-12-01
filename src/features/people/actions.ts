@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { avatarUrl } from "@/features/people/queries";
+import { teamImageUrl } from "@/features/teams/queries";
 import { createClient } from "@/lib/supabase/server";
 import {
   createFootballIdSchema,
@@ -97,4 +99,77 @@ export async function updateMyProfile(values: ProfileFormValues): Promise<Profil
   revalidatePath("/me");
   revalidatePath("/players", "layout");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------
+// PersonSearch (design.md 10.6): name search for the admin's owner picker (appflow.md 4b) and,
+// from 2.6, the onboarding claim search. Reads only public columns through the caller's client,
+// so RLS hides deleted profiles; phone numbers are never read.
+
+export type PersonSearchResult = {
+  id: string;
+  fullName: string;
+  batchYear: number | null;
+  photoUrl: string | null;
+  claimed: boolean;
+  /** the team he currently plays football for, if any */
+  team: { name: string; shortName: string; primaryColor: string; logoUrl: string | null } | null;
+};
+
+// "use server" files may only export async functions; PersonSearch keeps the same minimum.
+const PERSON_SEARCH_MIN = 2;
+const PERSON_SEARCH_LIMIT = 10;
+
+type SearchRow = {
+  id: string;
+  full_name: string;
+  batch_year: number | null;
+  photo_path: string | null;
+  account_id: string | null;
+  team_members: {
+    left_at: string | null;
+    teams: {
+      name: string;
+      short_name: string;
+      primary_color: string;
+      logo_path: string | null;
+    } | null;
+  }[];
+};
+
+export async function searchPeople(query: string): Promise<PersonSearchResult[]> {
+  const term = typeof query === "string" ? query.trim().slice(0, 80) : "";
+  if (term.length < PERSON_SEARCH_MIN) return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("people")
+    .select(
+      "id, full_name, batch_year, photo_path, account_id, team_members(left_at, teams(name, short_name, primary_color, logo_path))",
+    )
+    .ilike("full_name", `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+    .is("team_members.left_at", null)
+    .order("full_name")
+    .limit(PERSON_SEARCH_LIMIT)
+    .returns<SearchRow[]>();
+  if (error) throw new Error("Couldn't search people.");
+
+  return data.map((row) => {
+    const team = row.team_members.find((m) => m.left_at === null && m.teams)?.teams ?? null;
+    return {
+      id: row.id,
+      fullName: row.full_name,
+      batchYear: row.batch_year,
+      photoUrl: avatarUrl(row.photo_path),
+      claimed: row.account_id !== null,
+      team: team
+        ? {
+            name: team.name,
+            shortName: team.short_name,
+            primaryColor: team.primary_color,
+            logoUrl: teamImageUrl("team-logos", team.logo_path),
+          }
+        : null,
+    };
+  });
 }

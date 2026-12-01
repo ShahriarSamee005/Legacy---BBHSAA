@@ -11,20 +11,40 @@ import { Label } from "@/components/ui/label";
 import { normalizeHex } from "@/lib/utilities/color";
 import { TEAM_NAME_MAX, teamDetailsSchema, type TeamFormValues } from "@/lib/validations/team";
 
-import type { RegisterTeamResult, TeamFieldErrors } from "./actions";
+import type { AdminCreateTeamResult, RegisterTeamResult, TeamFieldErrors } from "./actions";
 import { ImageUpload, type TeamImage } from "./image-upload";
 import { TeamColorPicker, type ColorSample } from "./team-color-picker";
 import { TeamPreview } from "./team-preview";
 
 // /teams/register (appflow.md 4a, design.md 11.3): name, short name, logo, jersey photo, team
 // colour, a live preview, and the note that an admin reviews it. The images are optional and
-// travel with the fields in one submit (features/teams/actions.ts).
+// travel with the fields in one submit (features/teams/actions.ts). The admin's "Create team"
+// sheet (appflow.md 4b) reuses it with the owner picker as extra fields.
+
+type TeamFormResult = RegisterTeamResult | AdminCreateTeamResult;
 
 type RegisterTeamFormProps = {
   /** Server action. Leave out for a non-submitting preview (/dev/design). */
-  action?: (formData: FormData) => Promise<RegisterTeamResult>;
+  action?: (formData: FormData) => Promise<TeamFormResult>;
   defaultValues?: TeamFormValues;
+  /** Extra fields shown after the preview (admin: the owner picker). */
+  extraFields?: ReactNode;
+  /**
+   * Adds the extra fields to the submit. Also runs when the team fields are invalid, so the extra
+   * fields can show their own errors; return false to stop the submit.
+   */
+  prepareSubmit?: (formData: FormData) => boolean;
+  /** Server errors for fields this form doesn't own (e.g. `owner.fullName`). */
+  onExtraFieldErrors?: (errors: Record<string, string>) => void;
+  /** After a successful submit. Default: the Pending state on /teams/register. */
+  onSuccess?: (result: { teamId: string; imagesFailed?: string }) => void;
+  /** Text above the submit button. Default: the "An admin will review this" note. */
+  note?: ReactNode;
+  submitLabel?: string;
+  pendingLabel?: string;
 };
+
+const TEAM_FIELDS = new Set<string>(["name", "shortName", "primaryColor"]);
 
 const EMPTY: TeamFormValues = { name: "", shortName: "", primaryColor: "" };
 
@@ -63,7 +83,17 @@ function Field({
 
 const subscribeNothing = () => () => {};
 
-export function RegisterTeamForm({ action, defaultValues = EMPTY }: RegisterTeamFormProps) {
+export function RegisterTeamForm({
+  action,
+  defaultValues = EMPTY,
+  extraFields,
+  prepareSubmit,
+  onExtraFieldErrors,
+  onSuccess,
+  note,
+  submitLabel = "Register team",
+  pendingLabel = "Registering…",
+}: RegisterTeamFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
@@ -94,11 +124,22 @@ export function RegisterTeamForm({ action, defaultValues = EMPTY }: RegisterTeam
     ...(jersey ? [{ label: "Jersey", image: jersey }] : []),
   ];
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit(
+    (values) => {
+      if (!action) return;
+      setFormError(null);
+      setImageErrors({});
+      const formData = new FormData();
+      if (prepareSubmit && !prepareSubmit(formData)) return;
+      submit(formData, values);
+    },
+    () => {
+      prepareSubmit?.(new FormData());
+    },
+  );
+
+  function submit(formData: FormData, values: TeamFormValues) {
     if (!action) return;
-    setFormError(null);
-    setImageErrors({});
-    const formData = new FormData();
     formData.set("name", values.name);
     formData.set("shortName", values.shortName);
     formData.set("primaryColor", values.primaryColor);
@@ -108,17 +149,35 @@ export function RegisterTeamForm({ action, defaultValues = EMPTY }: RegisterTeam
     startTransition(async () => {
       const result = await action(formData);
       if (result.ok) {
-        router.push(`/teams/register?submitted=${result.teamId}`);
+        if (onSuccess) {
+          onSuccess({
+            teamId: result.teamId,
+            imagesFailed: "imagesFailed" in result ? result.imagesFailed : undefined,
+          });
+        } else {
+          router.push(`/teams/register?submitted=${result.teamId}`);
+        }
         return;
       }
       if (result.formError) setFormError(result.formError);
-      const { logo: logoError, jersey: jerseyError, ...fieldErrors } = result.fieldErrors ?? {};
+      const {
+        logo: logoError,
+        jersey: jerseyError,
+        ...fieldErrors
+      } = (result.fieldErrors ?? {}) as TeamFieldErrors & Record<string, string | undefined>;
       setImageErrors({ logo: logoError, jersey: jerseyError });
+      const extra: Record<string, string> = {};
       for (const [field, message] of Object.entries(fieldErrors)) {
-        if (message) setError(field as keyof TeamFormValues, { type: "server", message });
+        if (!message) continue;
+        if (TEAM_FIELDS.has(field)) {
+          setError(field as keyof TeamFormValues, { type: "server", message });
+        } else {
+          extra[field] = message;
+        }
       }
+      if (Object.keys(extra).length) onExtraFieldErrors?.(extra);
     });
-  });
+  }
 
   const describe = (field: keyof TeamFormValues, hasHint = false) =>
     errors[field] ? `${field}-error` : hasHint ? `${field}-hint` : undefined;
@@ -209,13 +268,17 @@ export function RegisterTeamForm({ action, defaultValues = EMPTY }: RegisterTeam
           logoUrl={logo?.url ?? null}
         />
 
-        <p className="text-[15px] text-text-muted">
-          An admin will review this. Your team stays pending until it&apos;s approved; then you can
-          add players and appoint a captain.
-        </p>
+        {extraFields}
+
+        {note ?? (
+          <p className="text-[15px] text-text-muted">
+            An admin will review this. Your team stays pending until it&apos;s approved; then you
+            can add players and appoint a captain.
+          </p>
+        )}
 
         <Button type="submit" size="lg" disabled={!ready || pending} className="w-full sm:w-auto">
-          {pending ? "Registering…" : "Register team"}
+          {pending ? pendingLabel : submitLabel}
         </Button>
       </fieldset>
     </form>

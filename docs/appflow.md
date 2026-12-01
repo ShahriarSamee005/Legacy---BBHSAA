@@ -177,7 +177,7 @@ flowchart TD
 ### 4b. Admin creates it for an owner
 1. `/admin/teams` → **Create team**.
 2. Name, short name, logo, jersey photo, team colour. Logo and jersey can be added later if the owner hasn't sent them yet.
-3. **Owner**: search existing people, or **create an unclaimed owner** (name, phone) via `admin_create_person`.
+3. **Owner**: search existing people, or **create an unclaimed owner** (name required; batch and phone optional) via `admin_create_person`. The phone is private (`people_private`), never shown on public pages.
 4. Team is **ACTIVE** immediately (no approval step).
 5. Admin adds the first players and appoints the captain, or hands it to the captain.
 

@@ -1,38 +1,67 @@
-import { Ban, ChevronRight, Users } from "lucide-react";
+import { ChevronRight, Shield } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { getAdminCounts } from "@/features/administration/queries";
+import { EmptyState } from "@/components/shared/empty-state";
+import { AdminTeamItem } from "@/features/administration/approval-item";
+import { getAdminCounts, getAdminTeams } from "@/features/administration/queries";
 
-// Admin home (design.md 11.4). Phase 1: People and Blocked emails. The queue tiles (pending
-// teams, claims, open reports, today's matches) arrive with their steps (2.3, 2.6, 5.1, 3.x).
+// Admin home (design.md 11.4, appflow.md 12): count tiles, then the queue lists. Step 2.3 adds
+// pending teams; pending claims (2.6), open reports (5.1) and today's matches (3.x) come with
+// their steps. People and Blocked emails stay in the admin tabs.
 export default async function AdminHomePage() {
-  const counts = await getAdminCounts();
+  const [counts, pendingTeams] = await Promise.all([getAdminCounts(), getAdminTeams("pending")]);
   const tiles = [
-    { href: "/admin/people", label: "People", count: counts.people, icon: Users },
-    { href: "/admin/blocked", label: "Blocked emails", count: counts.blocked, icon: Ban },
+    {
+      href: "/admin/teams?status=pending",
+      label: "Pending teams",
+      count: counts.pendingTeams,
+      icon: Shield,
+    },
   ];
 
   return (
     <>
-      <PageHeader title="Admin" subtitle="Moderate profiles and manage blocked emails." />
-      <div className="page-container grid gap-3 pb-12 sm:grid-cols-2">
-        {tiles.map(({ href, label, count, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex min-h-20 items-center gap-4 rounded-lg border border-border bg-surface p-4 hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <Icon aria-hidden className="size-6 text-primary" strokeWidth={1.75} />
-            <span className="flex flex-1 flex-col">
-              <span className="font-display text-2xl leading-6 font-bold tabular-nums">
-                {count}
+      <PageHeader title="Admin" subtitle="Approvals waiting for you." />
+      <div className="page-container flex flex-col gap-8 pb-12">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {tiles.map(({ href, label, count, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-20 items-center gap-4 rounded-lg border border-border bg-surface p-4 hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <Icon aria-hidden className="size-6 text-primary" strokeWidth={1.75} />
+              <span className="flex flex-1 flex-col">
+                <span className="font-display text-2xl leading-6 font-bold tabular-nums">
+                  {count}
+                </span>
+                <span className="text-text-muted">{label}</span>
               </span>
-              <span className="text-text-muted">{label}</span>
-            </span>
-            <ChevronRight aria-hidden className="size-5 text-text-subtle" strokeWidth={1.75} />
-          </Link>
-        ))}
+              <ChevronRight aria-hidden className="size-5 text-text-subtle" strokeWidth={1.75} />
+            </Link>
+          ))}
+        </div>
+
+        <section aria-labelledby="pending-teams" className="flex flex-col gap-3">
+          <h2 id="pending-teams" className="font-display text-xl font-bold">
+            Pending teams
+          </h2>
+          {pendingTeams.length === 0 ? (
+            <EmptyState
+              message="No teams waiting for approval."
+              action={{ label: "See all teams", href: "/admin/teams" }}
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {pendingTeams.map((team) => (
+                <li key={team.id}>
+                  <AdminTeamItem team={team} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </>
   );
