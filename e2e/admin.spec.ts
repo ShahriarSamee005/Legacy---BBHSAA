@@ -140,10 +140,17 @@ test("Delete profile + block email, then Unblock: the player starts fresh", asyn
   expect((await page.goto(`/players/${targetPersonId}`))?.status()).toBe(404);
   expect(await accountState(target)).toMatchObject({ status: "blocked", blocklisted: true });
 
-  // the player is signed out and sees the blocked screen once the proxy's 60 s account-status
-  // cache (step 1.4, teckstack.md 9) runs out: clearing that cookie stands in for the wait
+  // The player keeps browsing with the bottom nav only, the way a phone user does. Within a
+  // minute (the proxy re-checks the account at most every 60 s, appflow.md 13c) their next tap
+  // reaches the server and signs them out; clearing the check's cookie stands in for the wait.
+  // In a production build this failed while the nav links used prefetch={true}: taps were served
+  // from the browser's 5-minute copy and never reached the proxy (step 1.9a).
+  // (links are activated with Enter: in dev, Next's dev-tools button covers the Home tab)
+  const nav = player.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Players" }).press("Enter");
+  await expect(player).toHaveURL(/\/players$/); // still inside the minute: browsing works
   await targetContext.clearCookies({ name: "legacy-account-status" });
-  await player.goto("/players");
+  await nav.getByRole("link", { name: "Home" }).press("Enter");
   await expect(player).toHaveURL(/\/login\?blocked=admin$/);
   await expect(player.getByRole("heading", { name: "This account can't be used" })).toBeVisible();
   expect(await player.content()).not.toContain("Fake profile"); // the reason is never shown

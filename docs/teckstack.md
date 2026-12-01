@@ -893,7 +893,7 @@ Google/Facebook authentication implementation.
     blocked accounts (or logins with no `accounts` row), sending them to
     `/login?blocked=<reason>`. "Cached briefly" = the result is kept in a
     60-second httpOnly cookie; it only decides which screen to show, and
-    RLS (`is_active()`) remains the real guard on every write.
+    RLS (`is_active()`) remains the real guard on every write. Navigation links never use `prefetch={true}` (it keeps a full copy of a page in the browser for 5 minutes, so taps between those pages never reach the proxy): built pages use Next's default prefetch.
 -   **Providers in one place.** `features/authentication/providers.ts`
     lists the sign-in providers; the login page draws one button per
     entry and the sign-in action refuses anything not listed. Google

@@ -406,7 +406,7 @@ flowchart TD
 - Admins can also take these actions straight from a profile, without a report (via the `/admin/people` row menu).
 
 ### 13c. What a blocked person sees
-- On their next request they're signed out and see: *"This account can't be used. Contact the alumni association if you think this is a mistake."*
+- Within a minute they're signed out (the app re-checks the account at most every 60 seconds; the database refuses their changes straight away) and see: *"This account can't be used. Contact the alumni association if you think this is a mistake."*
 - Signing in again with the same email (Google or Facebook) shows the same message.
 - The screen is `/login?blocked=<reason>`. One message per reason:
 

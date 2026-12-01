@@ -152,7 +152,7 @@ The **player card does not use team colours**. It's one fixed design for everyon
 - **Football icons** (custom SVG, same 1.75 stroke style, in `components/brand/icons`): ball (goal), boot (assist), ball-plus (G+A), glove (save), shield (clean sheet), award ribbon (Best Defender), star (MOM), trophy (win), shirt (appearance), yellow/red card rectangles, whistle (full time), laurel (awards).
 - **Player photos in the app:** circle avatars use the **original** photo, cropped square. Fallback: initials on a `navy-700` circle.
 - **Player photo on the card:** the cut-out (or original) positioned by `card_crop` (section 8.5).
-- **Team logos:** shown in a circle (card) or rounded square (app). Fallback: short name (e.g. "BF") on a shield in the team colour.
+- **Team logos:** shown in a circle (card) or rounded square (app). Fallback: short name (3–4 letters, e.g. "BFC") on a shield in the team colour.
 - **Jersey photos:** shown on the team page header and the team register/manage screens, never on the card.
 - No stock photos.
 
@@ -266,7 +266,7 @@ Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV gl
 | No photo | a navy-700 head-and-shoulders silhouette in the head zone |
 | No team (free agent) | logo ring shows the bird mark; team plate reads **"Free agent"** |
 | Team has no logo | short name on a shield in the team colour inside the ring (the mock's shield: white 3 px outline; text white or `navy-900` by the 3.4 rule). Team with no colour either: the shield uses `royal-500` `#2460A8` |
-| Team has no logo and no short name | the shield shows **initials from the team name**: the first letter of each word, at most 3 ("Green Valley Rovers" → "GVR"); a one-word name uses its first 3 letters ("Phoenix" → "PHO"). Shared helper `teamInitials()` in `lib/utilities/team-initials.ts`, also for `TeamBadge` and scoreboards |
+| Team has no logo and no short name | (shouldn't happen: the short name is required, `schema.md` `teams`; kept as a safety net) the shield shows **initials from the team name**: the first letter of each word, at most 3 ("Green Valley Rovers" → "GVR"); a one-word name uses its first 3 letters ("Phoenix" → "PHO"). Shared helper `teamInitials()` in `lib/utilities/team-initials.ts`, also for `TeamBadge` and scoreboards |
 | No stats yet (Phase 1 placeholder) | all six values show **0**, and the rating shows "NEW" |
 | Long name | shrink from 32 → 24 px; still too long → first + last name; then ellipsis. Width limit: 300 px (must not reach the rating) |
 | Long team name | shrink 20 → 16 px, then ellipsis where the plate's cut starts (≈ 225 px of text) |

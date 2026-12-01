@@ -194,7 +194,7 @@ create unique index one_pending_claim_per_account
 | id | uuid PK | |
 | sport | sport not null default 'football' | |
 | name | text not null | |
-| short_name | text null | 3–4 letters, for scoreboards |
+| short_name | text not null | 3–4 letters, for scoreboards and the no-logo shield. **Required** (decided 2026-12-01) |
 | logo_path | text null | Storage path in `team-logos`; **optional** everywhere, can be added later |
 | jersey_path | text null | Storage path in `team-jerseys`; optional |
 | primary_color | text not null default '#2460A8' | hex, `check (primary_color ~ '^#[0-9A-Fa-f]{6}$')`; optional in forms (default used); readable text colour is computed in the app |
@@ -552,8 +552,8 @@ Every write that touches several rows or needs a permission check goes through a
 | `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; team managers or admin for unclaimed players (team managers added in 2.1) | saves `people.photo_path` and the `football_profiles` card fields; the triggers bump `card_version`. Refused unless: the caller's account is active; the person exists, isn't deleted and has a football profile; `photo_path` is `{person_id}/{uuid}.webp` and `cutout_path` is null or `{person_id}/{same uuid}-cutout.png`; both files exist in `avatars`; mode `cutout` has a cut-out; `crop` is null or exactly `{x, y, zoom}` with `x`, `y` in 0–1 and `zoom` in 1–3 (`design.md` 8.5) |
 | `submit_claim(person_id, message)` | logged in, **active** account, no person yet | creates pending claim |
 | `review_claim(claim_id, approve, reason)` | admin, or captain/owner of the person's current team | claim must be `pending`; approve → set `people.account_id` (**refused if the claiming account already has a person**); reject → reason |
-| `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; logo, jersey, colour optional; does **not** add the owner to the squad |
-| `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; logo, jersey, colour optional |
+| `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; name and short name required (short name 3–4 letters); logo, jersey, colour optional; does **not** add the owner to the squad |
+| `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; name and short name required; logo, jersey, colour optional |
 | `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field |
 | `review_team(team_id, approve, reason)` | admin | pending → active / rejected |
 | `set_captain(team_id, person_id)` | owner, admin | checks current membership |
