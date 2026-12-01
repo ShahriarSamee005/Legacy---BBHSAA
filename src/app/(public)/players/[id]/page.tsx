@@ -11,9 +11,12 @@ import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
 import { Button } from "@/components/ui/button";
 import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
+import { LeaveTeamButton } from "@/features/teams/leave-team-button";
+import { getCurrentTeamOf } from "@/features/teams/queries";
 
 // Player profile, info only for now (design.md 11.1, appflow.md 9). Stats (4.2), teams (2.7),
-// the card toggle (1.6) and Report (5.1) arrive with their steps.
+// the card toggle (1.6) and Report (5.1) arrive with their steps. Own profile: Edit, and Leave
+// team while he's in one (2.5).
 const loadPlayer = cache(getPlayer);
 
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
@@ -26,6 +29,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
   const [player, myPersonId] = await Promise.all([loadPlayer(id), getMyPersonId()]);
   if (!player) notFound();
   const isMe = myPersonId === player.id;
+  const myTeam = isMe ? await getCurrentTeamOf(player.id) : null;
 
   return (
     <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
@@ -45,12 +49,15 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
           </div>
         </div>
         {isMe && (
-          <Button asChild variant="outline" className="self-start sm:self-center">
-            <Link href="/me">
-              <Pencil aria-hidden strokeWidth={1.75} />
-              Edit
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2 self-start sm:self-center">
+            <Button asChild variant="outline">
+              <Link href="/me">
+                <Pencil aria-hidden strokeWidth={1.75} />
+                Edit
+              </Link>
+            </Button>
+            {myTeam && <LeaveTeamButton teamId={myTeam.id} teamName={myTeam.name} />}
+          </div>
         )}
       </header>
 

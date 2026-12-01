@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { TeamBadge } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 import { cn } from "@/lib/utils";
@@ -5,7 +7,8 @@ import { cn } from "@/lib/utils";
 import type { TeamRequest } from "./queries";
 
 // One of the caller's registration requests (appflow.md 4a): pending shows "Pending", rejected
-// shows the admin's reason, approved is active. Used on /teams/register.
+// shows the admin's reason, approved is active. Used on /teams/register. Pending and approved
+// teams link to the manage page (step 2.5: a pending team's details can be edited there).
 const STATUS: Record<TeamRequest["status"], { label: string; className: string; note: string }> = {
   pending: {
     label: "Pending",
@@ -63,6 +66,14 @@ export function TeamRequestCard({ request, logoUrl, highlight, className }: Team
           </p>
         ) : (
           status.note && <p className="text-[15px] text-text-muted">{status.note}</p>
+        )}
+        {(request.status === "pending" || request.status === "active") && (
+          <Link
+            href={`/teams/${request.id}/manage`}
+            className="self-start text-[15px] font-medium text-primary hover:underline"
+          >
+            {request.status === "pending" ? "Edit team" : "Manage team"}
+          </Link>
         )}
       </div>
     </article>

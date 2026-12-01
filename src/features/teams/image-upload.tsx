@@ -88,6 +88,10 @@ type ImageUploadProps = {
   error?: string;
   value: TeamImage | null;
   onChange: (image: TeamImage | null) => void;
+  /** The saved image (edit mode, Team tab), shown while no new one is picked. */
+  currentUrl?: string | null;
+  /** Remove on the saved image (edit mode); the form saves it as "no image". */
+  onRemoveCurrent?: () => void;
   disabled?: boolean;
   className?: string;
 };
@@ -99,6 +103,8 @@ export function ImageUpload({
   error,
   value,
   onChange,
+  currentUrl = null,
+  onRemoveCurrent,
   disabled,
   className,
 }: ImageUploadProps) {
@@ -154,10 +160,16 @@ export function ImageUpload({
     }
   };
 
+  // A new pick is removed first (back to the saved image); then the saved image itself.
   const remove = () => {
-    if (value) URL.revokeObjectURL(value.url);
-    onChange(null);
+    if (value) {
+      URL.revokeObjectURL(value.url);
+      onChange(null);
+    } else {
+      onRemoveCurrent?.();
+    }
   };
+  const shownUrl = value?.url ?? currentUrl;
 
   const message = error ?? localError;
   const side = kind === "logo" ? 96 : 128;
@@ -221,10 +233,10 @@ export function ImageUpload({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          {value ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a local object URL
+          {shownUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a local object URL or a saved image
             <img
-              src={value.url}
+              src={shownUrl}
               alt={`${label} preview`}
               width={side}
               height={side}
@@ -248,9 +260,9 @@ export function ImageUpload({
               onClick={() => inputRef.current?.click()}
             >
               {busy ? <Loader2 aria-hidden className="animate-spin" /> : <ImageUp aria-hidden />}
-              {value ? "Change" : `Choose ${label.toLowerCase()}`}
+              {shownUrl ? "Change" : `Choose ${label.toLowerCase()}`}
             </Button>
-            {value && (
+            {(value || (currentUrl && onRemoveCurrent)) && (
               <Button type="button" variant="ghost" disabled={disabled || busy} onClick={remove}>
                 <Trash2 aria-hidden />
                 Remove

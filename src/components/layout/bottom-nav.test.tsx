@@ -48,6 +48,20 @@ describe("BottomNav", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
+  it("puts a badge on Me when invites are waiting, and names the count", () => {
+    render(<BottomNav signedIn inviteCount={2} />);
+    expect(screen.getByTestId("invite-badge")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Me, 2 invites" })).toHaveAttribute("href", "/me");
+  });
+
+  it("shows no badge without invites, or for visitors", () => {
+    const { unmount } = render(<BottomNav signedIn inviteCount={0} />);
+    expect(screen.queryByTestId("invite-badge")).not.toBeInTheDocument();
+    unmount();
+    render(<BottomNav signedIn={false} inviteCount={3} />);
+    expect(screen.queryByTestId("invite-badge")).not.toBeInTheDocument();
+  });
+
   it("keeps a section active on its sub-pages", () => {
     pathname.current = "/players/123";
     render(<BottomNav signedIn={false} />);

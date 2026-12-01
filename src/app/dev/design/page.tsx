@@ -27,8 +27,16 @@ import { ProfileForm } from "@/features/people/profile-form";
 import { RegisterTeamForm } from "@/features/teams/register-team-form";
 import { AdminTeamItem, ApprovalItem } from "@/features/administration/approval-item";
 import type { AdminTeam } from "@/features/administration/queries";
-import type { SquadMember } from "@/features/teams/queries";
+import { AddPlayerSheet } from "@/features/teams/add-player-sheet";
+import { InviteCard } from "@/features/teams/invite-card";
+import { InvitePlayerSheet } from "@/features/teams/invite-player-sheet";
+import { JerseyInput } from "@/features/teams/jersey-input";
+import { LeaveTeamButton } from "@/features/teams/leave-team-button";
+import { PendingInvites } from "@/features/teams/pending-invites";
+import type { MyInvite, SquadMember } from "@/features/teams/queries";
 import { SquadList } from "@/features/teams/squad-list";
+import { SquadManager } from "@/features/teams/squad-manager";
+import { TeamDetailsForm } from "@/features/teams/team-details-form";
 import { TeamPreview } from "@/features/teams/team-preview";
 import { TeamRequestCard } from "@/features/teams/team-request-card";
 import { TeamTile } from "@/features/teams/team-tile";
@@ -54,8 +62,10 @@ const SAMPLE_ACCOUNT = {
   displayName: "Rahim Chowdhury",
   email: "rahim@example.com",
   isAdmin: false,
+  pendingInvites: 0,
 };
-const SAMPLE_ADMIN = { ...SAMPLE_ACCOUNT, isAdmin: true };
+// with two pending invites, so the badge shows (design.md 10.1)
+const SAMPLE_ADMIN = { ...SAMPLE_ACCOUNT, isAdmin: true, pendingInvites: 2 };
 
 const sampleMember = (
   personId: string,
@@ -95,6 +105,25 @@ const SAMPLE_SQUAD: SquadMember[] = [
     batchYear: null,
   }),
 ];
+
+// Squad management samples (step 2.5). The ids don't exist, so every save fails here by design.
+const SAMPLE_TEAM_ID = "00000000-0000-0000-0000-0000000000c9";
+const SAMPLE_CARD_TEAM = {
+  name: "Blue Birds United",
+  shortName: "BBU",
+  logoUrl: null,
+  color: "#2460A8",
+};
+const SAMPLE_INVITE_TEAM = { id: SAMPLE_TEAM_ID, ...SAMPLE_CARD_TEAM };
+const SAMPLE_INVITES: MyInvite[] = (["pending", "accepted", "declined", "cancelled"] as const).map(
+  (status, index) => ({
+    id: `00000000-0000-0000-0000-0000000000e${index}`,
+    status,
+    createdAt: "2026-11-28T10:00:00Z",
+    respondedAt: status === "pending" ? null : "2026-11-29T10:00:00Z",
+    team: index === 3 ? null : SAMPLE_INVITE_TEAM,
+  }),
+);
 
 function isEnabled() {
   return process.env.NODE_ENV === "development" || process.env.ENABLE_DEV_DESIGN === "1";
@@ -287,7 +316,12 @@ export default function DesignPage() {
             <BottomNav signedIn className="static md:block" />
           </div>
         </Sample>
-        <Sample label="AccountMenu · player / admin">
+        <Sample label="BottomNav · signed in with 2 pending invites (badge dot on Me)">
+          <div className="overflow-hidden rounded-lg border border-border">
+            <BottomNav signedIn inviteCount={2} className="static md:block" />
+          </div>
+        </Sample>
+        <Sample label="AccountMenu · player / admin with 2 pending invites">
           <div className="flex gap-4">
             <AccountMenu account={SAMPLE_ACCOUNT} />
             <AccountMenu account={SAMPLE_ADMIN} />
@@ -567,6 +601,87 @@ export default function DesignPage() {
                 shortName: "BBOB",
                 primaryColor: "#8B1E3F",
               }}
+            />
+          </div>
+        </Sample>
+      </Section>
+
+      <Section title="Squad management">
+        <p className="text-text-muted">
+          appflow.md 5, 6; design.md 11.3. Saving fails here: the sample team doesn&apos;t exist.
+        </p>
+        <Sample label="SquadManager: inline jersey, captain crown, flagged missing number, row menu (owner view)">
+          <SquadManager
+            teamId={SAMPLE_TEAM_ID}
+            team={SAMPLE_CARD_TEAM}
+            captainId="00000000-0000-0000-0000-0000000000b3"
+            canAppointCaptain
+            members={SAMPLE_SQUAD.map((member) => ({
+              ...member,
+              photoUrl: null,
+              cardPhotoUrl: null,
+            }))}
+          />
+        </Sample>
+        <Sample label="JerseyInput: with a number / empty">
+          <div className="flex gap-6">
+            <JerseyInput
+              teamId={SAMPLE_TEAM_ID}
+              personId="00000000-0000-0000-0000-0000000000b1"
+              playerName="Arif Rahman"
+              value={1}
+            />
+            <JerseyInput
+              teamId={SAMPLE_TEAM_ID}
+              personId="00000000-0000-0000-0000-0000000000b5"
+              playerName="Fahim Uddin"
+              value={null}
+            />
+          </div>
+        </Sample>
+        <Sample label="InvitePlayerSheet · AddPlayerSheet (buttons open the panels) · LeaveTeamButton">
+          <div className="flex flex-wrap gap-2">
+            <InvitePlayerSheet teamId={SAMPLE_TEAM_ID} />
+            <AddPlayerSheet teamId={SAMPLE_TEAM_ID} team={SAMPLE_CARD_TEAM} />
+            <LeaveTeamButton teamId={SAMPLE_TEAM_ID} teamName="Blue Birds United" />
+          </div>
+        </Sample>
+        <Sample label="PendingInvites (manage page, Invites tab)">
+          <PendingInvites
+            teamId={SAMPLE_TEAM_ID}
+            invites={[
+              {
+                id: "00000000-0000-0000-0000-0000000000f1",
+                createdAt: "2026-11-30T09:00:00Z",
+                person: {
+                  id: "00000000-0000-0000-0000-0000000000b2",
+                  fullName: "Tanvir Hasan",
+                  batchYear: 2016,
+                  photoUrl: null,
+                },
+              },
+            ]}
+          />
+        </Sample>
+        <Sample label="InviteCard (/me/invites): pending, accepted, declined, cancelled (team no longer listed)">
+          <div className="flex max-w-2xl flex-col gap-3">
+            {SAMPLE_INVITES.map((invite) => (
+              <InviteCard key={invite.id} invite={invite} />
+            ))}
+          </div>
+        </Sample>
+        <Sample label="TeamDetailsForm (manage page, Team tab; pending team)">
+          <div className="max-w-xl">
+            <TeamDetailsForm
+              teamId={SAMPLE_TEAM_ID}
+              defaultValues={{
+                name: "Blue Birds United",
+                shortName: "BBU",
+                primaryColor: "#2460A8",
+              }}
+              currentLogoUrl="/brand/crest.png"
+              currentJerseyUrl={null}
+              pending
             />
           </div>
         </Sample>

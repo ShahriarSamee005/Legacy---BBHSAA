@@ -1,4 +1,4 @@
-import { LogOut, Shield, ShieldCheck } from "lucide-react";
+import { LogOut, Mail, Shield, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 // /me (design.md 11.2): the player's own card + Change card photo (1.7), profile form, theme,
-// sign out. Links to invites, claims and my teams arrive with their steps (2.5, 2.6).
+// sign out. Links to Invites (with the pending count) and My teams (2.5); Claims arrive in 2.6.
 export default async function MePage() {
   const account = await getSignedInAccount();
   if (!account) redirect("/login");
@@ -57,11 +57,21 @@ export default async function MePage() {
             <Button asChild variant="outline">
               <Link href={`/players/${profile.personId}`}>View my profile</Link>
             </Button>
-            {/* "My teams" (owned / captained) arrives in 2.5; until then the register link lives here */}
             <Button asChild variant="outline">
-              <Link href="/teams/register">
+              <Link href="/me/invites">
+                <Mail aria-hidden strokeWidth={1.75} />
+                Invites
+                {account.pendingInvites > 0 && (
+                  <span className="rounded-full bg-warning/15 px-2 text-[13px] font-semibold text-warning">
+                    {account.pendingInvites}
+                  </span>
+                )}
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/me/teams">
                 <Shield aria-hidden strokeWidth={1.75} />
-                Register a team
+                My teams
               </Link>
             </Button>
             {account.isAdmin && (

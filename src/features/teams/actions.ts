@@ -340,3 +340,112 @@ export async function adminCreateTeam(formData: FormData): Promise<AdminCreateTe
   }
   return { ok: true, teamId };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Owner / admin edits the team (manage page, Team tab; appflow.md 4a, schema.md 6 update_team).
+// The same fields as register. Images: a new pick replaces the saved one, `removeLogo` /
+// `removeJersey` clears it, anything else keeps it. The replaced or removed files are deleted
+// after the save (1 GB Free-plan storage); new uploads are removed again if the save fails.
+
+export async function updateTeamDetails(
+  teamId: string,
+  formData: FormData,
+): Promise<RegisterTeamResult> {
+  if (!idSchema.safeParse(teamId).success) return { ok: false, formError: GENERIC_ERROR };
+  const parsed = parseTeamFields(formData);
+  if (!parsed.success) {
+    const fieldErrors: TeamFieldErrors = {};
+    for (const issue of parsed.error.issues) {
+      fieldErrors[issue.path[0] as keyof TeamFormValues] ??= issue.message;
+    }
+    return { ok: false, fieldErrors };
+  }
+  const input = parsed.data;
+  const logo = fileFrom(formData, "logo");
+  const jersey = fileFrom(formData, "jersey");
+  const sizeErrors = imageSizeErrors(logo, jersey);
+  if (sizeErrors) return { ok: false, fieldErrors: sizeErrors };
+
+  const supabase = await createClient();
+  const { data: team } = await supabase
+    .from("teams")
+    .select("logo_path, jersey_path")
+    .eq("id", teamId)
+    .maybeSingle();
+  if (!team) return { ok: false, formError: "That team no longer exists." };
+
+  const uploaded: { kind: "logo" | "jersey"; path: string }[] = [];
+  const removeUploaded = () =>
+    Promise.all(
+      uploaded.map(({ kind, path }) =>
+        supabase.storage.from(TEAM_IMAGE_BUCKETS[kind]).remove([path]),
+      ),
+    );
+  try {
+    for (const [kind, file] of [
+      ["logo", logo],
+      ["jersey", jersey],
+    ] as const) {
+      if (!file) continue;
+      const body = await reencodeTeamImage(kind, Buffer.from(await file.arrayBuffer()));
+      const path = teamImagePath(teamId);
+      const { error } = await supabase.storage
+        .from(TEAM_IMAGE_BUCKETS[kind])
+        .upload(path, body, { contentType: "image/webp", upsert: false });
+      if (error) throw new Error(`Upload failed: ${error.message}`);
+      uploaded.push({ kind, path });
+    }
+  } catch (caught) {
+    await removeUploaded();
+    if (caught instanceof TeamImageRejectedError) return { ok: false, formError: caught.message };
+    return { ok: false, formError: "The images couldn't be saved. Please try again." };
+  }
+
+  const nextPath = (kind: "logo" | "jersey", current: string | null) => {
+    const fresh = uploaded.find((u) => u.kind === kind)?.path;
+    if (fresh) return fresh;
+    const removeKey = kind === "logo" ? "removeLogo" : "removeJersey";
+    return formData.get(removeKey) === "1" ? null : current;
+  };
+  const logoPath = nextPath("logo", team.logo_path);
+  const jerseyPath = nextPath("jersey", team.jersey_path);
+
+  const { error } = await supabase.rpc("update_team", {
+    p_team_id: teamId,
+    p_name: input.name,
+    p_short_name: input.shortName,
+    // the generated types can't express nullable arguments; null means "no image"
+    p_logo_path: logoPath as string,
+    p_jersey_path: jerseyPath as string,
+    p_primary_color: input.primaryColor,
+  });
+  if (error) {
+    await removeUploaded();
+    if (error.code === "42501" && !/not active/i.test(error.message)) {
+      return { ok: false, formError: "Only the owner or an admin can edit this team." };
+    }
+    if (error.code === "22023" && /can't be edited/i.test(error.message)) {
+      return { ok: false, formError: error.message };
+    }
+    return fromDbError(error);
+  }
+
+  // Saved: delete the files that were replaced or removed (best effort).
+  const stale: { kind: "logo" | "jersey"; path: string }[] = [];
+  if (team.logo_path && team.logo_path !== logoPath)
+    stale.push({ kind: "logo", path: team.logo_path });
+  if (team.jersey_path && team.jersey_path !== jerseyPath) {
+    stale.push({ kind: "jersey", path: team.jersey_path });
+  }
+  await Promise.all(
+    stale.map(({ kind, path }) => supabase.storage.from(TEAM_IMAGE_BUCKETS[kind]).remove([path])),
+  );
+
+  revalidatePath(`/teams/${teamId}/manage`);
+  revalidatePath(`/teams/${teamId}`);
+  revalidatePath("/teams");
+  revalidatePath("/teams/register");
+  revalidatePath("/me/teams");
+  revalidatePath("/admin/teams");
+  return { ok: true, teamId };
+}

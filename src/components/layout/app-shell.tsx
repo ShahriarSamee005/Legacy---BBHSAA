@@ -26,7 +26,7 @@ export function AppShell({
       <main id="main" className="flex-1 pb-bottom-nav md:pb-0">
         {children}
       </main>
-      <BottomNav signedIn={account !== null} />
+      <BottomNav signedIn={account !== null} inviteCount={account?.pendingInvites ?? 0} />
     </div>
   );
 }

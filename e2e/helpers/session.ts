@@ -175,6 +175,11 @@ export async function deleteTestTeams(user: TestUser) {
     }
   }
   const ids = teams.map((t) => t.id).join(",");
+  // invites (2.5) point at the team, so they go first
+  await admin(`/rest/v1/invites?team_id=in.(${ids})`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" },
+  });
   await admin(`/rest/v1/team_members?team_id=in.(${ids})`, {
     method: "DELETE",
     headers: { Prefer: "return=minimal" },
@@ -190,6 +195,21 @@ export async function deleteTestUser(user: TestUser) {
   await deleteTestTeams(user);
   const people = await testPeopleOf(user);
   if (people.length) {
+    // squads the user's people joined, invites to them, and captaincies of other teams (2.5)
+    const list = people.join(",");
+    await admin(`/rest/v1/teams?captain_person_id=in.(${list})`, {
+      method: "PATCH",
+      body: JSON.stringify({ captain_person_id: null }),
+      headers: { Prefer: "return=minimal" },
+    });
+    await admin(`/rest/v1/invites?person_id=in.(${list})`, {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    });
+    await admin(`/rest/v1/team_members?person_id=in.(${list})`, {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    });
     await admin(`/rest/v1/people?id=in.(${people.join(",")})`, {
       method: "DELETE",
       headers: { Prefer: "return=minimal" },
@@ -319,4 +339,84 @@ export async function teamByName(name: string) {
     owner: { full_name: string; batch_year: number | null; account_id: string | null };
   }[];
   return team ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Squads (step 2.5). Written with the secret key, as the team functions would leave them.
+
+/** An active team owned by the person (as admin_create_team or an approval would leave it). */
+export async function createActiveTeamFor(
+  ownerPersonId: string,
+  name: string,
+  shortName = "TST",
+): Promise<string> {
+  const [team] = (await admin("/rest/v1/teams", {
+    method: "POST",
+    body: JSON.stringify({
+      name,
+      short_name: shortName,
+      owner_person_id: ownerPersonId,
+      status: "active",
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  return team!.id;
+}
+
+/** Puts the person in the team's current squad. */
+export async function addMember(
+  teamId: string,
+  personId: string,
+  jerseyNumber: number | null = null,
+) {
+  await admin("/rest/v1/team_members", {
+    method: "POST",
+    body: JSON.stringify({ team_id: teamId, person_id: personId, jersey_number: jerseyNumber }),
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
+/** Makes the person (a current member) the team's captain. */
+export async function setTeamCaptain(teamId: string, personId: string | null) {
+  await admin(`/rest/v1/teams?id=eq.${teamId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ captain_person_id: personId }),
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
+/** The team's memberships, current and ended (read with the secret key). */
+export async function teamMembers(teamId: string) {
+  return (await admin(
+    `/rest/v1/team_members?team_id=eq.${teamId}&select=person_id,jersey_number,left_at,end_reason,people(full_name,account_id,batch_year)`,
+  )) as {
+    person_id: string;
+    jersey_number: number | null;
+    left_at: string | null;
+    end_reason: string | null;
+    people: { full_name: string; account_id: string | null; batch_year: number | null };
+  }[];
+}
+
+/** The team's captain and invites (read with the secret key). */
+export async function teamState(teamId: string) {
+  const [team] = (await admin(
+    `/rest/v1/teams?id=eq.${teamId}&select=captain_person_id,name,logo_path,invites(person_id,status)`,
+  )) as {
+    captain_person_id: string | null;
+    name: string;
+    logo_path: string | null;
+    invites: { person_id: string; status: string }[];
+  }[];
+  return team!;
+}
+
+/** A pending invite from the team to the person (as invite_player would make it). */
+export async function createInvite(teamId: string, personId: string): Promise<string> {
+  const [invite] = (await admin("/rest/v1/invites", {
+    method: "POST",
+    body: JSON.stringify({ team_id: teamId, person_id: personId }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  return invite!.id;
 }

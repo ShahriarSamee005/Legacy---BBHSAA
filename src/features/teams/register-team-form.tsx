@@ -42,6 +42,12 @@ type RegisterTeamFormProps = {
   note?: ReactNode;
   submitLabel?: string;
   pendingLabel?: string;
+  /**
+   * Edit mode (manage page, Team tab): the saved logo / jersey. Removing one sends
+   * `removeLogo` / `removeJersey`; a new pick replaces it.
+   */
+  currentLogoUrl?: string | null;
+  currentJerseyUrl?: string | null;
 };
 
 const TEAM_FIELDS = new Set<string>(["name", "shortName", "primaryColor"]);
@@ -93,12 +99,18 @@ export function RegisterTeamForm({
   note,
   submitLabel = "Register team",
   pendingLabel = "Registering…",
+  currentLogoUrl = null,
+  currentJerseyUrl = null,
 }: RegisterTeamFormProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [logo, setLogo] = useState<TeamImage | null>(null);
   const [jersey, setJersey] = useState<TeamImage | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [removeJersey, setRemoveJersey] = useState(false);
+  const savedLogo = removeLogo ? null : currentLogoUrl;
+  const savedJersey = removeJersey ? null : currentJerseyUrl;
   const [imageErrors, setImageErrors] = useState<Pick<TeamFieldErrors, "logo" | "jersey">>({});
   const ready = useSyncExternalStore(
     subscribeNothing,
@@ -145,6 +157,8 @@ export function RegisterTeamForm({
     formData.set("primaryColor", values.primaryColor);
     if (logo) formData.set("logo", logo.blob, "logo.webp");
     if (jersey) formData.set("jersey", jersey.blob, "jersey.webp");
+    if (removeLogo && !logo) formData.set("removeLogo", "1");
+    if (removeJersey && !jersey) formData.set("removeJersey", "1");
 
     startTransition(async () => {
       const result = await action(formData);
@@ -231,6 +245,8 @@ export function RegisterTeamForm({
           hint="Optional. Square; you can add or change it later."
           value={logo}
           onChange={setLogo}
+          currentUrl={savedLogo}
+          onRemoveCurrent={currentLogoUrl ? () => setRemoveLogo(true) : undefined}
           error={imageErrors.logo}
           disabled={pending}
         />
@@ -241,6 +257,8 @@ export function RegisterTeamForm({
           hint="Optional. A photo of the match jersey; pick the team colour from it below."
           value={jersey}
           onChange={setJersey}
+          currentUrl={savedJersey}
+          onRemoveCurrent={currentJerseyUrl ? () => setRemoveJersey(true) : undefined}
           error={imageErrors.jersey}
           disabled={pending}
         />
@@ -265,7 +283,7 @@ export function RegisterTeamForm({
           name={name}
           shortName={shortName}
           color={normalizeHex(primaryColor)}
-          logoUrl={logo?.url ?? null}
+          logoUrl={logo?.url ?? savedLogo}
         />
 
         {extraFields}

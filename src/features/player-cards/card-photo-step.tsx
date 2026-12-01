@@ -308,7 +308,7 @@ export function CardPhotoStep({ personId, card, onSaved, onSkip }: CardPhotoStep
       return;
     }
 
-    const result = await saveCardPhoto({ photoPath, cutoutPath, mode, crop: cardCrop });
+    const result = await saveCardPhoto({ personId, photoPath, cutoutPath, mode, crop: cardCrop });
     if (!result.ok) {
       setSaving(false);
       setSaveError(result.error);

@@ -311,3 +311,261 @@ export async function getOwner(personId: string): Promise<OwnerDetail | null> {
     teams: teams.map(toDetail),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Squad management and "my" pages (plan.md 2.5)
+// ---------------------------------------------------------------------------
+
+async function myPersonId(supabase: ServerClient): Promise<string | null> {
+  const { data } = await supabase.rpc("my_person_id");
+  return data ?? null;
+}
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+export type PendingInvite = {
+  id: string;
+  createdAt: string;
+  person: { id: string; fullName: string; batchYear: number | null; photoPath: string | null };
+};
+
+export type ManageRole = { isOwner: boolean; isCaptain: boolean; isAdmin: boolean };
+
+export type ManageTeam = TeamDetail & {
+  status: TeamStatus;
+  logoPath: string | null;
+  jerseyPath: string | null;
+  role: ManageRole;
+  /** Pending invites, newest first (managers only; RLS). */
+  invites: PendingInvite[];
+};
+
+type InviteRow = {
+  id: string;
+  created_at: string;
+  people: {
+    id: string;
+    full_name: string;
+    batch_year: number | null;
+    photo_path: string | null;
+  } | null;
+};
+
+/**
+ * A team for its manage page (appflow.md 6): any status the caller can read, with his role, or
+ * null when it doesn't exist or he can't manage it (→ 404). Pending teams: owner and admin only
+ * (plan.md 2.5 decision); a pending team has no squad, so no captain can exist.
+ */
+export async function getManageTeam(id: string): Promise<ManageTeam | null> {
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) return null;
+
+  const [teamResult, personId, adminResult] = await Promise.all([
+    supabase
+      .from("teams")
+      .select(`${TEAM_COLUMNS}, status, owner_person_id, captain_person_id, ${SQUAD_COLUMNS}`)
+      .eq("id", id)
+      .is("team_members.left_at", null)
+      .returns<
+        (TeamRow & {
+          status: TeamStatus;
+          owner_person_id: string;
+          captain_person_id: string | null;
+        })[]
+      >()
+      .maybeSingle(),
+    myPersonId(supabase),
+    supabase.rpc("is_admin"),
+  ]);
+  if (teamResult.error) throw new Error(`Couldn't load the team: ${teamResult.error.message}`);
+  const row = teamResult.data;
+  if (!row) return null;
+  if (row.status !== "active" && row.status !== "pending") return null;
+
+  const role: ManageRole = {
+    isOwner: personId !== null && row.owner_person_id === personId,
+    isCaptain: personId !== null && row.captain_person_id === personId,
+    isAdmin: adminResult.data === true,
+  };
+  if (!role.isOwner && !role.isCaptain && !role.isAdmin) return null;
+
+  let invites: PendingInvite[] = [];
+  if (row.status === "active") {
+    const { data, error } = await supabase
+      .from("invites")
+      .select(
+        "id, created_at, people!invites_person_id_fkey(id, full_name, batch_year, photo_path)",
+      )
+      .eq("team_id", id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .returns<InviteRow[]>();
+    if (error) throw new Error(`Couldn't load the invites: ${error.message}`);
+    invites = data.flatMap((invite) =>
+      invite.people
+        ? [
+            {
+              id: invite.id,
+              createdAt: invite.created_at,
+              person: {
+                id: invite.people.id,
+                fullName: invite.people.full_name,
+                batchYear: invite.people.batch_year,
+                photoPath: invite.people.photo_path,
+              },
+            },
+          ]
+        : [],
+    );
+  }
+
+  return {
+    ...toDetail(row),
+    status: row.status,
+    logoPath: row.logo_path,
+    jerseyPath: row.jersey_path,
+    role,
+    invites,
+  };
+}
+
+export type InviteStatus = "pending" | "accepted" | "declined" | "cancelled";
+
+export type MyInvite = {
+  id: string;
+  status: InviteStatus;
+  createdAt: string;
+  respondedAt: string | null;
+  /** null if the team is no longer public (RLS hides non-active teams). */
+  team: {
+    id: string;
+    name: string;
+    shortName: string;
+    logoUrl: string | null;
+    color: string;
+  } | null;
+};
+
+/** The signed-in player's invites, pending first, then newest (`/me/invites`). */
+export async function getMyInvites(): Promise<MyInvite[]> {
+  const supabase = await createClient();
+  const personId = await myPersonId(supabase);
+  if (!personId) return [];
+  const { data, error } = await supabase
+    .from("invites")
+    .select(
+      "id, status, created_at, responded_at, teams(id, name, short_name, logo_path, primary_color)",
+    )
+    .eq("person_id", personId)
+    .order("created_at", { ascending: false })
+    .returns<
+      {
+        id: string;
+        status: InviteStatus;
+        created_at: string;
+        responded_at: string | null;
+        teams: {
+          id: string;
+          name: string;
+          short_name: string;
+          logo_path: string | null;
+          primary_color: string;
+        } | null;
+      }[]
+    >();
+  if (error) throw new Error(`Couldn't load your invites: ${error.message}`);
+
+  const invites = data.map((row) => ({
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at,
+    respondedAt: row.responded_at,
+    team: row.teams
+      ? {
+          id: row.teams.id,
+          name: row.teams.name,
+          shortName: row.teams.short_name,
+          logoUrl: teamImageUrl("team-logos", row.teams.logo_path),
+          color: row.teams.primary_color,
+        }
+      : null,
+  }));
+  // pending first; the query already sorted each group newest first
+  return [
+    ...invites.filter((invite) => invite.status === "pending"),
+    ...invites.filter((invite) => invite.status !== "pending"),
+  ];
+}
+
+export type MyTeam = {
+  id: string;
+  name: string;
+  shortName: string;
+  logoUrl: string | null;
+  color: string;
+  status: TeamStatus;
+  isOwner: boolean;
+  isCaptain: boolean;
+  squadCount: number;
+};
+
+/** Teams the signed-in person owns (any status he can read) or captains (`/me/teams`). */
+export async function getMyTeams(): Promise<MyTeam[]> {
+  const supabase = await createClient();
+  const personId = await myPersonId(supabase);
+  if (!personId) return [];
+  const { data, error } = await supabase
+    .from("teams")
+    .select(
+      "id, name, short_name, logo_path, primary_color, status, owner_person_id, captain_person_id, team_members(count)",
+    )
+    .or(`owner_person_id.eq.${personId},captain_person_id.eq.${personId}`)
+    .in("status", ["pending", "active"])
+    .is("team_members.left_at", null)
+    .order("name")
+    .returns<
+      {
+        id: string;
+        name: string;
+        short_name: string;
+        logo_path: string | null;
+        primary_color: string;
+        status: TeamStatus;
+        owner_person_id: string;
+        captain_person_id: string | null;
+        team_members: { count: number }[];
+      }[]
+    >();
+  if (error) throw new Error(`Couldn't load your teams: ${error.message}`);
+  return data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    shortName: row.short_name,
+    logoUrl: teamImageUrl("team-logos", row.logo_path),
+    color: row.primary_color,
+    status: row.status,
+    isOwner: row.owner_person_id === personId,
+    isCaptain: row.captain_person_id === personId,
+    squadCount: row.team_members[0]?.count ?? 0,
+  }));
+}
+
+/** The team a person currently plays football for (public data), or null. */
+export async function getCurrentTeamOf(
+  personId: string,
+): Promise<{ id: string; name: string } | null> {
+  if (!UUID.test(personId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("team_members")
+    .select("teams(id, name)")
+    .eq("person_id", personId)
+    .eq("sport", "football")
+    .is("left_at", null)
+    .returns<{ teams: { id: string; name: string } | null }[]>()
+    .maybeSingle();
+  if (error) throw new Error(`Couldn't load the current team: ${error.message}`);
+  return data?.teams ?? null;
+}

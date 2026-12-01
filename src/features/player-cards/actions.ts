@@ -15,13 +15,17 @@ import {
 } from "./photo-processing";
 
 // Save a card photo (appflow.md 2a, teckstack.md 7 step 5, schema.md 6 + 8).
-// The browser has already uploaded both files straight to Storage, in the player's own folder.
+// The browser has already uploaded both files straight to Storage, in the player's folder: his
+// own, or (step 2.5) an unclaimed team-mate's when a captain / owner / admin adds the photo
+// (`personId`). set_card_photo and the avatars storage rules check that right again.
 // Here: check they're the caller's, re-encode them with Sharp (same paths), save with
 // set_card_photo, then delete the previous photo pair. On failure the new files are removed.
 
 const BUCKET = "avatars";
 
 const inputSchema = z.object({
+  /** Whose photo: leave out for the caller's own. Any 8-4-4-4-12 id (seed ids aren't v4). */
+  personId: z.guid().optional(),
   photoPath: z.string().min(1).max(200),
   cutoutPath: z.string().min(1).max(200).nullable(),
   mode: z.enum(["cutout", "original"]),
@@ -39,16 +43,31 @@ export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCard
   const { photoPath, cutoutPath, mode, crop } = parsed.data;
 
   const profile = await getMyProfile();
-  if (!profile) return { ok: false, error: "Create your football ID first." };
+  const personId = parsed.data.personId ?? profile?.personId;
+  if (!personId) return { ok: false, error: "Create your football ID first." };
 
-  // Phase 1: players save their own photo (team managers for unclaimed players arrive in 2.1).
-  const folder = `${profile.personId}/`;
+  const supabase = await createClient();
+  // The photo pair to delete once the new one is saved (schema.md 8).
+  let previous: (string | null)[];
+  if (profile && personId === profile.personId) {
+    previous = [profile.photoPath, profile.cardCutoutPath];
+  } else {
+    const { data: person } = await supabase
+      .from("people")
+      .select("photo_path, football_profiles(card_cutout_path)")
+      .eq("id", personId)
+      .maybeSingle();
+    if (!person) return { ok: false, error: GENERIC_ERROR };
+    const football = person.football_profiles as { card_cutout_path: string | null } | null;
+    previous = [person.photo_path, football?.card_cutout_path ?? null];
+  }
+
+  const folder = `${personId}/`;
   const newPaths = [photoPath, ...(cutoutPath ? [cutoutPath] : [])];
   if (!newPaths.every((path) => path.startsWith(folder) && !path.includes(".."))) {
     return { ok: false, error: GENERIC_ERROR };
   }
 
-  const supabase = await createClient();
   const storage = supabase.storage.from(BUCKET);
   const removeNew = () => storage.remove(newPaths);
 
@@ -70,7 +89,7 @@ export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCard
     }
 
     const { error } = await supabase.rpc("set_card_photo", {
-      p_person_id: profile.personId,
+      p_person_id: personId,
       p_photo_path: photoPath,
       // the generated types can't express a nullable argument; null means "no cut-out"
       p_cutout_path: cutoutPath as string,
@@ -93,13 +112,14 @@ export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCard
   }
 
   // The new photo is saved: delete the previous pair (schema.md 8), best effort.
-  const oldPaths = [profile.photoPath, profile.cardCutoutPath].filter(
+  const oldPaths = previous.filter(
     (path): path is string => Boolean(path) && !newPaths.includes(path as string),
   );
   if (oldPaths.length > 0) await storage.remove(oldPaths);
 
   revalidatePath("/me");
   revalidatePath("/players");
-  revalidatePath(`/players/${profile.personId}`);
+  revalidatePath(`/players/${personId}`);
+  if (personId !== profile?.personId) revalidatePath("/teams", "layout");
   return { ok: true };
 }
