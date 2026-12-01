@@ -27,8 +27,11 @@ import { ProfileForm } from "@/features/people/profile-form";
 import { RegisterTeamForm } from "@/features/teams/register-team-form";
 import { AdminTeamItem, ApprovalItem } from "@/features/administration/approval-item";
 import type { AdminTeam } from "@/features/administration/queries";
+import type { SquadMember } from "@/features/teams/queries";
+import { SquadList } from "@/features/teams/squad-list";
 import { TeamPreview } from "@/features/teams/team-preview";
 import { TeamRequestCard } from "@/features/teams/team-request-card";
+import { TeamTile } from "@/features/teams/team-tile";
 import { TeamBadge, TEAM_BADGE_SIZES } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 
@@ -53,6 +56,45 @@ const SAMPLE_ACCOUNT = {
   isAdmin: false,
 };
 const SAMPLE_ADMIN = { ...SAMPLE_ACCOUNT, isAdmin: true };
+
+const sampleMember = (
+  personId: string,
+  fullName: string,
+  position: SquadMember["position"],
+  jerseyNumber: number | null,
+  extra: Partial<SquadMember> = {},
+): SquadMember => ({
+  personId,
+  fullName,
+  nickname: null,
+  batchYear: 2012,
+  photoPath: null,
+  position,
+  jerseyNumber,
+  claimed: true,
+  cardCutoutPath: null,
+  cardPhotoMode: "cutout",
+  cardCrop: null,
+  ...extra,
+});
+
+const SAMPLE_SQUAD: SquadMember[] = [
+  sampleMember("00000000-0000-0000-0000-0000000000b4", "Sabbir Ahmed", "FWD", 9),
+  sampleMember("00000000-0000-0000-0000-0000000000b1", "Arif Rahman", "GK", 1, {
+    nickname: "Arif",
+    claimed: false,
+    batchYear: 2009,
+  }),
+  sampleMember("00000000-0000-0000-0000-0000000000b2", "Rahim Chowdhury", "DEF", 4, {
+    nickname: "Rahim",
+  }),
+  sampleMember("00000000-0000-0000-0000-0000000000b3", "Imran Hossain", "MID", 8, {
+    batchYear: 2014,
+  }),
+  sampleMember("00000000-0000-0000-0000-0000000000b5", "Fahim Uddin", "DEF", null, {
+    batchYear: null,
+  }),
+];
 
 function isEnabled() {
   return process.env.NODE_ENV === "development" || process.env.ENABLE_DEV_DESIGN === "1";
@@ -403,6 +445,55 @@ export default function DesignPage() {
             <TeamColorBar color="#13224D" height={32} />
             <TeamColorBar color="#8B1E3F" height={32} />
           </div>
+        </Sample>
+        <Sample label="TeamTile (/teams grid): default colour, very dark colour, very light colour, long name">
+          <ul className="grid max-w-3xl grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              {
+                id: "t1",
+                name: "Blue Birds United",
+                shortName: "BBU",
+                color: "#2460A8",
+                ownerName: "Rahim Chowdhury",
+                squadCount: 6,
+              },
+              {
+                id: "t2",
+                name: "Night Owls FC",
+                shortName: "NOFC",
+                color: "#0B1020",
+                ownerName: "Shafiqul Islam",
+                squadCount: 1,
+              },
+              {
+                id: "t3",
+                name: "Lemon Lions",
+                shortName: "LEM",
+                color: "#FFF4B0",
+                ownerName: null,
+                squadCount: 0,
+              },
+              {
+                id: "t4",
+                name: "Abdullah Al Mamun Memorial Football Club",
+                shortName: "AAMM",
+                color: "#8B1E3F",
+                ownerName: "Abdullah Al Mamun Chowdhury",
+                squadCount: 14,
+              },
+            ].map((team) => (
+              <li key={team.id} className="flex">
+                <TeamTile {...team} logoUrl={null} className="w-full" />
+              </li>
+            ))}
+          </ul>
+        </Sample>
+        <Sample label="SquadList: grouped GK → DEF → MID → FWD; rows on phones, 120 px mini cards from lg; captain crown, unclaimed, no number">
+          <SquadList
+            team={{ name: "Blue Birds United", shortName: "BBU", logoUrl: null, color: "#2460A8" }}
+            members={SAMPLE_SQUAD}
+            captainId="00000000-0000-0000-0000-0000000000b3"
+          />
         </Sample>
         <Sample label="TeamPreview (live preview on the register page)">
           <div className="grid gap-4 sm:grid-cols-2">

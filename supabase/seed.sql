@@ -57,3 +57,42 @@ insert into public.football_profiles (person_id, position, bio) values
 insert into public.people_private (person_id, phone) values
   ('5eed0000-0000-0000-0000-000000000001', '+880 1700-000001'),
   ('5eed0000-0000-0000-0000-000000000003', '+880 1700-000003');
+
+-- Teams (plan.md 2.4): three active teams with squads, one pending (must 404 on /teams/[id]).
+-- Colours cover the readability checks: a very dark and a very light team colour (design.md 3.4).
+-- Logos and jerseys are left empty, so every badge is the short-name shield.
+insert into public.teams (id, name, short_name, primary_color, status, owner_person_id, requested_by) values
+  ('5eed0000-0000-0000-0000-0000000000c1', 'Blue Birds United', 'BBU', '#2460A8', 'active',
+   '5eed0000-0000-0000-0000-000000000001', '5eed0000-0000-0000-0000-000000000a01'),
+  ('5eed0000-0000-0000-0000-0000000000c2', 'Night Owls FC', 'NOFC', '#0B1020', 'active',
+   '5eed0000-0000-0000-0000-000000000016', null),
+  ('5eed0000-0000-0000-0000-0000000000c3', 'Lemon Lions', 'LEM', '#FFF4B0', 'active',
+   '5eed0000-0000-0000-0000-000000000016', null),
+  ('5eed0000-0000-0000-0000-0000000000c4', 'Pending Seed FC', 'PSFC', '#C2410C', 'pending',
+   '5eed0000-0000-0000-0000-000000000002', '5eed0000-0000-0000-0000-000000000a02');
+
+insert into public.team_members (team_id, person_id, jersey_number) values
+  -- Blue Birds United: owner Rahim plays too
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000001', 4),
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000003', 1),
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000005', 8),
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000004', 9),
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000006', null),
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000014', 11),
+  -- Night Owls FC: owner has no football ID and stays off the squad
+  ('5eed0000-0000-0000-0000-0000000000c2', '5eed0000-0000-0000-0000-000000000008', 1),
+  ('5eed0000-0000-0000-0000-0000000000c2', '5eed0000-0000-0000-0000-000000000011', 5),
+  ('5eed0000-0000-0000-0000-0000000000c2', '5eed0000-0000-0000-0000-000000000010', 10),
+  ('5eed0000-0000-0000-0000-0000000000c2', '5eed0000-0000-0000-0000-000000000007', 7);
+-- Lemon Lions has no players yet (empty squad state).
+
+-- A past member of Blue Birds United (ended membership: not in the current squad).
+insert into public.team_members (team_id, person_id, jersey_number, joined_at, left_at, end_reason) values
+  ('5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-000000000012', 6,
+   now() - interval '1 year', now() - interval '2 months', 'left');
+
+-- Captains must be current members (trigger), so they're set after the squads.
+update public.teams set captain_person_id = '5eed0000-0000-0000-0000-000000000005'
+  where id = '5eed0000-0000-0000-0000-0000000000c1';
+update public.teams set captain_person_id = '5eed0000-0000-0000-0000-000000000010'
+  where id = '5eed0000-0000-0000-0000-0000000000c2';

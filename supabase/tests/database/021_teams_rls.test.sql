@@ -53,7 +53,7 @@ select results_eq(
   $$ select name from public.teams where id::text like 'c2000000-%' order by name $$,
   $$ values ('Old Boys FC'::text), ('Test FC'::text) $$,
   'visitors see active teams only');
-select is((select count(*)::int from public.team_members), 3, 'visitors see squads');
+select is((select count(*)::int from public.team_members where team_id::text like 'c2000000-%'), 3, 'visitors see squads');
 select throws_ok('select * from public.invites', '42501', null, 'visitors can''t read invites');
 select is(public.can_manage_team('c2000000-0000-0000-0000-000000000001'), false, 'visitors manage nothing');
 reset role;
