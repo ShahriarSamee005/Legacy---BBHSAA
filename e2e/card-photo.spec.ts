@@ -96,7 +96,7 @@ test.afterEach(async () => {
 });
 
 async function createId(page: Page) {
-  await page.goto("/onboarding");
+  await page.goto("/onboarding?step=create"); // the create form (2.6: /onboarding opens on the claim search)
   await page.getByLabel("Batch").fill("2016");
   await page.getByRole("radio", { name: /^DEF/ }).click();
   await page.getByRole("button", { name: "Create my football ID" }).click();

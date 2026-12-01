@@ -1,5 +1,6 @@
 import "server-only";
 
+import { teamImageUrl, type PlayerTeam } from "@/features/teams/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Position } from "@/lib/validations/profile";
 
@@ -57,16 +58,42 @@ export type PlayerFilters = {
   q?: string;
   batch?: number;
   position?: Position;
+  /** an active team's id: its current squad only (step 2.7) */
+  team?: string;
   /** 1-based; "Show more" loads pages 1..page. */
   page?: number;
 };
 
+/** A row on /players: the player plus the team he plays for now (active teams only). */
+export type PlayerListItem = PlayerSummary & { team: PlayerTeam | null };
+
+type PlayerListRow = PlayerRow & {
+  team_members: {
+    left_at: string | null;
+    teams: {
+      id: string;
+      name: string;
+      short_name: string;
+      primary_color: string;
+      logo_path: string | null;
+      status: string;
+    } | null;
+  }[];
+};
+
 /** Everyone with a football ID (claimed or not), sorted by name (appflow.md 1, D3). */
-export async function listPlayers({ q, batch, position, page = 1 }: PlayerFilters) {
+export async function listPlayers({ q, batch, position, team, page = 1 }: PlayerFilters) {
+  const filterTeam = team && UUID.test(team) ? team : undefined;
+  // the team filter turns the membership join into an inner join: only that squad's players
+  const members = filterTeam ? "team_members!inner" : "team_members";
   const supabase = await createClient();
   let query = supabase
     .from("people")
-    .select(PLAYER_COLUMNS, { count: "exact" })
+    .select(
+      `${PLAYER_COLUMNS}, ${members}(left_at, teams(id, name, short_name, primary_color, logo_path, status))`,
+      { count: "exact" },
+    )
+    .is("team_members.left_at", null)
     .order("full_name")
     .order("id")
     .range(0, page * PLAYERS_PAGE_SIZE - 1);
@@ -74,10 +101,28 @@ export async function listPlayers({ q, batch, position, page = 1 }: PlayerFilter
   if (q) query = query.ilike("full_name", likePattern(q));
   if (batch) query = query.eq("batch_year", batch);
   if (position) query = query.eq("football_profiles.position", position);
+  if (filterTeam) query = query.eq("team_members.team_id", filterTeam);
 
-  const { data, count, error } = await query.returns<PlayerRow[]>();
+  const { data, count, error } = await query.returns<PlayerListRow[]>();
   if (error) throw new Error(`Couldn't load players: ${error.message}`);
-  return { players: data.map(toSummary), total: count ?? 0 };
+  const players: PlayerListItem[] = data.map((row) => {
+    const current = row.team_members.find(
+      (m) => m.left_at === null && m.teams?.status === "active",
+    )?.teams;
+    return {
+      ...toSummary(row),
+      team: current
+        ? {
+            id: current.id,
+            name: current.name,
+            shortName: current.short_name,
+            color: current.primary_color,
+            logoUrl: teamImageUrl("team-logos", current.logo_path),
+          }
+        : null,
+    };
+  });
+  return { players, total: count ?? 0 };
 }
 
 /** Batch years that players actually have, newest first (for the batch filter). */

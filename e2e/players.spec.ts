@@ -8,6 +8,9 @@ const RAHIM = "5eed0000-0000-0000-0000-000000000001"; // claimed DEF, batch 2012
 const ARIF = "5eed0000-0000-0000-0000-000000000003"; // unclaimed GK, has a phone
 const DELETED = "5eed0000-0000-0000-0000-000000000015";
 const OWNER_WITHOUT_PROFILE = "5eed0000-0000-0000-0000-000000000016";
+const MUSHFIQ = "5eed0000-0000-0000-0000-000000000012"; // left Blue Birds United, now a free agent
+const BLUE_BIRDS = "5eed0000-0000-0000-0000-0000000000c1";
+const NIGHT_OWLS = "5eed0000-0000-0000-0000-0000000000c2";
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -78,6 +81,20 @@ test.describe("players list", () => {
     await expect(page.getByText("Arif Rahman")).toHaveCount(0);
   });
 
+  test("filters by team: that team's current squad only (step 2.7)", async ({ page }) => {
+    await page.goto("/players");
+    await page.getByLabel("Team").selectOption("Night Owls FC");
+    await expect(page).toHaveURL(new RegExp(`team=${NIGHT_OWLS}`));
+    await expect(list(page).getByText("Rakib Hasan")).toBeVisible();
+    await expect(list(page).getByText("Mahfuz Alam")).toBeVisible();
+    await expect(page.getByText("Rahim Chowdhury")).toHaveCount(0);
+
+    // a past member doesn't show under his old team
+    await page.goto(`/players?team=${BLUE_BIRDS}`);
+    await expect(list(page).getByText("Rahim Chowdhury")).toBeVisible();
+    await expect(page.getByText("Mushfiq Rahim")).toHaveCount(0);
+  });
+
   test("shows an empty state with a way back when nothing matches", async ({ page }) => {
     await page.goto("/players?q=nobody-has-this-name");
     await expect(page.getByText("No players match these filters.")).toBeVisible();
@@ -100,6 +117,34 @@ test.describe("player profile", () => {
     await expectNoSidewaysScroll(page);
     expect(errors).toEqual([]);
   });
+
+  test("shows the current team (step 2.7)", async ({ page }) => {
+    await page.goto(`/players/${RAHIM}`);
+    const teams = page.getByRole("region", { name: "Teams" });
+    await expect(teams.getByRole("link", { name: /Blue Birds United/ })).toHaveAttribute(
+      "href",
+      `/teams/${BLUE_BIRDS}`,
+    );
+  });
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`a past member shows the team under previous teams, at 360 px in ${theme} (step 2.7)`, async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+      await page.goto(`/players/${MUSHFIQ}`);
+      const teams = page.getByRole("region", { name: "Teams" });
+      await expect(teams.getByText("Free agent: not in a team right now.")).toBeVisible();
+      await expect(teams.getByRole("heading", { name: "Previous teams" })).toBeVisible();
+      await expect(teams.getByRole("link", { name: /Blue Birds United/ })).toHaveAttribute(
+        "href",
+        `/teams/${BLUE_BIRDS}`,
+      );
+      await expectNoSidewaysScroll(page);
+      expect(errors).toEqual([]);
+    });
+  }
 
   test("marks unclaimed profiles", async ({ page }) => {
     await page.goto(`/players/${ARIF}`);

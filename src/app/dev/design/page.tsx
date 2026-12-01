@@ -24,6 +24,7 @@ import { BlockedScreen } from "@/features/moderation/blocked-screen";
 import { ModerationActions } from "@/features/moderation/moderation-actions";
 import { UnblockButton } from "@/features/moderation/unblock-button";
 import { ProfileForm } from "@/features/people/profile-form";
+import { PlayerTeams } from "@/features/players/player-teams";
 import { RegisterTeamForm } from "@/features/teams/register-team-form";
 import { AdminTeamItem, ApprovalItem } from "@/features/administration/approval-item";
 import type { AdminTeam } from "@/features/administration/queries";
@@ -619,6 +620,45 @@ export default function DesignPage() {
               }}
             />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Player profile">
+        <p className="text-text-muted">
+          The profile&apos;s Teams section (step 2.7). Links point at sample teams that don&apos;t
+          exist.
+        </p>
+        <Sample label="Current team + previous teams (incl. a very light colour and a long name)">
+          <PlayerTeams
+            headingId="sample-teams-1"
+            headingLevel={3}
+            current={{
+              id: "00000000-0000-0000-0000-0000000000f1",
+              name: "Blue Birds United",
+              shortName: "BBU",
+              color: "#2460A8",
+              logoUrl: null,
+            }}
+            previous={[
+              {
+                id: "00000000-0000-0000-0000-0000000000f2",
+                name: "Lemon Lions",
+                shortName: "LML",
+                color: "#FEF08A",
+                logoUrl: null,
+              },
+              {
+                id: "00000000-0000-0000-0000-0000000000f3",
+                name: "The Sylhet Old Boys Veterans Football Club",
+                shortName: "SOBV",
+                color: "#0B1530",
+                logoUrl: null,
+              },
+            ]}
+          />
+        </Sample>
+        <Sample label="Free agent with no history">
+          <PlayerTeams headingId="sample-teams-2" headingLevel={3} current={null} previous={[]} />
         </Sample>
       </Section>
 

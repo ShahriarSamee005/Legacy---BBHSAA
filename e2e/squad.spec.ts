@@ -86,7 +86,9 @@ const manage = (tab?: string) => `/teams/${teamId}/manage${tab ? `?tab=${tab}` :
 
 test.describe("access", () => {
   for (const theme of ["dark", "light"] as const) {
-    test(`the owner sees Squad, Invites and Team at 360 px in ${theme}`, async ({ browser }) => {
+    test(`the owner sees Squad, Invites, Claims and Team at 360 px in ${theme}`, async ({
+      browser,
+    }) => {
       const page = await pageAs(browser, owner);
       const errors = collectErrors(page);
       await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
@@ -95,7 +97,7 @@ test.describe("access", () => {
       await expect(page.getByRole("heading", { level: 1, name: teamName })).toBeVisible();
       await expect(page.getByText("You're the owner")).toBeVisible();
       const tabs = page.getByRole("navigation", { name: "Manage team" }).getByRole("link");
-      await expect(tabs).toHaveText(["Squad (1)", "Invites", "Team"]);
+      await expect(tabs).toHaveText(["Squad (1)", "Invites", "Claims", "Team"]);
       await expect(page.getByText(`E2E Captain ${tag}`)).toBeVisible();
       await expect(page.getByLabel(`Jersey number for E2E Captain ${tag}`)).toHaveValue("10");
       await expect(page.getByText("No captain yet.")).toHaveCount(0);
@@ -108,7 +110,7 @@ test.describe("access", () => {
     const page = await pageAs(browser, captain);
     await page.goto(manage("team"));
     const tabs = page.getByRole("navigation", { name: "Manage team" }).getByRole("link");
-    await expect(tabs).toHaveText(["Squad (1)", "Invites"]);
+    await expect(tabs).toHaveText(["Squad (1)", "Invites", "Claims"]);
     await expect(page.getByText("You're the captain")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
   });

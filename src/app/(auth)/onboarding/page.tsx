@@ -15,6 +15,8 @@ import { ClaimStatusCard } from "@/features/people/claim-status-card";
 import { ProfileForm } from "@/features/people/profile-form";
 import { getMyPersonId, getMyProfile } from "@/features/people/queries";
 import { OnboardingPhotoStep } from "@/features/player-cards/card-photo-step";
+import { getPlayerTeams } from "@/features/teams/queries";
+import { cardTeamProps } from "@/lib/utilities/player-teams";
 
 export const metadata: Metadata = {
   title: "Your football ID · Legacy",
@@ -47,7 +49,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const personId = await getMyPersonId();
 
   if (personId && step === "photo") {
-    const profile = await getMyProfile();
+    const [profile, teams] = await Promise.all([getMyProfile(), getPlayerTeams(personId)]);
     if (!profile) redirect(`/players/${personId}`);
     return (
       <div className="min-h-dvh">
@@ -64,10 +66,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
             doneHref={`/players/${profile.personId}`}
             card={{
               name: profile.fullName,
-              teamName: null,
-              teamLogoUrl: null,
-              teamShortName: null,
-              teamColor: null,
+              ...cardTeamProps(teams.current),
               position: profile.position,
               rating: null,
               batchYear: profile.batchYear,

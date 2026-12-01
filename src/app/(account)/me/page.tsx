@@ -14,6 +14,8 @@ import { avatarUrl, getMyProfile } from "@/features/people/queries";
 import { savedCardPhoto } from "@/features/player-cards/card-crop";
 import { CardPhotoSheet } from "@/features/player-cards/card-photo-sheet";
 import { PlayerCard } from "@/features/player-cards/player-card";
+import { getPlayerTeams } from "@/features/teams/queries";
+import { cardTeamProps } from "@/lib/utilities/player-teams";
 
 export const metadata: Metadata = {
   title: "My profile · Legacy",
@@ -27,14 +29,13 @@ export default async function MePage() {
 
   const profile = await getMyProfile();
   if (!profile) redirect("/onboarding");
+  const { current: team } = await getPlayerTeams(profile.personId);
 
-  // The player's own card (Phase 1: free agent, NEW, no stats yet; design.md 8.8)
+  // The player's own card: his current team or free agent (2.7); NEW, no stats until 4.4
+  // (design.md 8.8)
   const card = {
     name: profile.fullName,
-    teamName: null,
-    teamLogoUrl: null,
-    teamShortName: null,
-    teamColor: null,
+    ...cardTeamProps(team),
     position: profile.position,
     rating: null,
     batchYear: profile.batchYear,

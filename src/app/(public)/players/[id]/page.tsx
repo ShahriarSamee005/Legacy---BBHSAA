@@ -11,12 +11,13 @@ import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
 import { Button } from "@/components/ui/button";
 import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
+import { PlayerTeams } from "@/features/players/player-teams";
 import { LeaveTeamButton } from "@/features/teams/leave-team-button";
-import { getCurrentTeamOf } from "@/features/teams/queries";
+import { getPlayerTeams } from "@/features/teams/queries";
 
-// Player profile, info only for now (design.md 11.1, appflow.md 9). Stats (4.2), teams (2.7),
-// the card toggle (1.6) and Report (5.1) arrive with their steps. Own profile: Edit, and Leave
-// team while he's in one (2.5).
+// Player profile (design.md 11.1, appflow.md 9): info and teams (current + previous, 2.7). Stats
+// (4.2), the card toggle (4.4) and Report (5.1) arrive with their steps. Own profile: Edit, and
+// Leave team while he's in one (2.5).
 const loadPlayer = cache(getPlayer);
 
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
@@ -26,10 +27,14 @@ export async function generateMetadata({ params }: PageProps<"/players/[id]">): 
 
 export default async function PlayerPage({ params }: PageProps<"/players/[id]">) {
   const { id } = await params;
-  const [player, myPersonId] = await Promise.all([loadPlayer(id), getMyPersonId()]);
+  const [player, myPersonId, teams] = await Promise.all([
+    loadPlayer(id),
+    getMyPersonId(),
+    getPlayerTeams(id),
+  ]);
   if (!player) notFound();
   const isMe = myPersonId === player.id;
-  const myTeam = isMe ? await getCurrentTeamOf(player.id) : null;
+  const myTeam = isMe ? teams.current : null;
 
   return (
     <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
@@ -76,7 +81,9 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         {player.bio && <p className="whitespace-pre-line text-text-muted">{player.bio}</p>}
       </section>
 
-      <EmptyState message="Stats, teams and the player card will show here once matches are played." />
+      <PlayerTeams current={teams.current} previous={teams.previous} />
+
+      <EmptyState message="Stats and the player card will show here once matches are played." />
     </div>
   );
 }

@@ -171,6 +171,10 @@ test("Delete profile + block email, then Unblock: the player starts fresh", asyn
   await signInAs(targetContext, target);
   await player.goto("/me");
   await expect(player).toHaveURL(/\/onboarding$/);
+  await expect(
+    player.getByRole("heading", { name: "Has someone already added you?" }),
+  ).toBeVisible();
+  await player.getByRole("link", { name: "Create my football ID" }).click();
   await expect(player.getByRole("heading", { name: "Create your football ID" })).toBeVisible();
 
   await adminContext.close();

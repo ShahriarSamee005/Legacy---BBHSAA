@@ -7,6 +7,7 @@ import { BatchTag } from "@/components/shared/batch-tag";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip } from "@/components/shared/position-chip";
+import { TeamBadge } from "@/components/shared/team-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BatchFilter } from "@/features/people/batch-filter";
@@ -16,6 +17,8 @@ import {
   listPlayers,
   PLAYERS_PAGE_SIZE,
 } from "@/features/people/queries";
+import { listActiveTeams } from "@/features/teams/queries";
+import { TeamFilter } from "@/features/teams/team-filter";
 import { cn } from "@/lib/utils";
 import { POSITIONS, type Position } from "@/lib/validations/profile";
 
@@ -23,9 +26,11 @@ export const metadata: Metadata = {
   title: "Players · Legacy",
 };
 
-// /players (design.md 11.1, appflow.md 1): search + batch and position filters in the URL.
-// The team filter arrives once teams exist (2.4 / 2.7).
-type Search = { q?: string; batch?: number; position?: Position; page: number };
+// /players (design.md 11.1, appflow.md 1): search + batch, position and team filters in the URL.
+// The team filter (2.7) shows an active team's current squad; each row carries his team badge.
+type Search = { q?: string; batch?: number; position?: Position; team?: string; page: number };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseSearch(params: Record<string, string | string[] | undefined>): Search {
   const one = (key: string) => (typeof params[key] === "string" ? (params[key] as string) : "");
@@ -34,8 +39,9 @@ function parseSearch(params: Record<string, string | string[] | undefined>): Sea
   const position = (POSITIONS as readonly string[]).includes(one("position"))
     ? (one("position") as Position)
     : undefined;
+  const team = UUID.test(one("team")) ? one("team").toLowerCase() : undefined;
   const page = Math.min(Math.max(Number(one("page")) || 1, 1), 50);
-  return { q, batch, position, page };
+  return { q, batch, position, team, page };
 }
 
 function hrefWith(search: Search, change: Partial<Search>) {
@@ -44,6 +50,7 @@ function hrefWith(search: Search, change: Partial<Search>) {
   if (next.q) params.set("q", next.q);
   if (next.batch) params.set("batch", String(next.batch));
   if (next.position) params.set("position", next.position);
+  if (next.team) params.set("team", next.team);
   if (next.page > 1) params.set("page", String(next.page));
   const query = params.toString();
   return query ? `/players?${query}` : "/players";
@@ -70,11 +77,12 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 
 export default async function PlayersPage({ searchParams }: PageProps<"/players">) {
   const search = parseSearch(await searchParams);
-  const [{ players, total }, batches] = await Promise.all([
+  const [{ players, total }, batches, teams] = await Promise.all([
     listPlayers(search),
     listPlayerBatches(),
+    listActiveTeams(),
   ]);
-  const filtered = Boolean(search.q || search.batch || search.position);
+  const filtered = Boolean(search.q || search.batch || search.position || search.team);
   const hasMore = players.length < total;
 
   return (
@@ -98,6 +106,12 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <BatchFilter batches={batches} value={search.batch} />
+            {teams.length > 0 && (
+              <TeamFilter
+                teams={teams.map((team) => ({ id: team.id, name: team.name }))}
+                value={search.team}
+              />
+            )}
             {POSITIONS.map((position) => (
               <Chip
                 key={position}
@@ -155,6 +169,16 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                       </span>
                     </span>
                     <BatchTag year={player.batchYear} className="hidden min-[380px]:inline-flex" />
+                    {player.team && (
+                      <TeamBadge
+                        name={player.team.name}
+                        shortName={player.team.shortName}
+                        logoUrl={player.team.logoUrl}
+                        color={player.team.color}
+                        size={20}
+                        className="shrink-0"
+                      />
+                    )}
                     <PositionChip position={player.position} />
                   </Link>
                 </li>

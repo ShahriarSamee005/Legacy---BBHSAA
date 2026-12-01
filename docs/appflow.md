@@ -21,8 +21,9 @@ PUBLIC (no login)
 /matches/[id]                      Match page: score, events timeline, lineups, awards (live updates)
 /teams                             All active teams
 /teams/[id]                        Team page: logo, owner, captain, squad, record, results
-/players                           Player search (name, batch, position, team): ?q=&batch=&position=
-                                   (team filter once teams exist); 30 per page + "Show more"
+/players                           Player search (name, batch, position, team):
+                                   ?q=&batch=&position=&team=<team id> (team: current squad of an
+                                   active team; step 2.7); 30 per page + "Show more"
 /players/[id]                      Player profile + card view + share
 /owners/[id]                       Owner profile: teams owned + their squads
 

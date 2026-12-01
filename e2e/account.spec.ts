@@ -36,7 +36,8 @@ async function createFootballId(
   page: Page,
   fields: { batch?: string; position: string; phone?: string },
 ) {
-  await page.goto("/onboarding");
+  // the create form is step=create; /onboarding opens on the claim search (2.6)
+  await page.goto("/onboarding?step=create");
   if (fields.batch) await page.getByLabel("Batch").fill(fields.batch);
   await page.getByRole("radio", { name: new RegExp(`^${fields.position}`) }).click();
   if (fields.phone) await page.getByLabel("Phone").fill(fields.phone);
@@ -52,6 +53,10 @@ test("a new account is sent to onboarding and creates its football ID", async ({
 
   await page.goto("/me");
   await expect(page).toHaveURL(/\/onboarding$/);
+  // step 1 is the claim search (2.6); "Create my football ID" leads to the form
+  await expect(page.getByRole("heading", { name: "Has someone already added you?" })).toBeVisible();
+  await page.getByRole("link", { name: "Create my football ID" }).click();
+  await expect(page).toHaveURL(/\/onboarding\?step=create$/);
   await expect(page.getByRole("heading", { name: "Create your football ID" })).toBeVisible();
   await expect(page.getByLabel("Full name")).toHaveValue(user.fullName); // prefilled from the login
 
@@ -66,7 +71,7 @@ test("a new account is sent to onboarding and creates its football ID", async ({
 });
 
 test("onboarding shows field errors and keeps what was typed", async ({ page }) => {
-  await page.goto("/onboarding");
+  await page.goto("/onboarding?step=create");
   await page.getByLabel("Full name").fill("X");
   await page.getByLabel("Batch").fill("1950");
   await page.getByLabel("Phone").fill("call me");
@@ -76,7 +81,7 @@ test("onboarding shows field errors and keeps what was typed", async ({ page }) 
   await expect(page.getByText(/Batch year must be between 1961 and \d{4}\./)).toBeVisible();
   await expect(page.getByText("Pick your position.")).toBeVisible();
   await expect(page.getByText(/Use 7–20 digits/)).toBeVisible();
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page).toHaveURL(/\/onboarding\?step=create$/);
   await expect(page.getByLabel("Batch")).toHaveValue("1950");
 });
 

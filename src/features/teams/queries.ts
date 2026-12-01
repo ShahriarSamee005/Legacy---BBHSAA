@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { supabaseEnv } from "@/lib/supabase/env";
+import { splitPlayerTeams } from "@/lib/utilities/player-teams";
 import { sortSquad } from "@/lib/utilities/squad";
 import type { Position } from "@/lib/validations/profile";
 
@@ -552,20 +553,56 @@ export async function getMyTeams(): Promise<MyTeam[]> {
   }));
 }
 
-/** The team a person currently plays football for (public data), or null. */
-export async function getCurrentTeamOf(
+export type PlayerTeam = {
+  id: string;
+  name: string;
+  shortName: string;
+  color: string;
+  logoUrl: string | null;
+};
+
+type PlayerMembershipRow = {
+  left_at: string | null;
+  teams: {
+    id: string;
+    name: string;
+    short_name: string;
+    primary_color: string;
+    logo_path: string | null;
+    status: TeamStatus;
+  } | null;
+};
+
+/**
+ * A person's current football team and previous teams (prd.md P1, appflow.md 9), from his
+ * memberships. Public data: only active teams count (an admin's RLS would return others too).
+ */
+export async function getPlayerTeams(
   personId: string,
-): Promise<{ id: string; name: string } | null> {
-  if (!UUID.test(personId)) return null;
+): Promise<{ current: PlayerTeam | null; previous: PlayerTeam[] }> {
+  if (!UUID.test(personId)) return { current: null, previous: [] };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("team_members")
-    .select("teams(id, name)")
+    .select("left_at, teams(id, name, short_name, primary_color, logo_path, status)")
     .eq("person_id", personId)
     .eq("sport", "football")
-    .is("left_at", null)
-    .returns<{ teams: { id: string; name: string } | null }[]>()
-    .maybeSingle();
-  if (error) throw new Error(`Couldn't load the current team: ${error.message}`);
-  return data?.teams ?? null;
+    .returns<PlayerMembershipRow[]>();
+  if (error) throw new Error(`Couldn't load the player's teams: ${error.message}`);
+
+  return splitPlayerTeams(
+    data.map((row) => ({
+      leftAt: row.left_at,
+      team:
+        row.teams && row.teams.status === "active"
+          ? {
+              id: row.teams.id,
+              name: row.teams.name,
+              shortName: row.teams.short_name,
+              color: row.teams.primary_color,
+              logoUrl: teamImageUrl("team-logos", row.teams.logo_path),
+            }
+          : null,
+    })),
+  );
 }
