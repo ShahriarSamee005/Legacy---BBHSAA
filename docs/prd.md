@@ -341,3 +341,11 @@ Profiles are public, so someone could pretend to be another person or upload an 
 - Group → knockout slots are filled by hand; a knockout match can't be reopened once the next match has started.
 - MOM and Best Defender are the fixed match awards; match clock, no extra time, draw in knockout → penalties (as written).
 - Free plans only.
+
+**Decided 2026-12-01 (step 2.6, claims):**
+- **Claim search** shows **unclaimed** profiles only, searched by name with an optional batch filter.
+- **Claiming a profile with no football profile** (an unclaimed owner an admin created): the claimant picks a **position** in the claim; approval creates the football profile with it.
+- **Withdraw**: the claimant can withdraw his own pending claim (then claim another profile or create his own ID).
+- **What reviewers see**: the claimant's login name and message; only admins also see the login email.
+- Nobody can review **his own** claim (an admin without a football ID could otherwise approve himself).
+- "Notified on next visit" = the claim shows **Approved** on `/me/claims`; there's no separate notification.

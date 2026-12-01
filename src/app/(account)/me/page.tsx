@@ -1,4 +1,4 @@
-import { LogOut, Mail, Shield, ShieldCheck } from "lucide-react";
+import { FileCheck, LogOut, Mail, Shield, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 // /me (design.md 11.2): the player's own card + Change card photo (1.7), profile form, theme,
-// sign out. Links to Invites (with the pending count) and My teams (2.5); Claims arrive in 2.6.
+// sign out. Links to Invites (with the pending count), My teams (2.5) and Claims (2.6).
 export default async function MePage() {
   const account = await getSignedInAccount();
   if (!account) redirect("/login");
@@ -72,6 +72,12 @@ export default async function MePage() {
               <Link href="/me/teams">
                 <Shield aria-hidden strokeWidth={1.75} />
                 My teams
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/me/claims">
+                <FileCheck aria-hidden strokeWidth={1.75} />
+                Claims
               </Link>
             </Button>
             {account.isAdmin && (

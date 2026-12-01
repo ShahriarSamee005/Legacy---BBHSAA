@@ -170,7 +170,8 @@ The **footballer's ID**. Every account creates one at onboarding (owners too), s
 | person_id | uuid → people.id | the unclaimed profile |
 | account_id | uuid → accounts.id | who is claiming |
 | status | claim_status default 'pending' | |
-| message | text null | "I'm Rahim from batch 2012" |
+| message | text null | "I'm Rahim from batch 2012"; up to 500 characters |
+| position | football_position null | set **only** when the claimed person has no football profile (an unclaimed owner an admin created); approval creates the football profile with it (added 2026-12-01, step 2.6) |
 | reviewed_by | uuid null → accounts.id | |
 | reviewed_at | timestamptz null | |
 | reject_reason | text null | |
@@ -552,8 +553,10 @@ Every write that touches several rows or needs a permission check goes through a
 | `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile. **Saves every field at once** (the `/me` form sends them all); an empty optional field clears it; full name and position are required |
 | `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app) + its `people_private` row; no football profile; same field rules as `create_football_id`; returns the new person's id |
 | `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; admin for unclaimed players; owner / captain of the team an unclaimed player is a **current** member of (added in 2.1) | saves `people.photo_path` and the `football_profiles` card fields; the triggers bump `card_version`. Refused unless: the caller's account is active; the person exists, isn't deleted and has a football profile; `photo_path` is `{person_id}/{uuid}.webp` and `cutout_path` is null or `{person_id}/{same uuid}-cutout.png`; both files exist in `avatars`; mode `cutout` has a cut-out; `crop` is null or exactly `{x, y, zoom}` with `x`, `y` in 0–1 and `zoom` in 1–3 (`design.md` 8.5) |
-| `submit_claim(person_id, message)` | logged in, **active** account, no person yet | creates pending claim |
-| `review_claim(claim_id, approve, reason)` | admin, or captain/owner of the person's current team | claim must be `pending`; approve → set `people.account_id` (**refused if the claiming account already has a person**); reject → reason |
+| `submit_claim(person_id, message, position)` | logged in, **active** account, no person yet (not even a deleted one) | creates a pending claim and returns its id. The person must exist, not be deleted and be **unclaimed**; one pending claim per person and per account; message optional, up to 500 characters. `position` is **required when the person has no football profile and must be null otherwise** (decided 2026-12-01, step 2.6) |
+| `cancel_my_claim()` | the claimant (active account) | sets the caller's own `pending` claim to `cancelled` ("Withdraw claim"); error if there is none (added 2026-12-01, step 2.6) |
+| `review_claim(claim_id, approve, reason)` | active admin, or captain/owner of the person's **current** team (`can_manage_team(current_football_team(person_id))`) | claim must be `pending`; **nobody reviews his own claim**. Approve → set `people.account_id` and, if the claim has a `position`, create the football profile with it. Approve is **refused if** the claiming account already has a person (even a deleted one), the claiming account isn't active, or the person was deleted or claimed meanwhile. Reject → reason required (3–500 characters), shown to the claimant |
+| `reviewable_claims(team_id)` | logged in | read-only, for the review queues: the `pending` claims the caller may review (`team_id` given → claims on people **currently** on that team, for its managers or an admin; null → every pending claim, admins only, else empty). Returns claim id, message, position, created_at, the person (id, name, batch, photo path, has football profile, current team id) and the claimant's login `display_name`; the login `email` **only for admins** (null otherwise). Needed because captains can't read `accounts` (added 2026-12-01, step 2.6) |
 | `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; name (2–60 characters, unique among pending and active teams) and short name required (short name 3–4 letters); logo, jersey, colour optional; does **not** add the owner to the squad; returns the new team's id. **Images are uploaded after the team exists** (an owner may only write inside `{team_id}/`, section 8), so the server action calls `register_team` with null paths, uploads, then `update_team`; the same for `admin_create_team` (decided 2026-12-01) |
 | `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; name and short name required; logo, jersey, colour optional |
 | `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field; **refused unless the team is `pending` or `active`** (decided 2026-12-01) |
@@ -604,7 +607,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | people | public (`deleted_at is null`) | functions only (`create_football_id`, `update_my_profile`, `admin_*`, `add_unclaimed_player`, …) |
 | people_private | self, admin | functions only |
 | football_profiles | public, **except profiles of deleted people** (`deleted_at` set) | functions only (`update_my_profile`, `set_card_photo`, `add_unclaimed_player`, admin functions) |
-| claims | claimant, reviewers (admin / managers of that person's team) | functions only |
+| claims | claimant, reviewers (admin / managers of that person's **current** team) | functions only (`submit_claim`, `cancel_my_claim`, `review_claim`, `create_football_id`) |
 | teams | public: `active`; requester + admin: all | functions only (owner and admin edit every field via `update_team`) |
 | team_members | public | functions only |
 | invites | invited person, team managers, admin | functions only |

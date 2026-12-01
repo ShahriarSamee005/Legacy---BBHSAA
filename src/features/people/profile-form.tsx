@@ -5,6 +5,14 @@ import { useState, useSyncExternalStore, useTransition, type ReactNode } from "r
 import { Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +31,11 @@ type ProfileFormProps = {
   defaultValues: ProfileFormValues;
   /** Server action. Leave out for a non-submitting preview (/dev/design). */
   action?: (values: ProfileFormValues) => Promise<ProfileActionResult>;
+  /**
+   * Create mode with a pending claim: the name of the claimed profile. Saving first asks to
+   * confirm, since creating the ID cancels the claim (appflow.md 2, design.md 11.2).
+   */
+  pendingClaimFor?: string;
 };
 
 function Field({
@@ -61,8 +74,9 @@ function Field({
 /** false while server-rendered / before the page is ready, true once it runs in the browser. */
 const subscribeNothing = () => () => {};
 
-export function ProfileForm({ mode, defaultValues, action }: ProfileFormProps) {
+export function ProfileForm({ mode, defaultValues, action, pendingClaimFor }: ProfileFormProps) {
   const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   // Fields and button stay disabled until the page is ready: typing earlier would be reset when the
@@ -86,8 +100,9 @@ export function ProfileForm({ mode, defaultValues, action }: ProfileFormProps) {
   const describe = (field: keyof ProfileFormValues, hasHint = false) =>
     errors[field] ? `${field}-error` : hasHint ? `${field}-hint` : undefined;
 
-  const onSubmit = handleSubmit(() => {
+  function save() {
     if (!action) return;
+    setConfirming(false);
     setFormError(null);
     setSaved(false);
     // send the raw values: the server action validates them again
@@ -104,6 +119,11 @@ export function ProfileForm({ mode, defaultValues, action }: ProfileFormProps) {
         setError(field as keyof ProfileFormValues, { type: "server", message });
       }
     });
+  }
+
+  const onSubmit = handleSubmit(() => {
+    if (mode === "create" && pendingClaimFor) setConfirming(true);
+    else save();
   });
 
   return (
@@ -224,6 +244,28 @@ export function ProfileForm({ mode, defaultValues, action }: ProfileFormProps) {
           </p>
         </div>
       </fieldset>
+
+      {pendingClaimFor && (
+        <Dialog open={confirming} onOpenChange={setConfirming}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-semibold">Create your own ID?</DialogTitle>
+              <DialogDescription className="text-[15px]">
+                This cancels your claim for {pendingClaimFor}. If you really are that player, an
+                admin can merge the two profiles later.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+                Keep my claim
+              </Button>
+              <Button type="button" onClick={save}>
+                Create my ID
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </form>
   );
 }

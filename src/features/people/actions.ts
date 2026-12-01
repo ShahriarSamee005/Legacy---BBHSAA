@@ -102,9 +102,10 @@ export async function updateMyProfile(values: ProfileFormValues): Promise<Profil
 }
 
 // ---------------------------------------------------------------------------------------------
-// PersonSearch (design.md 10.6): name search for the admin's owner picker (appflow.md 4b) and,
-// from 2.6, the onboarding claim search. Reads only public columns through the caller's client,
-// so RLS hides deleted profiles; phone numbers are never read.
+// PersonSearch (design.md 10.6): name search for the admin's owner picker (appflow.md 4b) and the
+// onboarding claim search (appflow.md 2: unclaimed only, optional batch; step 2.6). Reads only
+// public columns through the caller's client, so RLS hides deleted profiles; phone numbers are
+// never read.
 
 export type PersonSearchResult = {
   id: string;
@@ -112,6 +113,8 @@ export type PersonSearchResult = {
   batchYear: number | null;
   photoUrl: string | null;
   claimed: boolean;
+  /** false = no football profile yet (an unclaimed owner); claiming it asks for a position */
+  hasFootballProfile: boolean;
   /** the team he currently plays football for, if any */
   team: { name: string; shortName: string; primaryColor: string; logoUrl: string | null } | null;
 };
@@ -126,6 +129,7 @@ type SearchRow = {
   batch_year: number | null;
   photo_path: string | null;
   account_id: string | null;
+  football_profiles: { person_id: string } | null;
   team_members: {
     left_at: string | null;
     teams: {
@@ -137,18 +141,32 @@ type SearchRow = {
   }[];
 };
 
-export async function searchPeople(query: string): Promise<PersonSearchResult[]> {
+export type PersonSearchOptions = {
+  /** only profiles nobody has claimed (the onboarding claim search) */
+  unclaimedOnly?: boolean;
+  /** only this school batch */
+  batch?: number | null;
+};
+
+export async function searchPeople(
+  query: string,
+  options: PersonSearchOptions = {},
+): Promise<PersonSearchResult[]> {
   const term = typeof query === "string" ? query.trim().slice(0, 80) : "";
   if (term.length < PERSON_SEARCH_MIN) return [];
+  const batch = Number.isInteger(options?.batch) ? (options.batch as number) : null;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let search = supabase
     .from("people")
     .select(
-      "id, full_name, batch_year, photo_path, account_id, team_members(left_at, teams(name, short_name, primary_color, logo_path))",
+      "id, full_name, batch_year, photo_path, account_id, football_profiles(person_id), team_members(left_at, teams(name, short_name, primary_color, logo_path))",
     )
     .ilike("full_name", `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
-    .is("team_members.left_at", null)
+    .is("team_members.left_at", null);
+  if (options?.unclaimedOnly === true) search = search.is("account_id", null);
+  if (batch !== null) search = search.eq("batch_year", batch);
+  const { data, error } = await search
     .order("full_name")
     .limit(PERSON_SEARCH_LIMIT)
     .returns<SearchRow[]>();
@@ -162,6 +180,7 @@ export async function searchPeople(query: string): Promise<PersonSearchResult[]>
       batchYear: row.batch_year,
       photoUrl: avatarUrl(row.photo_path),
       claimed: row.account_id !== null,
+      hasFootballProfile: row.football_profiles !== null,
       team: team
         ? {
             name: team.name,

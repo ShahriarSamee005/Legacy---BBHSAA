@@ -1,22 +1,35 @@
-import { ChevronRight, Shield } from "lucide-react";
+import { ChevronRight, FileCheck, Shield } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AdminTeamItem } from "@/features/administration/approval-item";
 import { getAdminCounts, getAdminTeams } from "@/features/administration/queries";
+import { getReviewableClaims } from "@/features/people/claim-queries";
+import { ClaimReviewItem } from "@/features/people/claim-review-item";
 
-// Admin home (design.md 11.4, appflow.md 12): count tiles, then the queue lists. Step 2.3 adds
-// pending teams; pending claims (2.6), open reports (5.1) and today's matches (3.x) come with
-// their steps. People and Blocked emails stay in the admin tabs.
+// Admin home (design.md 11.4, appflow.md 12): count tiles, then the queue lists. Pending teams
+// (2.3) and pending claims (2.6, every pending claim except the admin's own); open reports (5.1)
+// and today's matches (3.x) come with their steps. People and Blocked emails stay in the admin
+// tabs.
 export default async function AdminHomePage() {
-  const [counts, pendingTeams] = await Promise.all([getAdminCounts(), getAdminTeams("pending")]);
+  const [counts, pendingTeams, pendingClaims] = await Promise.all([
+    getAdminCounts(),
+    getAdminTeams("pending"),
+    getReviewableClaims(null),
+  ]);
   const tiles = [
     {
       href: "/admin/teams?status=pending",
       label: "Pending teams",
       count: counts.pendingTeams,
       icon: Shield,
+    },
+    {
+      href: "/admin#pending-claims",
+      label: "Pending claims",
+      count: pendingClaims.length,
+      icon: FileCheck,
     },
   ];
 
@@ -57,6 +70,27 @@ export default async function AdminHomePage() {
               {pendingTeams.map((team) => (
                 <li key={team.id}>
                   <AdminTeamItem team={team} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          id="pending-claims"
+          aria-labelledby="pending-claims-heading"
+          className="flex scroll-mt-20 flex-col gap-3"
+        >
+          <h2 id="pending-claims-heading" className="font-display text-xl font-bold">
+            Pending claims
+          </h2>
+          {pendingClaims.length === 0 ? (
+            <EmptyState message="No claims waiting for review." />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {pendingClaims.map((claim) => (
+                <li key={claim.id}>
+                  <ClaimReviewItem claim={claim} />
                 </li>
               ))}
             </ul>

@@ -51,6 +51,7 @@ const PEOPLE: PersonSearchResult[] = [
     batchYear: 2012,
     photoUrl: null,
     claimed: true,
+    hasFootballProfile: true,
     team: { name: "Blue Bird Old Boys", shortName: "BBOB", primaryColor: "#8B1E3F", logoUrl: null },
   },
   {
@@ -59,6 +60,7 @@ const PEOPLE: PersonSearchResult[] = [
     batchYear: 2016,
     photoUrl: null,
     claimed: false,
+    hasFootballProfile: true,
     team: null,
   },
   {
@@ -67,6 +69,7 @@ const PEOPLE: PersonSearchResult[] = [
     batchYear: null,
     photoUrl: null,
     claimed: false,
+    hasFootballProfile: true,
     team: null,
   },
 ];

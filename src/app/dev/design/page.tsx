@@ -44,6 +44,7 @@ import { TeamBadge, TEAM_BADGE_SIZES } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
+import { ClaimReviewSamples, ClaimSearchSample, ClaimStatusCardSamples } from "./claim-samples";
 import {
   ImageUploadSample,
   OwnerPickerSample,
@@ -444,6 +445,21 @@ export default function DesignPage() {
             />
           </div>
         </Sample>
+        <Sample label="Create with a pending claim (Create asks to confirm; saving is off)">
+          <div className="max-w-xl">
+            <ProfileForm
+              mode="create"
+              pendingClaimFor="Rahim Chowdhury"
+              defaultValues={{
+                fullName: "Rahim Chowdhury",
+                nickname: "",
+                batchYear: "2012",
+                position: "DEF",
+                phone: "",
+              }}
+            />
+          </div>
+        </Sample>
       </Section>
 
       <Section title="Teams">
@@ -735,6 +751,21 @@ export default function DesignPage() {
               }}
             />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Claims">
+        <p className="text-text-muted">
+          Step 2.6 (appflow.md 2–3). Sample data: sending, withdrawing and reviewing are off.
+        </p>
+        <Sample label="ClaimSearch (onboarding step 1): try “rahim”, pick the owner to see the position step">
+          <ClaimSearchSample />
+        </Sample>
+        <Sample label="ClaimStatusCard: pending, approved, rejected with reason, cancelled (profile gone)">
+          <ClaimStatusCardSamples />
+        </Sample>
+        <Sample label="ClaimReviewItem: a squad player (captain view, no email); an owner with no position (admin view)">
+          <ClaimReviewSamples />
         </Sample>
       </Section>
 

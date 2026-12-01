@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, LogOut, Shield, ShieldCheck, UserRound } from "lucide-react";
+import { FileCheck, Mail, LogOut, Shield, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -75,6 +75,12 @@ export function AccountMenu({ account }: { account: SignedInAccount }) {
           <Link href="/me/teams">
             <Shield aria-hidden strokeWidth={1.75} />
             My teams
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="min-h-11">
+          <Link href="/me/claims">
+            <FileCheck aria-hidden strokeWidth={1.75} />
+            Claims
           </Link>
         </DropdownMenuItem>
         {account.isAdmin && (

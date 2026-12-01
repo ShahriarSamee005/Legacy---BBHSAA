@@ -85,7 +85,7 @@ flowchart TD
     B2 -- no --> C[Account created / logged in<br/>same email = same account]
     C --> D{Account already linked to a person?}
     D -- yes --> Z[Go to Home]
-    D -- no --> E[Onboarding: 'Are you already in the app?'<br/>Search by name + batch]
+    D -- no --> E[Onboarding: 'Has someone already added you?'<br/>Search unclaimed profiles by name + batch]
     E --> F{Found an unclaimed profile that's me?}
     F -- yes --> G[Send claim request]
     G --> H[Claim pending — wait screen<br/>can browse the app meanwhile]
@@ -106,6 +106,13 @@ flowchart TD
 - If the user skips the search and creates a new ID while an unclaimed match exists, admins can **merge** them later [A6].
 - **When onboarding shows:** right after sign-in, an account with no football ID goes to `/onboarding`; `/me` also sends it there. Other pages stay browsable. `/onboarding` for an account that already has an ID goes to its own profile, except **`/onboarding?step=photo`**: the card photo step (2a). Creating the ID goes there; **Save** or **Skip for now** then goes to the player's profile. Later photo changes use **Change card photo** on `/me`.
 - A user **can** create a new ID while his claim is pending. Before saving, he's asked to confirm: *"This cancels your claim for {name}."* Creating the ID sets the claim to **cancelled**; if he really was that player, admins merge the two profiles later [A6].
+
+**Steps: claim an existing profile** (decided 2026-12-01, step 2.6)
+1. `/onboarding` step 1: *"Has someone already added you?"* Search by name (2+ letters) with an optional **batch** filter. Only **unclaimed**, not deleted profiles are listed (avatar, name, batch, current team). Below the results: **None of these are me → Create my football ID** (`/onboarding?step=create`).
+2. **This is me** opens the claim form: the chosen profile, an optional message (up to 500 characters, e.g. *"I'm Rahim from batch 2012"*) and, **only if the profile has no football profile yet** (an unclaimed owner an admin created), the position tiles (required). **Send claim request** → `submit_claim`.
+3. While the claim is pending, `/onboarding` shows the **wait screen**: the claim's status card, who reviews it (the team's captain/owner or an admin), **Withdraw claim** (`cancel_my_claim`) and **Create my own ID instead** (goes to the create form, which asks to confirm first). The rest of the app stays browsable.
+4. Approved → the account is linked to the profile; `/onboarding` then goes to his profile and `/me` works. A rejected claim shows above the search on `/onboarding` with its reason; he can claim again or create his own ID.
+- `/me/claims` lists all his claims, newest first (pending, approved, rejected with reason, cancelled), with **Withdraw** on the pending one. It works before he has a football ID.
 
 ### 2a. Card photo: auto-fit and background removal [P8–P10]
 All of this runs **on the phone**, before upload.
@@ -154,6 +161,9 @@ flowchart LR
 - A claim is **cancelled** automatically if the claimant creates his own football ID first (section 2); a cancelled claim drops out of every review queue.
 - Approval is refused if the claiming account already has a profile.
 - Once a profile is claimed, the user can edit it; existing stats and memberships stay.
+- **Where reviewers see them:** the **Claims** tab on `/teams/[id]/manage` (owner, captain, admin) lists pending claims for profiles **currently** on that team; `/admin` lists every pending claim. Each row shows the profile (photo, name, batch) beside the claimant (login name, message, and the login email for admins only) → **Approve** / **Reject** (reason, 3–500 characters, shown to the claimant).
+- Nobody can review his own claim. The claimant can **withdraw** a pending claim (→ `cancelled`).
+- If the claim carries a position (the profile had no football profile), approval creates the football profile with it (decided 2026-12-01, step 2.6).
 
 ---
 

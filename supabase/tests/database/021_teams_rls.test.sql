@@ -145,7 +145,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "a2000000-0000-0000-0000-0000000000e0", "role": "authenticated"}', true);
 select is((select count(*)::int from public.teams where id::text like 'c2000000-%'), 4, 'an admin sees every team');
-select is((select count(*)::int from public.invites), 2, 'an admin sees every invite');
+select is((select count(*)::int from public.invites where id::text like 'd2000000-%'), 2, 'an admin sees every invite');
 select is(public.can_manage_team('c2000000-0000-0000-0000-000000000002'), true, 'an admin manages every team');
 select is(public.is_team_owner('c2000000-0000-0000-0000-000000000002'), false, 'without owning it');
 select throws_ok(

@@ -7,6 +7,8 @@ import { cache, type ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TeamBadge } from "@/components/shared/team-badge";
 import { getSignedInAccount } from "@/features/authentication/current-account";
+import { getReviewableClaims, type ReviewableClaim } from "@/features/people/claim-queries";
+import { ClaimReviewItem } from "@/features/people/claim-review-item";
 import { avatarUrl } from "@/features/people/queries";
 import { AddPlayerSheet } from "@/features/teams/add-player-sheet";
 import { InvitePlayerSheet } from "@/features/teams/invite-player-sheet";
@@ -16,13 +18,14 @@ import { SquadManager } from "@/features/teams/squad-manager";
 import { TeamDetailsForm } from "@/features/teams/team-details-form";
 import { cn } from "@/lib/utils";
 
-// /teams/[id]/manage (appflow.md 5, 6; design.md 11.3): tabs Squad · Invites · Team (Team: owner
-// and admin only). Claims arrive in 2.6. Owner, captain or admin; everyone else gets a 404 (no
-// loading.tsx here, so the 404 status stays real). A pending team opens on the Team tab; its
-// squad and invites wait for approval (plan.md 2.5 decision).
+// /teams/[id]/manage (appflow.md 3, 5, 6; design.md 11.3): tabs Squad · Invites · Claims · Team
+// (Team: owner and admin only). Claims lists pending claims on the team's current players (2.6).
+// Owner, captain or admin; everyone else gets a 404 (no loading.tsx here, so the 404 status stays
+// real). A pending team opens on the Team tab; its squad, invites and claims wait for approval
+// (plan.md 2.5 decision).
 const loadTeam = cache(getManageTeam);
 
-type Tab = "squad" | "invites" | "team";
+type Tab = "squad" | "invites" | "claims" | "team";
 
 export async function generateMetadata({
   params,
@@ -86,7 +89,9 @@ export default async function ManageTeamPage({
   const canEditDetails = team.role.isOwner || team.role.isAdmin;
   const pending = team.status === "pending";
   const requested = (await searchParams).tab;
-  const tabs: Tab[] = canEditDetails ? ["squad", "invites", "team"] : ["squad", "invites"];
+  const tabs: Tab[] = canEditDetails
+    ? ["squad", "invites", "claims", "team"]
+    : ["squad", "invites", "claims"];
   const tab: Tab =
     typeof requested === "string" && (tabs as string[]).includes(requested)
       ? (requested as Tab)
@@ -94,9 +99,11 @@ export default async function ManageTeamPage({
         ? "team"
         : "squad";
   const base = `/teams/${team.id}/manage`;
+  const claims = pending ? [] : await getReviewableClaims(team.id);
   const labels: Record<Tab, string> = {
     squad: `Squad (${team.squad.length})`,
     invites: team.invites.length ? `Invites (${team.invites.length})` : "Invites",
+    claims: claims.length ? `Claims (${claims.length})` : "Claims",
     team: "Team",
   };
 
@@ -157,6 +164,7 @@ export default async function ManageTeamPage({
       <div className="page-container flex flex-col gap-5">
         {tab === "squad" && <SquadTab team={team} />}
         {tab === "invites" && <InvitesTab team={team} />}
+        {tab === "claims" && <ClaimsTab team={team} claims={claims} />}
         {tab === "team" && canEditDetails && (
           <div className="max-w-xl">
             <TeamDetailsForm
@@ -258,6 +266,29 @@ function InvitesTab({ team }: { team: ManageTeam }) {
             person: { ...invite.person, photoUrl: avatarUrl(invite.person.photoPath) },
           }))}
         />
+      )}
+    </>
+  );
+}
+
+function ClaimsTab({ team, claims }: { team: ManageTeam; claims: ReviewableClaim[] }) {
+  if (team.status === "pending") return <Note>{WAITING_FOR_APPROVAL}</Note>;
+  return (
+    <>
+      <p className="text-[15px] text-text-muted">
+        People who signed up and say they&apos;re one of your players who isn&apos;t on the app yet.
+        Approving links the profile, with its stats and squad place, to their account.
+      </p>
+      {claims.length === 0 ? (
+        <EmptyState message="No claims waiting. When someone claims a player in your squad, it shows here." />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {claims.map((claim) => (
+            <li key={claim.id}>
+              <ClaimReviewItem claim={claim} />
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

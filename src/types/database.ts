@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"claims": {
                   Row: {
-                    "account_id": string,"created_at": string,"id": string,"message": string | null,"person_id": string,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["claim_status"]
+                    "account_id": string,"created_at": string,"id": string,"message": string | null,"person_id": string,"position": Database["public"]['Enums']["football_position"] | null,"reject_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["claim_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"created_at"?: string,"id"?: string,"message"?: string | null,"person_id": string,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["claim_status"]
+                    "account_id": string,"created_at"?: string,"id"?: string,"message"?: string | null,"person_id": string,"position"?: Database["public"]['Enums']["football_position"] | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["claim_status"]
                   }
                   Update: {
-                    "account_id"?: string,"created_at"?: string,"id"?: string,"message"?: string | null,"person_id"?: string,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["claim_status"]
+                    "account_id"?: string,"created_at"?: string,"id"?: string,"message"?: string | null,"person_id"?: string,"position"?: Database["public"]['Enums']["football_position"] | null,"reject_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["claim_status"]
                   }
                   Relationships: [
                     {
@@ -336,6 +336,9 @@ isOneToOne: false
 "cancel_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
+"cancel_my_claim":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "create_football_id":
 { Args: { "p_batch_year": number,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
                            },
@@ -372,8 +375,16 @@ isOneToOne: false
 "respond_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
                            },
+"review_claim":
+{ Args: { "p_approve": boolean,"p_claim_id": string,"p_reason": string }; Returns: undefined
+                           },
 "review_team":
 { Args: { "p_approve": boolean,"p_reason": string,"p_team_id": string }; Returns: undefined
+                           },
+"reviewable_claims":
+{ Args: { "p_team_id": string }; Returns: {
+              "claim_id": string,"claim_position": Database["public"]['Enums']["football_position"],"claimant_email": string,"claimant_name": string,"created_at": string,"message": string,"person_batch_year": number,"person_id": string,"person_name": string,"person_photo_path": string,"person_position": Database["public"]['Enums']["football_position"],"person_team_id": string
+            }[]
                            },
 "set_captain":
 { Args: { "p_person_id": string,"p_team_id": string }; Returns: undefined
@@ -386,6 +397,9 @@ isOneToOne: false
                            },
 "set_player_position":
 { Args: { "p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
+                           },
+"submit_claim":
+{ Args: { "p_message": string,"p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
                            },
 "update_my_profile":
 { Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
