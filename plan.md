@@ -107,16 +107,18 @@ flowchart LR
 **Not in this phase:** teams, claims, stats, sharing, reports (5.1).
 
 ### Gate 1
-- [ ] Sign up with **Google** and with **Facebook** on a real Android phone and a real iPhone
-- [ ] Same email via both providers → **one** `auth.users` row with two identities (check in Supabase); a second profile can't be created
-- [ ] If linking ever produces a second user with the same email, the trigger blocks it cleanly (no sign-up crash)
-- [ ] A Facebook login with no email (phone-only account) ends on the "use Google" screen, whether Supabase rejects it at the callback or the trigger blocks it
-- [ ] Admin deletes a test profile → the profile disappears everywhere, its email **can't sign in again**; unblock → sign-in works again
-- [ ] Unlink + block on a profile keeps the profile (unclaimed) and blocks the email
-- [ ] Photo step: a normal selfie, a far-away full-body shot, a group photo, no face (a back view), a tiny photo, and a busy background. Each gives a usable card or a clear fallback
-- [ ] `PlayerCard` side by side with `card-mock.html`: same layout, sizes and colours
-- [ ] RLS tests: a user can't edit another person's profile or see another person's phone number; a blocked account can't write anything
-- [ ] Phone numbers never show up in public pages or API responses
+Passed 2026-12-01: real-device checks on the live site (`legacy-bbhsaa.vercel.app`) by the project owner; automated checks as noted.
+
+- [x] Sign up with **Google** and with **Facebook** on a real Android phone and a real iPhone (on the live site, 2026-12-01)
+- [x] Same email via both providers → **one** `auth.users` row with two identities (check in Supabase); a second profile can't be created
+- [x] If linking ever produces a second user with the same email, the trigger blocks it cleanly (no sign-up crash) (pgTAP `010_signup_trigger`, `016_admin_moderation`; live linking merged the accounts as intended)
+- [x] A Facebook login with no email (phone-only account) ends on the "use Google" screen, whether Supabase rejects it at the callback or the trigger blocks it
+- [x] Admin deletes a test profile → the profile disappears everywhere, its email **can't sign in again**; unblock → sign-in works again
+- [x] Unlink + block on a profile keeps the profile (unclaimed) and blocks the email
+- [x] Photo step: a normal selfie, a far-away full-body shot, a group photo, no face (a back view), a tiny photo, and a busy background. Each gives a usable card or a clear fallback
+- [x] `PlayerCard` side by side with `card-mock.html`: same layout, sizes and colours (step 1.6: 0.2–0.3% pixel difference, all glyph edges; plus the agreed plate-line exception, `design.md` 8)
+- [x] RLS tests: a user can't edit another person's profile or see another person's phone number; a blocked account can't write anything (pgTAP `011`–`016`)
+- [x] Phone numbers never show up in public pages or API responses
 
 ---
 
