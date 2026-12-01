@@ -194,7 +194,7 @@ create unique index one_pending_claim_per_account
 | id | uuid PK | |
 | sport | sport not null default 'football' | |
 | name | text not null | |
-| short_name | text not null | 3–4 letters, for scoreboards and the no-logo shield. **Required** (decided 2026-12-01) |
+| short_name | text not null | 3–4 letters, for scoreboards and the no-logo shield. **Required** (decided 2026-12-01). Letters only, stored **upper-case**: `check (short_name ~ '^[A-Z]{3,4}$')`; the functions upper-case it (decided 2026-12-01, step 2.1) |
 | logo_path | text null | Storage path in `team-logos`; **optional** everywhere, can be added later |
 | jersey_path | text null | Storage path in `team-jerseys`; optional |
 | primary_color | text not null default '#2460A8' | hex, `check (primary_color ~ '^#[0-9A-Fa-f]{6}$')`; optional in forms (default used); readable text colour is computed in the app |
@@ -487,6 +487,8 @@ Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player
 
 **How the triggers get the actor and reason** (step 1.8): `actor` is `auth.uid()`. A function that needs a reason stores it for its own transaction with `set_config('app.audit_reason', reason, true)`; the triggers read it with `current_setting('app.audit_reason', true)`. Identity actions (1.8): `person.delete` (`deleted_at` set), `person.unlink` (`account_id` cleared), `person.photo_remove` (`photo_path` cleared by an admin), `account.block` / `account.unblock` (`status` changed), `email.block` / `email.unblock` (`blocked_emails` insert / delete), `claim.<status>` (a claim created or its status changed). `prd.md` 6.5: every admin action is logged with its reason.
 
+**Team actions** (step 2.1): `team.<status>` (a team created or its status changed: `team.pending`, `team.active`, `team.rejected`, `team.archived`), `team.update` (name, short name, logo, jersey or colour changed), `team.captain` (`captain_person_id` changed), `team.owner` (`owner_person_id` changed, e.g. reassigned by `admin_delete_profile`), `membership.add` / `membership.end` (`team_members` insert / `left_at` set), `invite.<status>` (an invite created or its status changed), `person.position` (`football_profiles.position` changed by someone other than the player, via `set_player_position`).
+
 #### `operation_keys`
 Idempotency for the match console's offline queue (see `teckstack.md` 6.2).
 | Column | Type | Notes |
@@ -548,20 +550,21 @@ Every write that touches several rows or needs a permission check goes through a
 |---|---|---|
 | `create_football_id(full_name, nickname, batch, position, phone)` | logged in, **active** account, no person yet (a pending claim is allowed) | creates `people` (linked to caller) + `football_profiles` + `people_private` (phone optional) and **returns the new person's id**; same field rules as `update_my_profile`; **sets the caller's pending claim, if any, to `cancelled`** (the app asks him to confirm first) |
 | `update_my_profile(full_name, nickname, batch, position, bio, phone)` | the person (active account) | updates own `people`, `football_profiles`, `people_private`; the only way users edit their profile. **Saves every field at once** (the `/me` form sends them all); an empty optional field clears it; full name and position are required |
-| `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app); no football profile |
-| `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; team managers or admin for unclaimed players (team managers added in 2.1) | saves `people.photo_path` and the `football_profiles` card fields; the triggers bump `card_version`. Refused unless: the caller's account is active; the person exists, isn't deleted and has a football profile; `photo_path` is `{person_id}/{uuid}.webp` and `cutout_path` is null or `{person_id}/{same uuid}-cutout.png`; both files exist in `avatars`; mode `cutout` has a cut-out; `crop` is null or exactly `{x, y, zoom}` with `x`, `y` in 0–1 and `zoom` in 1–3 (`design.md` 8.5) |
+| `admin_create_person(full_name, batch, phone)` | admin | creates an unclaimed person (e.g. an owner who won't use the app) + its `people_private` row; no football profile; same field rules as `create_football_id`; returns the new person's id |
+| `set_card_photo(person_id, photo_path, cutout_path, mode, crop)` | the person; admin for unclaimed players; owner / captain of the team an unclaimed player is a **current** member of (added in 2.1) | saves `people.photo_path` and the `football_profiles` card fields; the triggers bump `card_version`. Refused unless: the caller's account is active; the person exists, isn't deleted and has a football profile; `photo_path` is `{person_id}/{uuid}.webp` and `cutout_path` is null or `{person_id}/{same uuid}-cutout.png`; both files exist in `avatars`; mode `cutout` has a cut-out; `crop` is null or exactly `{x, y, zoom}` with `x`, `y` in 0–1 and `zoom` in 1–3 (`design.md` 8.5) |
 | `submit_claim(person_id, message)` | logged in, **active** account, no person yet | creates pending claim |
 | `review_claim(claim_id, approve, reason)` | admin, or captain/owner of the person's current team | claim must be `pending`; approve → set `people.account_id` (**refused if the claiming account already has a person**); reject → reason |
-| `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; name and short name required (short name 3–4 letters); logo, jersey, colour optional; does **not** add the owner to the squad |
+| `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; name (2–60 characters, unique among pending and active teams) and short name required (short name 3–4 letters); logo, jersey, colour optional; does **not** add the owner to the squad; returns the new team's id. **Images are uploaded after the team exists** (an owner may only write inside `{team_id}/`, section 8), so the server action calls `register_team` with null paths, uploads, then `update_team`; the same for `admin_create_team` (decided 2026-12-01) |
 | `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; name and short name required; logo, jersey, colour optional |
-| `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field |
-| `review_team(team_id, approve, reason)` | admin | pending → active / rejected |
-| `set_captain(team_id, person_id)` | owner, admin | checks current membership |
-| `invite_player(team_id, person_id)` | captain, owner, admin | person must be a claimed free agent |
-| `respond_invite(invite_id, accept)` | invited person | accept → create membership, cancel his other pending invites |
-| `add_unclaimed_player(team_id, full_name, batch, position, jersey)` | captain, owner, admin | creates person + profile + membership |
-| `remove_member(team_id, person_id)` / `leave_team(team_id)` | captain, owner, admin / self | sets `left_at`, `end_reason`; clears captain if needed |
-| `set_jersey(team_id, person_id, number)` | captain, owner, admin | |
+| `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field; **refused unless the team is `pending` or `active`** (decided 2026-12-01) |
+| `review_team(team_id, approve, reason)` | admin | pending → active / rejected; a reject needs a reason (3–500 characters), shown to the requester |
+| `set_captain(team_id, person_id)` | owner, admin | checks current membership; **`person_id` null clears the captain** (decided 2026-12-01); team must be `active` or `pending` |
+| `invite_player(team_id, person_id)` | captain, owner, admin | person must be a **claimed** (has an account), not deleted **free agent** (no current membership in that sport); the team must be `active`; one pending invite per team and person. A blocked invitee is stopped when he tries to accept (`is_active()`) |
+| `cancel_invite(invite_id)` | captain, owner, admin | withdraws a `pending` invite → `cancelled` (appflow 6a; added 2026-12-01, step 2.1) |
+| `respond_invite(invite_id, accept)` | invited person | accept → create membership, cancel his other pending invites. Refused with an error if he is no longer a free agent (in practice accepting another invite already cancelled this one); refused if the team is no longer `active` |
+| `add_unclaimed_player(team_id, full_name, batch, position, jersey)` | captain, owner, admin | creates person + profile + membership; team must be `active`; **jersey optional** (decided 2026-12-01; appflow 6d flags missing numbers); same name and batch rules as `create_football_id`; `created_by` / `added_by` = caller |
+| `remove_member(team_id, person_id)` / `leave_team(team_id)` | captain, owner, admin / self | sets `left_at`, `end_reason` (`removed` / `left`); clears captain if needed |
+| `set_jersey(team_id, person_id, number)` | captain, owner, admin | number 0–99 or null; must be unique in the current squad |
 | `set_player_position(person_id, position)` | admin, or owner/captain of the person's current team | updates `football_profiles.position` (the player changes his own via `update_my_profile`); the trigger bumps `card_version`; audit log |
 | `merge_people(keep_id, drop_id)` | admin | moves all references to `keep_id`, ends `drop_id` memberships with `merged` |
 | `save_team_sheet(match_id, team_id, jersey_numbers[], photo_path)` | admin | maps numbers → current squad, writes lineup with `sheet_order`, `is_starter`, position snapshot |
@@ -577,8 +580,8 @@ Every write that touches several rows or needs a permission check goes through a
 | `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
 | `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
 | `admin_remove_photo(person_id, reason)` | admin | clears the photo fields (`photo_path`, cut-out, crop; mode back to `cutout`), bumps `card_version`, resolves the person's open photo reports (5.1). The files are deleted by the calling server action (below) |
-| `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships, clears captain/owner links (owned teams go to the admin to reassign), blocks the linked account and adds its email to `blocked_emails`, resolves the reports. Phase 1: works on unclaimed profiles too (then there's no account to block); clears the photo fields; the files are deleted by the calling server action |
-| `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports. Needs a claimed profile. Phase 1 (no match history yet): offered alongside delete |
+| `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships (`end_reason = 'removed'`), cancels his pending invites, clears captain links, **reassigns the teams he owned to the acting admin's own person** (`owner_person_id` is not null; the admin then hands them to the right owner; decided 2026-12-01), blocks the linked account and adds its email to `blocked_emails`, resolves the reports. Phase 1: works on unclaimed profiles too (then there's no account to block); clears the photo fields; the files are deleted by the calling server action |
+| `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports. Needs a claimed profile. **Memberships, captaincy and owned teams stay** with the (now unclaimed) profile, since its history is kept for the real player (decided 2026-12-01). Phase 1 (no match history yet): offered alongside delete |
 | `admin_unblock_email(email, reason)` | admin | removes from `blocked_emails`, sets the matching account back to `active`, and **detaches a deleted profile from that account** (`account_id = null`), so the person can start fresh with a new football ID (`create_football_id` refuses while any profile, even a deleted one, is linked) |
 
 | `admin_blocked_list()` | admin | read-only, for `/admin/blocked`: every row of `blocked_emails` with the blocking admin's name and the linked profile's name (also when that profile is deleted, which the `people` RLS hides even from admins) and whether it's deleted |
@@ -591,7 +594,7 @@ Every write function used by the match console takes an optional `operation_key 
 
 ## 7. Row-level security summary
 
-Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin).
+Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin), `current_football_team(person_id)` (the team a person currently plays football for, or null; step 2.1).
 
 | Table | Read | Insert / Update / Delete |
 |---|---|---|

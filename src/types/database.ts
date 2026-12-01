@@ -141,6 +141,38 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"invites": {
+                  Row: {
+                    "created_at": string,"id": string,"invited_by": string | null,"person_id": string,"responded_at": string | null,"status": Database["public"]['Enums']["invite_status"],"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"invited_by"?: string | null,"person_id": string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invite_status"],"team_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"invited_by"?: string | null,"person_id"?: string,"responded_at"?: string | null,"status"?: Database["public"]['Enums']["invite_status"],"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invites_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"people": {
                   Row: {
                     "account_id": string | null,"batch_year": number | null,"created_at": string,"created_by": string | null,"delete_reason": string | null,"deleted_at": string | null,"deleted_by": string | null,"full_name": string,"id": string,"nickname": string | null,"photo_path": string | null,"updated_at": string
@@ -193,16 +225,95 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"team_members": {
+                  Row: {
+                    "added_by": string | null,"end_reason": Database["public"]['Enums']["membership_end"] | null,"id": string,"jersey_number": number | null,"joined_at": string,"left_at": string | null,"person_id": string,"sport": Database["public"]['Enums']["sport"],"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"end_reason"?: Database["public"]['Enums']["membership_end"] | null,"id"?: string,"jersey_number"?: number | null,"joined_at"?: string,"left_at"?: string | null,"person_id": string,"sport": Database["public"]['Enums']["sport"],"team_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"end_reason"?: Database["public"]['Enums']["membership_end"] | null,"id"?: string,"jersey_number"?: number | null,"joined_at"?: string,"left_at"?: string | null,"person_id"?: string,"sport"?: Database["public"]['Enums']["sport"],"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_members_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_members_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "captain_person_id": string | null,"created_at": string,"id": string,"jersey_path": string | null,"logo_path": string | null,"name": string,"owner_person_id": string,"primary_color": string,"reject_reason": string | null,"requested_by": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"short_name": string,"sport": Database["public"]['Enums']["sport"],"status": Database["public"]['Enums']["team_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "captain_person_id"?: string | null,"created_at"?: string,"id"?: string,"jersey_path"?: string | null,"logo_path"?: string | null,"name": string,"owner_person_id": string,"primary_color"?: string,"reject_reason"?: string | null,"requested_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"short_name": string,"sport"?: Database["public"]['Enums']["sport"],"status"?: Database["public"]['Enums']["team_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "captain_person_id"?: string | null,"created_at"?: string,"id"?: string,"jersey_path"?: string | null,"logo_path"?: string | null,"name"?: string,"owner_person_id"?: string,"primary_color"?: string,"reject_reason"?: string | null,"requested_by"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"short_name"?: string,"sport"?: Database["public"]['Enums']["sport"],"status"?: Database["public"]['Enums']["team_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "teams_captain_person_id_fkey"
+      columns: ["captain_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_owner_person_id_fkey"
+      columns: ["owner_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "admin_blocked_list":
+            "add_unclaimed_player":
+{ Args: { "p_batch_year": number,"p_full_name": string,"p_jersey_number": number,"p_position": Database["public"]['Enums']["football_position"],"p_team_id": string }; Returns: string
+                           },
+"admin_blocked_list":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_at": string,"blocked_by_name": string,"email": string,"person_deleted": boolean,"person_id": string,"person_name": string,"reason": string
             }[]
+                           },
+"admin_create_person":
+{ Args: { "p_batch_year": number,"p_full_name": string,"p_phone": string }; Returns: string
+                           },
+"admin_create_team":
+{ Args: { "p_jersey_path": string,"p_logo_path": string,"p_name": string,"p_owner_person_id": string,"p_primary_color": string,"p_short_name": string }; Returns: string
                            },
 "admin_delete_profile":
 { Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
@@ -219,8 +330,20 @@ isOneToOne: true
 "app_timezone":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"can_manage_team":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"cancel_invite":
+{ Args: { "p_invite_id": string }; Returns: undefined
+                           },
 "create_football_id":
 { Args: { "p_batch_year": number,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
+                           },
+"current_football_team":
+{ Args: { "p_person_id": string }; Returns: string
+                           },
+"invite_player":
+{ Args: { "p_person_id": string,"p_team_id": string }; Returns: string
                            },
 "is_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -228,18 +351,51 @@ isOneToOne: true
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_team_captain":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"is_team_owner":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"leave_team":
+{ Args: { "p_team_id": string }; Returns: undefined
+                           },
 "my_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"register_team":
+{ Args: { "p_jersey_path": string,"p_logo_path": string,"p_name": string,"p_primary_color": string,"p_short_name": string }; Returns: string
+                           },
+"remove_member":
+{ Args: { "p_person_id": string,"p_team_id": string }; Returns: undefined
+                           },
+"respond_invite":
+{ Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
+                           },
+"review_team":
+{ Args: { "p_approve": boolean,"p_reason": string,"p_team_id": string }; Returns: undefined
+                           },
+"set_captain":
+{ Args: { "p_person_id": string,"p_team_id": string }; Returns: undefined
                            },
 "set_card_photo":
 { Args: { "p_crop": Json,"p_cutout_path": string,"p_mode": Database["public"]['Enums']["card_photo_mode"],"p_person_id": string,"p_photo_path": string }; Returns: undefined
                            },
+"set_jersey":
+{ Args: { "p_number": number,"p_person_id": string,"p_team_id": string }; Returns: undefined
+                           },
+"set_player_position":
+{ Args: { "p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
+                           },
 "update_my_profile":
 { Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
+                           },
+"update_team":
+{ Args: { "p_jersey_path": string,"p_logo_path": string,"p_name": string,"p_primary_color": string,"p_short_name": string,"p_team_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_position": "GK"|"DEF"|"MID"|"FWD"
+            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","team_status": "pending"|"active"|"rejected"|"archived"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -359,7 +515,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_position": ["GK", "DEF", "MID", "FWD"]
+            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"team_status": ["pending", "active", "rejected", "archived"]
           }
         }
 } as const
