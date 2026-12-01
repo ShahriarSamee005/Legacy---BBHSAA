@@ -1029,6 +1029,23 @@ Free plans only. Limits as of 2026-11 (re-check before launch):
   Vercel Analytics / Speed Insights:      Turn on only at launch (plan 5.7)
   small free allowances                   
 
+### Function region (decided 2026-12-02, step 2.8)
+
+Vercel functions run in **`icn1` (Seoul)**, the same region as the
+Supabase project, set in `vercel.json` (`"regions": ["icn1"]`). Every
+server render and server action makes several database calls, so a
+function in Washington (`iad1`, the default) paid a trans-Pacific round
+trip per call; the phone test showed `x-vercel-id: bom1::iad1`. Hobby
+allows one function region, which is all we need. If the Supabase
+project ever moves, move this region with it. The project's region in
+the Vercel dashboard must not override it (check `x-vercel-id` ends in
+`::icn1` after a deploy).
+
+Pages also start independent reads together (`Promise.all`) instead of
+one after another, and per-request reads that the layout and the page
+both need (`getSignedInAccount`, `getMyPersonId`, `isAdmin`) are
+wrapped in React `cache()` so they run once per request.
+
 ### Environment management
 
 Use separate development and production environments.

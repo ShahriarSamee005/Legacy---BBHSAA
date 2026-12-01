@@ -27,6 +27,8 @@ const loadTeam = cache(getManageTeam);
 
 type Tab = "squad" | "invites" | "claims" | "team";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/teams/[id]/manage">): Promise<Metadata> {
@@ -79,11 +81,18 @@ export default async function ManageTeamPage({
   params,
   searchParams,
 }: PageProps<"/teams/[id]/manage">) {
-  const account = await getSignedInAccount();
-  if (!account) redirect("/login");
-
   const { id } = await params;
-  const team = await loadTeam(id);
+  // independent reads run together (teckstack.md 11 "Function region"). The claims queue waits
+  // for the (cached) account, since visitors may not call it, but still runs beside the team read;
+  // it's empty for anyone who can't review this team's claims.
+  const [account, team, reviewable] = await Promise.all([
+    getSignedInAccount(),
+    loadTeam(id),
+    getSignedInAccount().then((signedIn) =>
+      signedIn && UUID.test(id) ? getReviewableClaims(id) : [],
+    ),
+  ]);
+  if (!account) redirect("/login");
   if (!team) notFound();
 
   const canEditDetails = team.role.isOwner || team.role.isAdmin;
@@ -99,7 +108,7 @@ export default async function ManageTeamPage({
         ? "team"
         : "squad";
   const base = `/teams/${team.id}/manage`;
-  const claims = pending ? [] : await getReviewableClaims(team.id);
+  const claims = pending ? [] : reviewable;
   const labels: Record<Tab, string> = {
     squad: `Squad (${team.squad.length})`,
     invites: team.invites.length ? `Invites (${team.invites.length})` : "Invites",

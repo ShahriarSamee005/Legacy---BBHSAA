@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 
 export type SignedInAccount = {
@@ -14,8 +16,9 @@ export type SignedInAccount = {
 /**
  * The signed-in user's account for the navigation, or null for visitors.
  * Blocked users never get here: proxy.ts signs them out first.
+ * Cached per request: the layout and the page both ask (teckstack.md 11 "Function region").
  */
-export async function getSignedInAccount(): Promise<SignedInAccount | null> {
+export const getSignedInAccount = cache(async (): Promise<SignedInAccount | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
@@ -37,4 +40,4 @@ export async function getSignedInAccount(): Promise<SignedInAccount | null> {
     isAdmin: account?.is_admin ?? false,
     pendingInvites: pendingInvites ?? 0,
   };
-}
+});

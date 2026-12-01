@@ -15,12 +15,15 @@ export const metadata: Metadata = {
 // /me/invites (appflow.md 1, 6a; design.md 11.2): the player's team invites, pending first, with
 // Accept / Decline; answered and cancelled ones stay listed as history.
 export default async function MyInvitesPage() {
-  const account = await getSignedInAccount();
+  // independent reads run together (teckstack.md 11 "Function region")
+  const [account, personId, invites] = await Promise.all([
+    getSignedInAccount(),
+    getMyPersonId(),
+    getMyInvites(),
+  ]);
   if (!account) redirect("/login");
-  const personId = await getMyPersonId();
   if (!personId) redirect("/onboarding");
 
-  const invites = await getMyInvites();
   const waiting = invites.filter((invite) => invite.status === "pending").length;
 
   return (

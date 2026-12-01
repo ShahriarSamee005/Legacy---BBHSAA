@@ -42,11 +42,14 @@ function OnboardingHeader() {
 // `?step=photo` (1.7): the only part an account that already has an ID can open. The card reveal
 // arrives in 4.4.
 export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
-  const account = await getSignedInAccount();
+  // independent reads run together (teckstack.md 11 "Function region")
+  const [account, personId, claims, { step }] = await Promise.all([
+    getSignedInAccount(),
+    getMyPersonId(),
+    getMyClaims(),
+    searchParams,
+  ]);
   if (!account) redirect("/login");
-
-  const { step } = await searchParams;
-  const personId = await getMyPersonId();
 
   if (personId && step === "photo") {
     const [profile, teams] = await Promise.all([getMyProfile(), getPlayerTeams(personId)]);
@@ -80,7 +83,6 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 
   if (personId) redirect(`/players/${personId}`);
 
-  const claims = await getMyClaims();
   const pendingClaim = claims.find((claim) => claim.status === "pending") ?? null;
   const latest = claims[0] ?? null;
 

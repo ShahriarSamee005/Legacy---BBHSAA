@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { BatchTag } from "@/components/shared/batch-tag";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FilterChips, FilterSearchButton } from "@/components/shared/filter-chips";
 import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip } from "@/components/shared/position-chip";
 import { TeamBadge } from "@/components/shared/team-badge";
@@ -19,7 +20,6 @@ import {
 } from "@/features/people/queries";
 import { listActiveTeams } from "@/features/teams/queries";
 import { TeamFilter } from "@/features/teams/team-filter";
-import { cn } from "@/lib/utils";
 import { POSITIONS, type Position } from "@/lib/validations/profile";
 
 export const metadata: Metadata = {
@@ -56,25 +56,6 @@ function hrefWith(search: Search, change: Partial<Search>) {
   return query ? `/players?${query}` : "/players";
 }
 
-function Chip({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "flex min-h-11 items-center rounded-full border px-4 font-display text-[15px] font-bold transition-colors duration-[120ms]",
-        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-surface text-text-muted hover:text-text",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
 export default async function PlayersPage({ searchParams }: PageProps<"/players">) {
   const search = parseSearch(await searchParams);
   const [{ players, total }, batches, teams] = await Promise.all([
@@ -88,8 +69,10 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
   return (
     <>
       <PageHeader title="Players" subtitle={`${total} ${total === 1 ? "player" : "players"}`} />
-      <div className="page-container flex flex-col gap-5 pb-10">
-        <form action="/players" className="flex flex-col gap-3" role="search">
+      {/* group: any filter's data-pending dims the results until the new list arrives
+          (design.md 11.5 "Filters") */}
+      <div className="group page-container flex flex-col gap-5 pb-10">
+        <Form action="/players" scroll={false} className="flex flex-col gap-3" role="search">
           <div className="flex gap-2">
             <label htmlFor="q" className="sr-only">
               Search players by name
@@ -102,7 +85,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
               defaultValue={search.q ?? ""}
             />
             {search.position && <input type="hidden" name="position" value={search.position} />}
-            <Button type="submit">Search</Button>
+            <FilterSearchButton>Search</FilterSearchButton>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <BatchFilter batches={batches} value={search.batch} />
@@ -112,17 +95,13 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                 value={search.team}
               />
             )}
-            {POSITIONS.map((position) => (
-              <Chip
-                key={position}
-                href={hrefWith(search, {
-                  position: search.position === position ? undefined : position,
-                })}
-                active={search.position === position}
-              >
-                {position}
-              </Chip>
-            ))}
+            <FilterChips
+              name="position"
+              label="Position"
+              toggle
+              value={search.position ?? null}
+              options={POSITIONS.map((position) => ({ value: position, label: position }))}
+            />
             {filtered && (
               <Link
                 href="/players"
@@ -132,67 +111,72 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
               </Link>
             )}
           </div>
-        </form>
+        </Form>
 
-        {players.length === 0 ? (
-          filtered ? (
-            <EmptyState
-              message="No players match these filters."
-              action={{ label: "Clear filters", href: "/players" }}
-            />
+        <div className="flex flex-col gap-5 transition-opacity duration-[120ms] group-has-data-pending:opacity-50">
+          {players.length === 0 ? (
+            filtered ? (
+              <EmptyState
+                message="No players match these filters."
+                action={{ label: "Clear filters", href: "/players" }}
+              />
+            ) : (
+              <EmptyState
+                message="No players yet."
+                action={{ label: "Create your football ID", href: "/onboarding" }}
+              />
+            )
           ) : (
-            <EmptyState
-              message="No players yet."
-              action={{ label: "Create your football ID", href: "/onboarding" }}
-            />
-          )
-        ) : (
-          <>
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-              {players.map((player) => (
-                <li key={player.id}>
-                  <Link
-                    href={`/players/${player.id}`}
-                    className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-                  >
-                    <PlayerAvatar
-                      name={player.fullName}
-                      photoUrl={avatarUrl(player.photoPath)}
-                      size={40}
-                    />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-semibold">{player.fullName}</span>
-                      <span className="truncate text-[13px] text-text-muted">
-                        {player.nickname ? `"${player.nickname}"` : null}
-                        {player.nickname && !player.claimed ? " · " : null}
-                        {!player.claimed ? "Unclaimed" : null}
-                      </span>
-                    </span>
-                    <BatchTag year={player.batchYear} className="hidden min-[380px]:inline-flex" />
-                    {player.team && (
-                      <TeamBadge
-                        name={player.team.name}
-                        shortName={player.team.shortName}
-                        logoUrl={player.team.logoUrl}
-                        color={player.team.color}
-                        size={20}
-                        className="shrink-0"
+            <>
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+                {players.map((player) => (
+                  <li key={player.id}>
+                    <Link
+                      href={`/players/${player.id}`}
+                      className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                    >
+                      <PlayerAvatar
+                        name={player.fullName}
+                        photoUrl={avatarUrl(player.photoPath)}
+                        size={40}
                       />
-                    )}
-                    <PositionChip position={player.position} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-semibold">{player.fullName}</span>
+                        <span className="truncate text-[13px] text-text-muted">
+                          {player.nickname ? `"${player.nickname}"` : null}
+                          {player.nickname && !player.claimed ? " · " : null}
+                          {!player.claimed ? "Unclaimed" : null}
+                        </span>
+                      </span>
+                      <BatchTag
+                        year={player.batchYear}
+                        className="hidden min-[380px]:inline-flex"
+                      />
+                      {player.team && (
+                        <TeamBadge
+                          name={player.team.name}
+                          shortName={player.team.shortName}
+                          logoUrl={player.team.logoUrl}
+                          color={player.team.color}
+                          size={20}
+                          className="shrink-0"
+                        />
+                      )}
+                      <PositionChip position={player.position} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {hasMore && (
+                <Button asChild variant="outline" className="self-center">
+                  <Link href={hrefWith(search, { page: search.page + 1 })} scroll={false}>
+                    Show more ({Math.min(PLAYERS_PAGE_SIZE, total - players.length)})
                   </Link>
-                </li>
-              ))}
-            </ul>
-            {hasMore && (
-              <Button asChild variant="outline" className="self-center">
-                <Link href={hrefWith(search, { page: search.page + 1 })} scroll={false}>
-                  Show more ({Math.min(PLAYERS_PAGE_SIZE, total - players.length)})
-                </Link>
-              </Button>
-            )}
-          </>
-        )}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </>
   );

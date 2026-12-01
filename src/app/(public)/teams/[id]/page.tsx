@@ -53,9 +53,9 @@ function PersonLine({
 
 export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const { id } = await params;
-  const team = await loadTeam(id);
+  // independent reads run together (teckstack.md 11 "Function region")
+  const [team, canManage] = await Promise.all([loadTeam(id), canManageTeam(id)]);
   if (!team) notFound();
-  const canManage = await canManageTeam(team.id);
   const outline = needsOutlineOnNavy(team.color);
 
   return (

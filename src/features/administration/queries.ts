@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { avatarUrl } from "@/features/people/queries";
 import { teamImageUrl } from "@/features/teams/queries";
 import { createClient } from "@/lib/supabase/server";
@@ -11,11 +13,11 @@ import type { TeamStatusValue } from "@/lib/validations/team";
 // list comes from admin_blocked_list().
 
 /** True when the signed-in user is an active admin (is_admin() in the database). */
-export async function isAdmin(): Promise<boolean> {
+export const isAdmin = cache(async (): Promise<boolean> => {
   const supabase = await createClient();
   const { data } = await supabase.rpc("is_admin");
   return data === true;
-}
+});
 
 export type AdminPerson = {
   id: string;

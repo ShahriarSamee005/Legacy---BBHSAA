@@ -18,13 +18,16 @@ export const metadata: Metadata = {
 // /teams/register (appflow.md 4a, design.md 11.3). Needs a football ID first (prd.md T1).
 // `?submitted=<id>` right after registering shows that team as Pending in place of the form.
 export default async function RegisterTeamPage({ searchParams }: PageProps<"/teams/register">) {
-  const account = await getSignedInAccount();
+  // independent reads run together (teckstack.md 11 "Function region")
+  const [account, personId, requests, { submitted }] = await Promise.all([
+    getSignedInAccount(),
+    getMyPersonId(),
+    getMyTeamRequests(),
+    searchParams,
+  ]);
   if (!account) redirect("/login");
-  const personId = await getMyPersonId();
   if (!personId) redirect("/onboarding");
 
-  const { submitted } = await searchParams;
-  const requests = await getMyTeamRequests();
   const justSubmitted =
     typeof submitted === "string" ? requests.find((r) => r.id === submitted) : undefined;
   const earlier = requests.filter((r) => r.id !== justSubmitted?.id);

@@ -50,7 +50,9 @@ export function PageHeader({
           </h1>
           {subtitle && <p className="mt-2 text-text-muted">{subtitle}</p>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+        {/* min-w-0 + max-w-full: the buttons wrap onto more rows instead of widening the page
+            (design.md 11.5; /me has six actions, wider than a 360 px phone on one row) */}
+        {actions && <div className="flex max-w-full min-w-0 flex-wrap gap-2">{actions}</div>}
       </div>
     </header>
   );

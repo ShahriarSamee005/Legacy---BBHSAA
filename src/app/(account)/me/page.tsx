@@ -10,7 +10,7 @@ import { signOut } from "@/features/authentication/actions";
 import { getSignedInAccount } from "@/features/authentication/current-account";
 import { updateMyProfile } from "@/features/people/actions";
 import { ProfileForm } from "@/features/people/profile-form";
-import { avatarUrl, getMyProfile } from "@/features/people/queries";
+import { avatarUrl, getMyPersonId, getMyProfile } from "@/features/people/queries";
 import { savedCardPhoto } from "@/features/player-cards/card-crop";
 import { CardPhotoSheet } from "@/features/player-cards/card-photo-sheet";
 import { PlayerCard } from "@/features/player-cards/player-card";
@@ -24,12 +24,16 @@ export const metadata: Metadata = {
 // /me (design.md 11.2): the player's own card + Change card photo (1.7), profile form, theme,
 // sign out. Links to Invites (with the pending count), My teams (2.5) and Claims (2.6).
 export default async function MePage() {
-  const account = await getSignedInAccount();
+  // two rounds instead of four (teckstack.md 11 "Function region"); getMyProfile reuses the
+  // cached person id
+  const [account, personId] = await Promise.all([getSignedInAccount(), getMyPersonId()]);
   if (!account) redirect("/login");
-
-  const profile = await getMyProfile();
+  if (!personId) redirect("/onboarding");
+  const [profile, { current: team }] = await Promise.all([
+    getMyProfile(),
+    getPlayerTeams(personId),
+  ]);
   if (!profile) redirect("/onboarding");
-  const { current: team } = await getPlayerTeams(profile.personId);
 
   // The player's own card: his current team or free agent (2.7); NEW, no stats until 4.4
   // (design.md 8.8)

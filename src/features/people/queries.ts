@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { teamImageUrl, type PlayerTeam } from "@/features/teams/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Position } from "@/lib/validations/profile";
@@ -157,11 +159,11 @@ export async function getPlayer(id: string): Promise<PlayerDetail | null> {
 }
 
 /** The signed-in user's own person id, or null (not signed in, or no football ID yet). */
-export async function getMyPersonId(): Promise<string | null> {
+export const getMyPersonId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_person_id");
   return data ?? null;
-}
+});
 
 export type MyProfile = {
   personId: string;

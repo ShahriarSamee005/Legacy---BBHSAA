@@ -67,7 +67,10 @@ test.describe("players list", () => {
 
   test("filters by position and batch", async ({ page }) => {
     await page.goto("/players");
-    await page.getByRole("link", { name: "GK", exact: true }).click();
+    // chips are buttons that turn active at once (design.md 11.5 "Filters", step 2.8)
+    const gk = page.getByRole("group", { name: "Position" }).getByRole("button", { name: "GK" });
+    await gk.click();
+    await expect(gk).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/position=GK/);
     await expect(list(page).getByText("Arif Rahman")).toBeVisible();
     await expect(list(page).getByText("Shafiqul Islam")).toBeVisible();

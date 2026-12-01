@@ -442,6 +442,8 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
 - **Empty**: `EmptyState` with one clear action.
 - **Error**: inline message + Retry; full-page errors keep the nav.
 - **Offline**: thin amber bar at the top.
+- **Filters** (URL-based: chips, selects, search; decided 2026-12-02, step 2.8): the tapped choice shows as active on the same frame, and the results dim (50% opacity) until the new list arrives; no skeleton swap. Built with `useOptimistic` + a transition around the navigation (Next 16 guide "Interactive apps", step 3).
+- **Header actions** wrap onto more rows instead of widening the page; no page may scroll sideways at 360 px.
 
 ---
 

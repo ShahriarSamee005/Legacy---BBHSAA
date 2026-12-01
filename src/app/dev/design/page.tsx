@@ -13,6 +13,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { BatchTag } from "@/components/shared/batch-tag";
 import { ClaimedBadge } from "@/components/shared/claimed-badge";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FilterChips } from "@/components/shared/filter-chips";
 import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip } from "@/components/shared/position-chip";
 import { ListSkeleton, PageHeaderSkeleton, TileGridSkeleton } from "@/components/shared/skeletons";
@@ -460,6 +461,47 @@ export default function DesignPage() {
               }}
             />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Filters">
+        <p className="text-text-muted">
+          design.md 11.5 (step 2.8). A tapped chip turns active at once while the URL changes; this
+          gallery doesn&apos;t read the URL, so the chip goes back once the page has reloaded.
+        </p>
+        <Sample label="FilterChips with toggle (positions on /players)">
+          <FilterChips
+            name="sample-position"
+            label="Sample position"
+            toggle
+            value={null}
+            options={["GK", "DEF", "MID", "FWD"].map((p) => ({ value: p, label: p }))}
+          />
+        </Sample>
+        <Sample label="FilterChips with an All option (status on /admin/teams)">
+          <FilterChips
+            name="sample-status"
+            label="Sample status"
+            value={null}
+            options={[
+              { value: null, label: "All" },
+              { value: "pending", label: "Pending" },
+              { value: "active", label: "Active" },
+            ]}
+          />
+        </Sample>
+        <Sample label="PageHeader with six actions wraps at 360 px (like /me)">
+          <PageHeader
+            title="My profile"
+            subtitle="someone@example.com"
+            actions={["View my profile", "Invites", "My teams", "Claims", "Admin", "Sign out"].map(
+              (label) => (
+                <Button key={label} variant="outline">
+                  {label}
+                </Button>
+              ),
+            )}
+          />
         </Sample>
       </Section>
 

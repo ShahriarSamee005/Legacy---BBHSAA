@@ -19,12 +19,14 @@ export const metadata: Metadata = {
 // /me/teams (appflow.md 1): teams I own (pending ones too) or captain, each a shortcut to its
 // manage page. Registering another team starts here as well.
 export default async function MyTeamsPage() {
-  const account = await getSignedInAccount();
+  // independent reads run together (teckstack.md 11 "Function region")
+  const [account, personId, teams] = await Promise.all([
+    getSignedInAccount(),
+    getMyPersonId(),
+    getMyTeams(),
+  ]);
   if (!account) redirect("/login");
-  const personId = await getMyPersonId();
   if (!personId) redirect("/onboarding");
-
-  const teams = await getMyTeams();
 
   return (
     <>
