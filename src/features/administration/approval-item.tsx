@@ -158,6 +158,9 @@ export function AdminTeamItem({ team, className }: { team: AdminTeam; className?
               alt={`${team.name} jersey`}
               width={96}
               height={96}
+              // Storage files are served as they are, like every other remote image here: no
+              // image host is configured in next.config.ts, so leaving this out crashes /admin
+              unoptimized
               className="size-24 rounded-md border border-border object-cover"
             />
           )}
