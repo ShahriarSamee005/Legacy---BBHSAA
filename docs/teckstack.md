@@ -806,6 +806,15 @@ component** is used everywhere:
 6.  Fallbacks: no face → centred crop; model fails to load (old phone)
     → manual crop with original background.
 
+**Team logo and jersey** (step 2.2) take a shorter road: the browser
+square-crops and resizes them (512 px logo, 800 px jersey, WebP), and the
+two small blobs travel inside the `registerTeam` server action together
+with the form fields (`serverActions.bodySizeLimit` raised to 3 MB). The
+action creates the team first, because an owner may only upload into a
+folder named after an existing team (`schema.md` 8), then uploads through
+the caller's own client, re-encodes with Sharp and attaches the paths with
+`update_team`. Only card photos go straight to Storage.
+
 ### Supabase Storage buckets
 
 Bucket names match `schema.md` section 8.

@@ -126,8 +126,51 @@ export async function deleteAccountRow(user: TestUser) {
   });
 }
 
+/** Removes the teams the user registered (step 2.2) and their images, so the person can go. */
+export async function deleteTestTeams(user: TestUser) {
+  const teams = (await admin(`/rest/v1/teams?requested_by=eq.${user.id}&select=id`)) as {
+    id: string;
+  }[];
+  if (!teams || teams.length === 0) return;
+  const { api, secretKey } = localStack();
+  for (const bucket of ["team-logos", "team-jerseys"]) {
+    for (const team of teams) {
+      const listed = await fetch(`${api}/storage/v1/object/list/${bucket}`, {
+        method: "POST",
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ prefix: team.id }),
+      });
+      const files = listed.ok ? ((await listed.json()) as { name: string }[]) : [];
+      if (files.length === 0) continue;
+      await fetch(`${api}/storage/v1/object/${bucket}`, {
+        method: "DELETE",
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ prefixes: files.map((f) => `${team.id}/${f.name}`) }),
+      });
+    }
+  }
+  const ids = teams.map((t) => t.id).join(",");
+  await admin(`/rest/v1/team_members?team_id=in.(${ids})`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" },
+  });
+  await admin(`/rest/v1/teams?id=in.(${ids})`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" },
+  });
+}
+
 /** Deletes the test user and the profile it created, so test players don't pile up. */
 export async function deleteTestUser(user: TestUser) {
+  await deleteTestTeams(user);
   await admin(`/rest/v1/people?account_id=eq.${user.id}`, {
     method: "DELETE",
     headers: { Prefer: "return=minimal" },

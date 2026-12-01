@@ -37,3 +37,31 @@ export function contrastRatio(a: string, b: string): number {
 export function readableTextOn(background: string): string {
   return contrastRatio(WHITE, background) >= 4.5 ? WHITE : NAVY_900;
 }
+
+/**
+ * design.md 3.4 "Dark team colours on navy": a colour with contrast < 3:1 against navy-900 gets a
+ * 1 px rgba(255,255,255,.35) outline wherever it's drawn as a shape (badge, colour bar).
+ */
+export function needsOutlineOnNavy(color: string): boolean {
+  return contrastRatio(color, NAVY_900) < 3;
+}
+
+export const NAVY_OUTLINE = "rgba(255,255,255,.35)";
+
+/** `#abc` / `abc` / `#AABBCC` → `#AABBCC` (the form the database accepts), or null. */
+export function normalizeHex(hex: string): string | null {
+  const rgb = parseHex(hex);
+  if (!rgb) return null;
+  return `#${rgb
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
+}
+
+/** `#RRGGBB` of one pixel's RGB values (for the eyedropper). */
+export function rgbToHex([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b]
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`;
+}

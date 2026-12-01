@@ -1,0 +1,223 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { normalizeHex } from "@/lib/utilities/color";
+import { TEAM_NAME_MAX, teamDetailsSchema, type TeamFormValues } from "@/lib/validations/team";
+
+import type { RegisterTeamResult, TeamFieldErrors } from "./actions";
+import { ImageUpload, type TeamImage } from "./image-upload";
+import { TeamColorPicker, type ColorSample } from "./team-color-picker";
+import { TeamPreview } from "./team-preview";
+
+// /teams/register (appflow.md 4a, design.md 11.3): name, short name, logo, jersey photo, team
+// colour, a live preview, and the note that an admin reviews it. The images are optional and
+// travel with the fields in one submit (features/teams/actions.ts).
+
+type RegisterTeamFormProps = {
+  /** Server action. Leave out for a non-submitting preview (/dev/design). */
+  action?: (formData: FormData) => Promise<RegisterTeamResult>;
+  defaultValues?: TeamFormValues;
+};
+
+const EMPTY: TeamFormValues = { name: "", shortName: "", primaryColor: "" };
+
+function Field({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id} className="text-[13px] font-medium tracking-[0.04em] uppercase">
+        {label}
+      </Label>
+      {children}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="text-xs text-text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="text-[13px] text-loss">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const subscribeNothing = () => () => {};
+
+export function RegisterTeamForm({ action, defaultValues = EMPTY }: RegisterTeamFormProps) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [formError, setFormError] = useState<string | null>(null);
+  const [logo, setLogo] = useState<TeamImage | null>(null);
+  const [jersey, setJersey] = useState<TeamImage | null>(null);
+  const [imageErrors, setImageErrors] = useState<Pick<TeamFieldErrors, "logo" | "jersey">>({});
+  const ready = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+
+  const form = useForm<TeamFormValues>({
+    defaultValues,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- zod's output type differs from the raw form values on purpose
+    resolver: zodResolver(teamDetailsSchema as any) as any,
+    mode: "onTouched",
+  });
+  const { register, control, handleSubmit, formState, setError } = form;
+  const errors = formState.errors;
+  const [name, shortName, primaryColor] = useWatch({
+    control,
+    name: ["name", "shortName", "primaryColor"],
+  });
+
+  const samples: ColorSample[] = [
+    ...(logo ? [{ label: "Logo", image: logo }] : []),
+    ...(jersey ? [{ label: "Jersey", image: jersey }] : []),
+  ];
+
+  const onSubmit = handleSubmit((values) => {
+    if (!action) return;
+    setFormError(null);
+    setImageErrors({});
+    const formData = new FormData();
+    formData.set("name", values.name);
+    formData.set("shortName", values.shortName);
+    formData.set("primaryColor", values.primaryColor);
+    if (logo) formData.set("logo", logo.blob, "logo.webp");
+    if (jersey) formData.set("jersey", jersey.blob, "jersey.webp");
+
+    startTransition(async () => {
+      const result = await action(formData);
+      if (result.ok) {
+        router.push(`/teams/register?submitted=${result.teamId}`);
+        return;
+      }
+      if (result.formError) setFormError(result.formError);
+      const { logo: logoError, jersey: jerseyError, ...fieldErrors } = result.fieldErrors ?? {};
+      setImageErrors({ logo: logoError, jersey: jerseyError });
+      for (const [field, message] of Object.entries(fieldErrors)) {
+        if (message) setError(field as keyof TeamFormValues, { type: "server", message });
+      }
+    });
+  });
+
+  const describe = (field: keyof TeamFormValues, hasHint = false) =>
+    errors[field] ? `${field}-error` : hasHint ? `${field}-hint` : undefined;
+
+  return (
+    <form method="post" onSubmit={onSubmit} noValidate>
+      <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-6">
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-md border border-loss/40 bg-loss/10 px-4 py-3 text-[15px] text-loss"
+          >
+            {formError}
+          </p>
+        )}
+
+        <Field id="name" label="Team name" error={errors.name?.message}>
+          <Input
+            id="name"
+            autoComplete="off"
+            maxLength={TEAM_NAME_MAX}
+            placeholder="e.g. Blue Bird Old Boys"
+            aria-invalid={!!errors.name}
+            aria-describedby={describe("name")}
+            {...register("name")}
+          />
+        </Field>
+
+        <Field
+          id="shortName"
+          label="Short name"
+          hint="3–4 letters for scoreboards, e.g. BBOB"
+          error={errors.shortName?.message}
+        >
+          <Input
+            id="shortName"
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={4}
+            placeholder="e.g. BBOB"
+            aria-invalid={!!errors.shortName}
+            aria-describedby={describe("shortName", true)}
+            className="w-32 uppercase"
+            {...register("shortName")}
+          />
+        </Field>
+
+        <ImageUpload
+          kind="logo"
+          label="Logo"
+          hint="Optional. Square; you can add or change it later."
+          value={logo}
+          onChange={setLogo}
+          error={imageErrors.logo}
+          disabled={pending}
+        />
+
+        <ImageUpload
+          kind="jersey"
+          label="Jersey photo"
+          hint="Optional. A photo of the match jersey; pick the team colour from it below."
+          value={jersey}
+          onChange={setJersey}
+          error={imageErrors.jersey}
+          disabled={pending}
+        />
+
+        <Controller
+          control={control}
+          name="primaryColor"
+          render={({ field }) => (
+            <TeamColorPicker
+              value={field.value}
+              onChange={(next) => {
+                field.onChange(next);
+              }}
+              samples={samples}
+              error={errors.primaryColor?.message}
+              disabled={pending}
+            />
+          )}
+        />
+
+        <TeamPreview
+          name={name}
+          shortName={shortName}
+          color={normalizeHex(primaryColor)}
+          logoUrl={logo?.url ?? null}
+        />
+
+        <p className="text-[15px] text-text-muted">
+          An admin will review this. Your team stays pending until it&apos;s approved; then you can
+          add players and appoint a captain.
+        </p>
+
+        <Button type="submit" size="lg" disabled={!ready || pending} className="w-full sm:w-auto">
+          {pending ? "Registering…" : "Register team"}
+        </Button>
+      </fieldset>
+    </form>
+  );
+}

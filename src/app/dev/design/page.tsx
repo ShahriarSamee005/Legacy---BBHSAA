@@ -24,8 +24,14 @@ import { BlockedScreen } from "@/features/moderation/blocked-screen";
 import { ModerationActions } from "@/features/moderation/moderation-actions";
 import { UnblockButton } from "@/features/moderation/unblock-button";
 import { ProfileForm } from "@/features/people/profile-form";
+import { RegisterTeamForm } from "@/features/teams/register-team-form";
+import { TeamPreview } from "@/features/teams/team-preview";
+import { TeamRequestCard } from "@/features/teams/team-request-card";
+import { TeamBadge, TEAM_BADGE_SIZES } from "@/components/shared/team-badge";
+import { TeamColorBar } from "@/components/shared/team-color-bar";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
+import { ImageUploadSample, TeamColorPickerSample } from "./team-samples";
 
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
@@ -328,6 +334,107 @@ export default function DesignPage() {
                 position: "DEF",
                 bio: "Left-footed centre back.",
                 phone: "+880 1712-345678",
+              }}
+            />
+          </div>
+        </Sample>
+      </Section>
+
+      <Section title="Teams">
+        <Sample label="TeamBadge 20 / 28 / 40 / 64: logo, shield (short name), initials fallback, dark colour">
+          <div className="flex flex-wrap items-end gap-4">
+            {TEAM_BADGE_SIZES.map((size) => (
+              <TeamBadge
+                key={`logo-${size}`}
+                name="Blue Bird Old Boys"
+                shortName="BBOB"
+                logoUrl="/brand/crest.png"
+                size={size}
+              />
+            ))}
+            {TEAM_BADGE_SIZES.map((size) => (
+              <TeamBadge
+                key={`shield-${size}`}
+                name="Test FC"
+                shortName="TFC"
+                color="#8B1E3F"
+                size={size}
+              />
+            ))}
+            <TeamBadge name="Green Valley Rovers" shortName={null} color="#2E7D32" size={40} />
+            <TeamBadge name="Phoenix" shortName="PHNX" color="#FACC15" size={40} />
+            <TeamBadge name="Navy FC" shortName="NVY" color="#13224D" size={64} />
+          </div>
+        </Sample>
+        <Sample label="TeamColorBar (default, light colour, navy-dark colour with the 3.4 outline)">
+          <div className="flex items-center gap-6 rounded-md bg-navy-900 p-4">
+            <TeamColorBar color={null} height={32} />
+            <TeamColorBar color="#FACC15" height={32} />
+            <TeamColorBar color="#13224D" height={32} />
+            <TeamColorBar color="#8B1E3F" height={32} />
+          </div>
+        </Sample>
+        <Sample label="TeamPreview (live preview on the register page)">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TeamPreview
+              name="Blue Bird Old Boys"
+              shortName="BBOB"
+              color="#8B1E3F"
+              logoUrl={null}
+            />
+            <TeamPreview name="" shortName="" color={null} logoUrl="/brand/crest.png" />
+          </div>
+        </Sample>
+        <Sample label="TeamColorPicker (dark colour, light colour)">
+          <div className="grid gap-6 sm:grid-cols-2">
+            <TeamColorPickerSample initial="#8B1E3F" />
+            <TeamColorPickerSample initial="#FACC15" />
+          </div>
+        </Sample>
+        <Sample label="ImageUpload + eyedropper (pick a real image to try it)">
+          <ImageUploadSample />
+        </Sample>
+        <Sample label="TeamRequestCard: just submitted, pending, approved, rejected with reason">
+          <div className="flex max-w-xl flex-col gap-3">
+            {(
+              [
+                ["pending", true, null],
+                ["pending", false, null],
+                ["active", false, null],
+                [
+                  "rejected",
+                  false,
+                  "Not an alumni team. Only Blue Bird alumni teams can register.",
+                ],
+              ] as const
+            ).map(([status, highlight, reason], index) => (
+              <TeamRequestCard
+                key={index}
+                highlight={highlight}
+                logoUrl={index === 2 ? "/brand/crest.png" : null}
+                request={{
+                  id: `sample-${index}`,
+                  name: index === 2 ? "Blue Bird Old Boys" : "Test FC",
+                  shortName: index === 2 ? "BBOB" : "TFC",
+                  logoPath: null,
+                  jerseyPath: null,
+                  primaryColor: "#8B1E3F",
+                  status,
+                  rejectReason: reason,
+                  createdAt: "2026-12-01T10:00:00Z",
+                  reviewedAt: null,
+                }}
+              />
+            ))}
+          </div>
+        </Sample>
+        <Sample label="RegisterTeamForm (preview only: saving is turned off here)">
+          <div className="max-w-xl">
+            <RegisterTeamForm
+              defaultValues={{
+                name: "Blue Bird Old Boys",
+                shortName: "BBOB",
+                primaryColor: "#8B1E3F",
               }}
             />
           </div>

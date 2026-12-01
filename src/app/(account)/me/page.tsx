@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut, Shield, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -56,6 +56,13 @@ export default async function MePage() {
           <>
             <Button asChild variant="outline">
               <Link href={`/players/${profile.personId}`}>View my profile</Link>
+            </Button>
+            {/* "My teams" (owned / captained) arrives in 2.5; until then the register link lives here */}
+            <Button asChild variant="outline">
+              <Link href="/teams/register">
+                <Shield aria-hidden strokeWidth={1.75} />
+                Register a team
+              </Link>
             </Button>
             {account.isAdmin && (
               <Button asChild variant="outline">
