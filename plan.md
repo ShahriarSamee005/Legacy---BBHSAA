@@ -156,13 +156,21 @@ Passed 2026-12-01: real-device checks on the live site (`legacy-bbhsaa.vercel.ap
 **Decided 2026-12-01 (before step 2.1):** a team's **short name is required** (3–4 letters), as `prd.md` T1 says; `schema.md` now has `teams.short_name` not null. The initials fallback (`design.md` 8.8, `teamInitials()`) stays only as a safety net.
 
 ### Gate 2 (scripted scenario, run on phones)
-- [ ] User A registers "Test FC" with logo, jersey and colour → admin approves → A is owner
-- [ ] A makes player B captain; B adds unclaimed player C (with photo) and invites free agent D; D accepts
-- [ ] D can't be invited by another team while in Test FC; after leaving, Test FC appears under his **previous teams**
-- [ ] Real C signs up, finds his profile, claims it; **captain B approves**; C now edits his own profile and keeps his photo
-- [ ] Admin creates "Old Boys FC" for an unclaimed owner; captain runs it without the owner ever logging in
-- [ ] Jersey numbers can't clash within a squad; a captain can't touch another team (RLS test)
-- [ ] Team colours: a very dark and a very light team colour both stay readable (text colour + outline rule)
+Passed 2026-12-07: the scenario was run on the live site (`legacy-bbhsaa.vercel.app`) at phone size (375 px) with four real accounts (admin + A, B, C, D), as "Gate Test FC" and "Gate Old Boys FC"; the project owner then checked the 2.8 and 2.9 fixes on an Android phone. Rehearsed first by `e2e/gate-2.spec.ts` (local). The run found three issues, all fixed and rechecked on the phone: `/admin` crashed on a team with a jersey photo (fixed before the run, `a09c067`); onboarding had no Sign out, and a team photo was dropped when saved with the crop still open (both step 2.9).
+
+- [x] User A registers "Test FC" with logo, jersey and colour → admin approves → A is owner (the approval queue shows the jersey photo)
+- [x] A makes player B captain; B adds unclaimed player C (with photo) and invites free agent D; D accepts (invite badge on Me; the photo step's preview shows the team)
+- [x] D can't be invited by another team while in Test FC; after leaving, Test FC appears under his **previous teams** (and he can be invited again)
+- [x] Real C signs up, finds his profile, claims it; **captain B approves**; C now edits his own profile and keeps his photo (batch filter found only his profile; the captain saw no email; C's card keeps the photo and team)
+- [x] Admin creates "Old Boys FC" for an unclaimed owner; captain runs it without the owner ever logging in (D captained it and added a player past the duplicate check)
+- [x] Jersey numbers can't clash within a squad; a captain can't touch another team (RLS test) ("Jersey number 7 is already taken"; a real 404 on the other team's manage page; pgTAP `021`–`023`)
+- [x] Team colours: a very dark and a very light team colour both stay readable (text colour + outline rule) (`#0B1020` gets the outline in dark mode; `#FFF4B0` uses navy text; checked in dark and light)
+
+**Still open after Gate 2** (none blocks Phase 3):
+- iPhone Safari pass on a real iPhone
+- Step 2.9's Google account chooser, checked on a phone (sign out, Continue with Google, switch accounts)
+- Google Cloud **Branding** (app name Legacy + logo, brand verification) so the account chooser says "Legacy", not the Supabase address
+- Remove the Gate 2 test data from production ("Gate Test FC", "Gate Old Boys FC", "Gate Player C", "Gate Old Hand", "Gate Absent Owner", D's "ConnectArena App" profile, B's captaincy); B, C and D are the owner's real accounts, so decide what to keep first
 
 ---
 
