@@ -421,8 +421,15 @@ Full-time entries that aren't events.
 |---|---|---|
 | tournament_id | uuid → tournaments.id | PK part |
 | award | text | PK part, e.g. `best_player`, `best_defender`, `best_goalkeeper`, `golden_boot` |
-| person_id | uuid → people.id | |
-| note | text null | |
+| person_id | uuid → people.id | must have appeared in a finished match of the tournament (trigger) |
+| note | text null | max 200 chars |
+
+**Rules enforced in the database (step 3.2, decided 2026-12-07).** The match tables are written only by the functions of section 6 (`tournament_awards` excepted: admins write it directly). The rules that must hold whoever writes are constraints and triggers:
+- `matches`: the stage belongs to the tournament. A **league** match needs a group of that stage, both teams in that group, and no knockout link (group winners are placed by hand). A **knockout** match has no group, needs a `round_no`, its teams must be entered in the tournament, and its `next_match` must be a knockout match of the same tournament in a later round; one match per next-match slot (`next_match_id`, `next_match_side` unique). A team can't play itself; the winner is one of the two teams; penalties are entered for both sides or neither. A tournament or stage with matches can't be deleted (no cascade); deleting a match cascades to its sheets, lineups, events, full-time entries and awards.
+- `match_team_sheets`, `match_lineups`: the team is one of the match's two teams. One player per sheet line; a starter always appears; a player with events (or an award) can't be marked as not having appeared, and a player with events can't leave the sheet.
+- `match_events`: the player, and the assist, must be on that team's sheet for the match; minute 0–200 or null. The score cache (`home_score`, `away_score`) is recounted by trigger on every insert, update or delete.
+- `match_player_stats`: the player is on a sheet. `match_awards`: the player appeared. `tournament_awards`: the player appeared in a finished match of the tournament; `award` is a snake_case key.
+- RLS helper `match_visible(match_id)`: the match's tournament isn't a draft, or the caller is an admin. Lineups, events, full-time entries and awards are readable with their match.
 
 ---
 
@@ -496,6 +503,8 @@ No tiers for now: every card uses the same design.
 Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player_stats`, `match_awards`, `claims`, `teams`, `team_members`, `people` (delete, unlink, photo removal), `accounts` (block / unblock), `blocked_emails`, `profile_reports`.
 
 **How the triggers get the actor and reason** (step 1.8): `actor` is `auth.uid()`. A function that needs a reason stores it for its own transaction with `set_config('app.audit_reason', reason, true)`; the triggers read it with `current_setting('app.audit_reason', true)`. Identity actions (1.8): `person.delete` (`deleted_at` set), `person.unlink` (`account_id` cleared), `person.photo_remove` (`photo_path` cleared by an admin), `account.block` / `account.unblock` (`status` changed), `email.block` / `email.unblock` (`blocked_emails` insert / delete), `claim.<status>` (a claim created or its status changed). `prd.md` 6.5: every admin action is logged with its reason.
+
+**Match actions** (step 3.2): `match.<status>` (a match created or its status changed: `match.scheduled`, `match.live`, `match.finished`, `match.cancelled`; the reason for `cancel_match` / `reopen_match`), `match.update` (fixture fields changed), `match.delete`, `event.create` / `event.update` / `event.delete` (triggers on `match_events`), `lineup.save` (one entry per saved team sheet, with the whole sheet, written by the function) and `fulltime.save` (the `finish_match` payload, written by the function). Full-time entries and awards are covered by `fulltime.save`, so `match_lineups`, `match_player_stats` and `match_awards` have no row triggers.
 
 **Team actions** (step 2.1): `team.<status>` (a team created or its status changed: `team.pending`, `team.active`, `team.rejected`, `team.archived`), `team.update` (name, short name, logo, jersey or colour changed), `team.captain` (`captain_person_id` changed), `team.owner` (`owner_person_id` changed, e.g. reassigned by `admin_delete_profile`), `membership.add` / `membership.end` (`team_members` insert / `left_at` set), `invite.<status>` (an invite created or its status changed), `person.position` (`football_profiles.position` changed by someone other than the player, via `set_player_position`).
 
@@ -579,15 +588,18 @@ Every write that touches several rows or needs a permission check goes through a
 | `set_jersey(team_id, person_id, number)` | captain, owner, admin | number 0–99 or null; must be unique in the current squad |
 | `set_player_position(person_id, position)` | admin, or owner/captain of the person's current team | updates `football_profiles.position` (the player changes his own via `update_my_profile`); the trigger bumps `card_version`; audit log |
 | `merge_people(keep_id, drop_id)` | admin | moves all references to `keep_id`, ends `drop_id` memberships with `merged` |
-| `save_team_sheet(match_id, team_id, jersey_numbers[], photo_path)` | admin | maps numbers → current squad, writes lineup with `sheet_order`, `is_starter`, position snapshot |
-| `copy_last_lineup(match_id, team_id)` | admin | copies the team's previous finished match lineup |
-| `start_match(match_id)` | admin | both sheets present → `live`, `started_at`; sets the tournament `upcoming` → `live` if it isn't already |
-| `record_event(match_id, team_id, type, person_id, assist_id, minute)` | admin | validates lineup membership; score trigger updates cache |
-| `update_event(event_id, type, person_id, assist_id, minute)` | admin | same checks as `record_event`; audit log |
-| `delete_event(event_id)` | admin | |
-| `cancel_match(match_id, reason)` | admin | `scheduled` → `cancelled`; audit log |
-| `finish_match(match_id, payload)` | admin | one transaction: saves, appeared flags, clean-sheet overrides, awards, pens, winner, advance the knockout link, status `finished`, recalc ratings + bump `card_version` for every player in the match |
-| `reopen_match(match_id, reason)` | admin | `finished` → `live`; **refused if `next_match_id` points to a match that is no longer `scheduled`**; clears winner + the next-match slot; recalc ratings + bump `card_version` for every player in the match; audit log |
+| `create_match(tournament_id, stage_id, group_id, round_label, round_no, match_no, home_team_id, away_team_id, kickoff_at, venue, next_match_id, next_match_side)` | admin | a new `scheduled` fixture (teams may be null = TBD in a knockout match); refused in a `completed` tournament; the fixture trigger checks stage, group, teams and link; returns the id (added 2026-12-07, step 3.2) |
+| `update_match(match_id, …same fields…)` | admin | edits every fixture field of a **`scheduled`** match (saves them all at once). A team that leaves the fixture (not one that swaps side) loses its saved sheet (added 2026-12-07, step 3.2) |
+| `delete_match(match_id)` | admin | removes a `scheduled` or `cancelled` fixture; refused while other matches send their winner to it (added 2026-12-07, step 3.2) |
+| `save_team_sheet(match_id, team_id, jersey_numbers[], positions[], photo_path, operation_key)` | admin | match `scheduled` or `live`; 1–`squad_size` distinct numbers, each on the team's **current squad** (an unknown number is an error naming it, code `P0002`, so the console quick-adds the player); `positions[]` optional, parallel, null entries = profile position (**the per-match position**, decided 2026-12-07); `is_starter` = line ≤ `players_on_field`. Replaces the team's lineup, keeping `appeared` for players who stay; a player with events can't be dropped. `photo_path` must be `{match_id}/{team_id}.jpg` and already uploaded; null keeps the saved photo. Logs `lineup.save`. Returns the sheet as jsonb |
+| `copy_last_lineup(match_id, team_id, operation_key)` | admin | the team's sheet from its most recent **finished** match, written as above: players who have since left the squad are dropped and listed as `skipped`, jersey numbers are the current ones, positions are kept from that match. Error when there is no previous sheet or nobody is left (decided 2026-12-07) |
+| `start_match(match_id, operation_key)` | admin | `scheduled` → `live`, `started_at`; needs both teams known (no TBD), both sheets saved, and the tournament `upcoming` or `live` (a draft must be published first; a completed tournament refuses); sets the tournament `upcoming` → `live` |
+| `record_event(match_id, team_id, type, person_id, assist_id, minute, operation_key)` | admin | match must be `live`; the lineup trigger checks scorer and assist; assists on goals only; the score trigger updates the cache. Returns `{event_id, …match state}` |
+| `update_event(event_id, type, person_id, assist_id, minute, operation_key)` | admin | same checks as `record_event`; the team stays; audit log |
+| `delete_event(event_id, operation_key)` | admin | match must be `live` |
+| `cancel_match(match_id, reason, operation_key)` | admin | `scheduled` → `cancelled`; reason 3–500 characters; audit log |
+| `finish_match(match_id, payload, operation_key)` | admin | match must be `live`. One transaction, in this order: **who played** (everyone on the sheets, minus `not_appeared`: subs only; a sub with events or an award can't be unticked), **saves** and **clean-sheet overrides** (replace the previous `match_player_stats`), **awards** (replace), **penalties** (a level knockout match needs a shootout with a winner; a decided match or a league match may not have one), **winner** (normal time, else the shootout; a league draw has none), **knockout advance** (the winner takes its side of `next_match`, which must still be `scheduled`; a team it replaces loses its sheet there), status `finished`, `finished_at`, `finished_by`; logs `fulltime.save`. Payload: `{ "not_appeared": [person_id…], "saves": [{person_id, saves}], "clean_sheet_overrides": [{person_id, value}], "motm": person_id, "best_defender": person_id, "home_pens": n, "away_pens": n }`, every key optional. Confirming again after a reopen replaces the entries with the new payload. Ratings and `card_version` bumps hook in here in 4.1 |
+| `reopen_match(match_id, reason, operation_key)` | admin | `finished` → `live`; reason 3–500 characters, logged; **refused if `next_match_id` points to a match that is no longer `scheduled`**; clears winner, shootout, `finished_at` / `finished_by` and the winner's slot in the next match (and that team's sheet there). **The full-time entries stay** (saves, appeared flags, overrides, awards) for the admin to correct and confirm again (decided 2026-12-07). Ratings and `card_version` in 4.1 |
 | `recalc_ratings(person_ids[])` | internal | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config` |
 | `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
 | `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
@@ -600,13 +612,13 @@ Every write that touches several rows or needs a permission check goes through a
 
 **Rules for every `admin_*` moderation function above** (step 1.8): caller is an active admin; a reason of 3–500 characters (stored in the audit log and `blocked_reason`, never shown to the blocked person); the person must exist and not be deleted; an admin can't moderate **their own** profile or **another admin's** (admin rights are removed with `admin_set_admin` in 5.4). **Photo files:** a database function can't delete Storage files (Supabase blocks SQL deletes on `storage.objects`), so the server action that calls `admin_remove_photo`, `admin_delete_profile` or `admin_unlink_and_block` then empties the person's `avatars/{person_id}/` folder through the Storage API (admins may delete in any folder, section 8).
 
-Every write function used by the match console takes an optional `operation_key uuid`. If the key was seen before, it returns the stored result instead of writing again.
+Every write function used by the match console (`save_team_sheet`, `copy_last_lineup`, `start_match`, `record_event`, `update_event`, `delete_event`, `cancel_match`, `finish_match`, `reopen_match`) takes an optional `operation_key uuid` and **returns jsonb** (the match state: status, scores, shootout, winner; plus `event_id` or the sheet). If the key was seen before **for the same operation by the same account**, the stored result is returned and nothing is written; a key reused for another operation or by another account is an error (`23505`). A failed call stores no key, so the corrected retry may reuse it (step 3.2).
 
 ---
 
 ## 7. Row-level security summary
 
-Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin), `current_football_team(person_id)` (the team a person currently plays football for, or null; step 2.1), `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)` (published, or the caller is an admin; step 3.1).
+Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin), `current_football_team(person_id)` (the team a person currently plays football for, or null; step 2.1), `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)` (published, or the caller is an admin; step 3.1), `match_visible(match_id)` (step 3.2).
 
 | Table | Read | Insert / Update / Delete |
 |---|---|---|
@@ -621,10 +633,10 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | team_members | public | functions only |
 | invites | invited person, team managers, admin | functions only |
 | tournaments, stages, groups, group_teams, tournament_teams | public when status ≠ `draft`; admin all | admin, **directly** (the only tables with write policies; data rules are triggers, 4.3) |
-| matches | public when tournament ≠ `draft` | admin (via functions) |
-| match_lineups, match_events, match_player_stats, match_awards | public | admin (via functions) |
-| match_team_sheets | admin, managers of that team | admin |
-| tournament_awards | public | admin |
+| matches | public when tournament ≠ `draft` | functions only (`create_match`, `update_match`, `delete_match`, the console functions) |
+| match_lineups, match_events, match_player_stats, match_awards | public, with their match (`match_visible`) | functions only |
+| match_team_sheets | admin, managers of that team | functions only (`save_team_sheet`) |
+| tournament_awards | public, with the tournament | admin, directly (the trigger checks the player appeared) |
 | rating_config | public | admin |
 | football_ratings | public | functions only |
 | audit_log | admin | triggers only |
