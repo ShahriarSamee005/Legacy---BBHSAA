@@ -219,6 +219,248 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"match_awards": {
+                  Row: {
+                    "match_id": string,"person_id": string,"type": Database["public"]['Enums']["match_award_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "match_id": string,"person_id": string,"type": Database["public"]['Enums']["match_award_type"]
+                  }
+                  Update: {
+                    "match_id"?: string,"person_id"?: string,"type"?: Database["public"]['Enums']["match_award_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_awards_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_awards_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_events": {
+                  Row: {
+                    "assist_person_id": string | null,"created_at": string,"created_by": string | null,"id": string,"match_id": string,"minute": number | null,"person_id": string,"team_id": string,"type": Database["public"]['Enums']["football_event"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assist_person_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id": string,"minute"?: number | null,"person_id": string,"team_id": string,"type": Database["public"]['Enums']["football_event"]
+                  }
+                  Update: {
+                    "assist_person_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"match_id"?: string,"minute"?: number | null,"person_id"?: string,"team_id"?: string,"type"?: Database["public"]['Enums']["football_event"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_events_assist_person_id_fkey"
+      columns: ["assist_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_lineups": {
+                  Row: {
+                    "appeared": boolean,"is_starter": boolean,"jersey_number": number | null,"match_id": string,"person_id": string,"position": Database["public"]['Enums']["football_position"],"sheet_order": number,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appeared"?: boolean,"is_starter": boolean,"jersey_number"?: number | null,"match_id": string,"person_id": string,"position": Database["public"]['Enums']["football_position"],"sheet_order": number,"team_id": string
+                  }
+                  Update: {
+                    "appeared"?: boolean,"is_starter"?: boolean,"jersey_number"?: number | null,"match_id"?: string,"person_id"?: string,"position"?: Database["public"]['Enums']["football_position"],"sheet_order"?: number,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_lineups_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_player_stats": {
+                  Row: {
+                    "clean_sheet_override": boolean | null,"match_id": string,"person_id": string,"saves": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "clean_sheet_override"?: boolean | null,"match_id": string,"person_id": string,"saves"?: number
+                  }
+                  Update: {
+                    "clean_sheet_override"?: boolean | null,"match_id"?: string,"person_id"?: string,"saves"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_player_stats_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_player_stats_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"match_team_sheets": {
+                  Row: {
+                    "entered_at": string,"entered_by": string | null,"match_id": string,"photo_path": string | null,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "entered_at"?: string,"entered_by"?: string | null,"match_id": string,"photo_path"?: string | null,"team_id": string
+                  }
+                  Update: {
+                    "entered_at"?: string,"entered_by"?: string | null,"match_id"?: string,"photo_path"?: string | null,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "match_team_sheets_entered_by_fkey"
+      columns: ["entered_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_team_sheets_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_team_sheets_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"matches": {
+                  Row: {
+                    "away_pens": number | null,"away_score": number,"away_team_id": string | null,"created_at": string,"finished_at": string | null,"finished_by": string | null,"group_id": string | null,"home_pens": number | null,"home_score": number,"home_team_id": string | null,"id": string,"kickoff_at": string | null,"match_no": number | null,"next_match_id": string | null,"next_match_side": Database["public"]['Enums']["match_side"] | null,"round_label": string | null,"round_no": number | null,"stage_id": string,"started_at": string | null,"status": Database["public"]['Enums']["match_status"],"tournament_id": string,"updated_at": string,"venue": string | null,"winner_team_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_pens"?: number | null,"away_score"?: number,"away_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"finished_by"?: string | null,"group_id"?: string | null,"home_pens"?: number | null,"home_score"?: number,"home_team_id"?: string | null,"id"?: string,"kickoff_at"?: string | null,"match_no"?: number | null,"next_match_id"?: string | null,"next_match_side"?: Database["public"]['Enums']["match_side"] | null,"round_label"?: string | null,"round_no"?: number | null,"stage_id": string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"tournament_id": string,"updated_at"?: string,"venue"?: string | null,"winner_team_id"?: string | null
+                  }
+                  Update: {
+                    "away_pens"?: number | null,"away_score"?: number,"away_team_id"?: string | null,"created_at"?: string,"finished_at"?: string | null,"finished_by"?: string | null,"group_id"?: string | null,"home_pens"?: number | null,"home_score"?: number,"home_team_id"?: string | null,"id"?: string,"kickoff_at"?: string | null,"match_no"?: number | null,"next_match_id"?: string | null,"next_match_side"?: Database["public"]['Enums']["match_side"] | null,"round_label"?: string | null,"round_no"?: number | null,"stage_id"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"tournament_id"?: string,"updated_at"?: string,"venue"?: string | null,"winner_team_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_finished_by_fkey"
+      columns: ["finished_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_next_match_id_fkey"
+      columns: ["next_match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_winner_team_id_fkey"
+      columns: ["winner_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"operation_keys": {
+                  Row: {
+                    "actor": string,"created_at": string,"key": string,"operation": string,"result": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor": string,"created_at"?: string,"key": string,"operation": string,"result"?: Json | null
+                  }
+                  Update: {
+                    "actor"?: string,"created_at"?: string,"key"?: string,"operation"?: string,"result"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operation_keys_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"people": {
                   Row: {
                     "account_id": string | null,"batch_year": number | null,"created_at": string,"created_by": string | null,"delete_reason": string | null,"deleted_at": string | null,"deleted_by": string | null,"full_name": string,"id": string,"nickname": string | null,"photo_path": string | null,"updated_at": string
@@ -361,6 +603,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tournament_awards": {
+                  Row: {
+                    "award": string,"note": string | null,"person_id": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "award": string,"note"?: string | null,"person_id": string,"tournament_id": string
+                  }
+                  Update: {
+                    "award"?: string,"note"?: string | null,"person_id"?: string,"tournament_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_awards_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_awards_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tournament_teams": {
                   Row: {
                     "team_id": string,"tournament_id": string
@@ -448,14 +716,32 @@ isOneToOne: false
 "cancel_invite":
 { Args: { "p_invite_id": string }; Returns: undefined
                            },
+"cancel_match":
+{ Args: { "p_match_id": string,"p_operation_key"?: string,"p_reason": string }; Returns: Json
+                           },
 "cancel_my_claim":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"copy_last_lineup":
+{ Args: { "p_match_id": string,"p_operation_key"?: string,"p_team_id": string }; Returns: Json
                            },
 "create_football_id":
 { Args: { "p_batch_year": number,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
                            },
+"create_match":
+{ Args: { "p_away_team_id": string,"p_group_id": string,"p_home_team_id": string,"p_kickoff_at": string,"p_match_no": number,"p_next_match_id": string,"p_next_match_side": Database["public"]['Enums']["match_side"],"p_round_label": string,"p_round_no": number,"p_stage_id": string,"p_tournament_id": string,"p_venue": string }; Returns: string
+                           },
 "current_football_team":
 { Args: { "p_person_id": string }; Returns: string
+                           },
+"delete_event":
+{ Args: { "p_event_id": string,"p_operation_key"?: string }; Returns: Json
+                           },
+"delete_match":
+{ Args: { "p_match_id": string }; Returns: undefined
+                           },
+"finish_match":
+{ Args: { "p_match_id": string,"p_operation_key"?: string,"p_payload"?: Json }; Returns: Json
                            },
 "group_visible":
 { Args: { "p_group_id": string }; Returns: boolean
@@ -478,14 +764,23 @@ isOneToOne: false
 "leave_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"match_visible":
+{ Args: { "p_match_id": string }; Returns: boolean
+                           },
 "my_person_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"record_event":
+{ Args: { "p_assist_person_id"?: string,"p_match_id": string,"p_minute"?: number,"p_operation_key"?: string,"p_person_id": string,"p_team_id": string,"p_type": Database["public"]['Enums']["football_event"] }; Returns: Json
                            },
 "register_team":
 { Args: { "p_jersey_path": string,"p_logo_path": string,"p_name": string,"p_primary_color": string,"p_short_name": string }; Returns: string
                            },
 "remove_member":
 { Args: { "p_person_id": string,"p_team_id": string }; Returns: undefined
+                           },
+"reopen_match":
+{ Args: { "p_match_id": string,"p_operation_key"?: string,"p_reason": string }; Returns: Json
                            },
 "respond_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
@@ -500,6 +795,9 @@ isOneToOne: false
 { Args: { "p_team_id": string }; Returns: {
               "claim_id": string,"claim_position": Database["public"]['Enums']["football_position"],"claimant_email": string,"claimant_name": string,"created_at": string,"message": string,"person_batch_year": number,"person_id": string,"person_name": string,"person_photo_path": string,"person_position": Database["public"]['Enums']["football_position"],"person_team_id": string
             }[]
+                           },
+"save_team_sheet":
+{ Args: { "p_jersey_numbers": (number)[],"p_match_id": string,"p_operation_key"?: string,"p_photo_path"?: string,"p_positions"?: (Database["public"]['Enums']["football_position"])[],"p_team_id": string }; Returns: Json
                            },
 "set_captain":
 { Args: { "p_person_id": string,"p_team_id": string }; Returns: undefined
@@ -516,11 +814,20 @@ isOneToOne: false
 "stage_visible":
 { Args: { "p_stage_id": string }; Returns: boolean
                            },
+"start_match":
+{ Args: { "p_match_id": string,"p_operation_key"?: string }; Returns: Json
+                           },
 "submit_claim":
 { Args: { "p_message": string,"p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
                            },
 "tournament_visible":
 { Args: { "p_tournament_id": string }; Returns: boolean
+                           },
+"update_event":
+{ Args: { "p_assist_person_id"?: string,"p_event_id": string,"p_minute"?: number,"p_operation_key"?: string,"p_person_id": string,"p_type": Database["public"]['Enums']["football_event"] }; Returns: Json
+                           },
+"update_match":
+{ Args: { "p_away_team_id": string,"p_group_id": string,"p_home_team_id": string,"p_kickoff_at": string,"p_match_id": string,"p_match_no": number,"p_next_match_id": string,"p_next_match_side": Database["public"]['Enums']["match_side"],"p_round_label": string,"p_round_no": number,"p_stage_id": string,"p_venue": string }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
@@ -530,7 +837,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","stage_type": "league"|"knockout","team_status": "pending"|"active"|"rejected"|"archived","tournament_status": "draft"|"upcoming"|"live"|"completed"
+            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_event": "goal"|"own_goal"|"yellow_card"|"red_card","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","match_award_type": "motm"|"best_defender","match_side": "home"|"away","match_status": "scheduled"|"live"|"finished"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","stage_type": "league"|"knockout","team_status": "pending"|"active"|"rejected"|"archived","tournament_status": "draft"|"upcoming"|"live"|"completed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -650,7 +957,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"stage_type": ["league", "knockout"],"team_status": ["pending", "active", "rejected", "archived"],"tournament_status": ["draft", "upcoming", "live", "completed"]
+            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_event": ["goal", "own_goal", "yellow_card", "red_card"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"match_award_type": ["motm", "best_defender"],"match_side": ["home", "away"],"match_status": ["scheduled", "live", "finished", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"stage_type": ["league", "knockout"],"team_status": ["pending", "active", "rejected", "archived"],"tournament_status": ["draft", "upcoming", "live", "completed"]
           }
         }
 } as const
