@@ -141,6 +141,52 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"group_teams": {
+                  Row: {
+                    "group_id": string,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"team_id": string
+                  }
+                  Update: {
+                    "group_id"?: string,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"groups": {
+                  Row: {
+                    "id": string,"name": string,"stage_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string,"stage_id": string
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"stage_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invites": {
                   Row: {
                     "created_at": string,"id": string,"invited_by": string | null,"person_id": string,"responded_at": string | null,"status": Database["public"]['Enums']["invite_status"],"team_id": string
@@ -225,6 +271,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"stages": {
+                  Row: {
+                    "id": string,"name": string,"order_no": number,"tournament_id": string,"type": Database["public"]['Enums']["stage_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string,"order_no": number,"tournament_id": string,"type": Database["public"]['Enums']["stage_type"]
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"order_no"?: number,"tournament_id"?: string,"type"?: Database["public"]['Enums']["stage_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stages_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"team_members": {
                   Row: {
                     "added_by": string | null,"end_reason": Database["public"]['Enums']["membership_end"] | null,"id": string,"jersey_number": number | null,"joined_at": string,"left_at": string | null,"person_id": string,"sport": Database["public"]['Enums']["sport"],"team_id": string
@@ -295,6 +361,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tournament_teams": {
+                  Row: {
+                    "team_id": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "team_id": string,"tournament_id": string
+                  }
+                  Update: {
+                    "team_id"?: string,"tournament_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_teams_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tournaments": {
+                  Row: {
+                    "banner_path": string | null,"created_at": string,"created_by": string | null,"end_date": string | null,"id": string,"logo_path": string | null,"match_minutes": number,"name": string,"players_on_field": number,"points_draw": number,"points_loss": number,"points_win": number,"season_year": number,"slug": string,"sport": Database["public"]['Enums']["sport"],"squad_size": number,"start_date": string | null,"status": Database["public"]['Enums']["tournament_status"],"tiebreakers": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "banner_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_date"?: string | null,"id"?: string,"logo_path"?: string | null,"match_minutes"?: number,"name": string,"players_on_field"?: number,"points_draw"?: number,"points_loss"?: number,"points_win"?: number,"season_year": number,"slug": string,"sport"?: Database["public"]['Enums']["sport"],"squad_size"?: number,"start_date"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"tiebreakers"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "banner_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_date"?: string | null,"id"?: string,"logo_path"?: string | null,"match_minutes"?: number,"name"?: string,"players_on_field"?: number,"points_draw"?: number,"points_loss"?: number,"points_win"?: number,"season_year"?: number,"slug"?: string,"sport"?: Database["public"]['Enums']["sport"],"squad_size"?: number,"start_date"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"tiebreakers"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournaments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -344,6 +456,9 @@ isOneToOne: false
                            },
 "current_football_team":
 { Args: { "p_person_id": string }; Returns: string
+                           },
+"group_visible":
+{ Args: { "p_group_id": string }; Returns: boolean
                            },
 "invite_player":
 { Args: { "p_person_id": string,"p_team_id": string }; Returns: string
@@ -398,8 +513,14 @@ isOneToOne: false
 "set_player_position":
 { Args: { "p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
                            },
+"stage_visible":
+{ Args: { "p_stage_id": string }; Returns: boolean
+                           },
 "submit_claim":
 { Args: { "p_message": string,"p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
+                           },
+"tournament_visible":
+{ Args: { "p_tournament_id": string }; Returns: boolean
                            },
 "update_my_profile":
 { Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: undefined
@@ -409,7 +530,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","team_status": "pending"|"active"|"rejected"|"archived"
+            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","stage_type": "league"|"knockout","team_status": "pending"|"active"|"rejected"|"archived","tournament_status": "draft"|"upcoming"|"live"|"completed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -529,7 +650,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"team_status": ["pending", "active", "rejected", "archived"]
+            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"stage_type": ["league", "knockout"],"team_status": ["pending", "active", "rejected", "archived"],"tournament_status": ["draft", "upcoming", "live", "completed"]
           }
         }
 } as const

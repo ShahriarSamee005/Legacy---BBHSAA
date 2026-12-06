@@ -281,7 +281,7 @@ create unique index one_pending_invite
 | Column | Type | Notes |
 |---|---|---|
 | tournament_id | uuid → tournaments.id | PK part |
-| team_id | uuid → teams.id | PK part; team must be `active` |
+| team_id | uuid → teams.id | PK part; team must be `active` and play the tournament's sport (trigger) |
 
 #### `stages`
 | Column | Type | Notes |
@@ -304,7 +304,16 @@ Only for `league` stages. A plain league = one group.
 | Column | Type | Notes |
 |---|---|---|
 | group_id | uuid → groups.id | PK part |
-| team_id | uuid → teams.id | PK part |
+| team_id | uuid → teams.id | PK part; must be in the tournament's `tournament_teams`; one group per team per stage (trigger) |
+
+**Rules enforced in the database (step 3.1, decided 2026-12-07).** There are no tournament functions: `schema.md` 7 gives admins direct insert, update and delete on these five tables (the 3.3 builder writes them), so every rule is a constraint or trigger and binds admins too:
+- `tournaments`: name trimmed, 2–80 characters; slug 2–80 characters of `a-z`, `0-9` and single hyphens; `season_year` 1990–2100; `end_date` ≥ `start_date`; `players_on_field` 1–11, `squad_size` 1–30, `players_on_field` ≤ `squad_size`; `match_minutes` 1–180; points ≥ 0; `tiebreakers` is a JSON array; `created_by` defaults to the caller; `updated_at` moves on update. The sport can't change once teams have entered.
+- `tournament_teams`: only an `active` team of the tournament's sport; a team can't leave the tournament while it sits in one of its groups ("Remove the team from its group first").
+- `stages`: `order_no` ≥ 1, unique per tournament; a stage with groups can't become a knockout stage.
+- `groups`: only on `league` stages; names unique within a stage, ignoring case.
+- `group_teams`: the team must be entered in the tournament, and may sit in one group per stage. The same team may be grouped again in another league stage.
+- Deleting a tournament cascades to its stages, groups, group teams and entries (teams are untouched). Once matches exist (3.2) they decide whether a delete is allowed.
+- RLS helpers `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)`: true when the tournament isn't a draft or the caller is an admin.
 
 ---
 
@@ -597,7 +606,7 @@ Every write function used by the match console takes an optional `operation_key 
 
 ## 7. Row-level security summary
 
-Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin), `current_football_team(person_id)` (the team a person currently plays football for, or null; step 2.1).
+Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_team_captain(team_id)`, `can_manage_team(team_id)` (owner or captain or admin), `current_football_team(person_id)` (the team a person currently plays football for, or null; step 2.1), `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)` (published, or the caller is an admin; step 3.1).
 
 | Table | Read | Insert / Update / Delete |
 |---|---|---|
@@ -611,7 +620,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | teams | public: `active`; requester + admin: all | functions only (owner and admin edit every field via `update_team`) |
 | team_members | public | functions only |
 | invites | invited person, team managers, admin | functions only |
-| tournaments, stages, groups, group_teams, tournament_teams | public when status ≠ `draft`; admin all | admin |
+| tournaments, stages, groups, group_teams, tournament_teams | public when status ≠ `draft`; admin all | admin, **directly** (the only tables with write policies; data rules are triggers, 4.3) |
 | matches | public when tournament ≠ `draft` | admin (via functions) |
 | match_lineups, match_events, match_player_stats, match_awards | public | admin (via functions) |
 | match_team_sheets | admin, managers of that team | admin |

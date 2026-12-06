@@ -188,6 +188,8 @@ Passed 2026-12-07: the scenario was run on the live site (`legacy-bbhsaa.vercel.
 | 3.5 | **Weak-connection safety** | Zustand console state; Dexie queue of pending operations with device-made keys; `SaveStatus` (Saving · Saved · Pending sync · Failed–Retry); nothing is lost on refresh or signal drop | L |
 | 3.6 | **Public match pages** | `/tournaments`, `/tournaments/[slug]` (overview, fixtures, results, teams tabs), `/matches/[id]` (scoreboard, timeline, lineups) with **Realtime** (falls back to polling every ~15 s if the Realtime connection is refused; Free plan caps at 200 concurrent); home: live now, upcoming, recent results | L |
 
+**Decided 2026-12-07 (step 3.1):** no tournament functions yet. `schema.md` 7 gives admins direct insert/update/delete on `tournaments`, `tournament_teams`, `stages`, `groups` and `group_teams` (the only tables with write policies; `is_admin()` is false for a blocked admin), so the data rules are constraints and triggers that bind admins too; the list is in `schema.md` 4.3 ("Rules enforced in the database"). RLS reads go through `tournament_visible()`, `stage_visible()`, `group_visible()`. The `tournament-media` bucket waits for 3.3 and the match-side rules (no delete once matches exist, status set `live` by `start_match`) for 3.2. No seed tournament yet; one arrives with the first page that shows it. pgTAP `030`–`031`.
+
 ### Gate 3 (simulated mini tournament)
 - [ ] Set up 4 teams: 2 groups of 2 → semi-finals → final, with knockout links
 - [ ] Enter every match on a **phone**, including: own goal, red card, a sub who didn't play, a clean-sheet override, a knockout **draw decided on penalties**
