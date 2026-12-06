@@ -1,7 +1,15 @@
 "use client";
 
 import { ImageUp, Loader2, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Ref,
+} from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +22,8 @@ import { TEAM_IMAGE_SIZES, type TeamImageKind } from "@/lib/validations/team";
 // Team logo / jersey upload (design.md 10.6 ImageUpload): pick → square crop → preview.
 // The square is made in the browser at the final size (512 logo, 800 jersey; schema.md 8) and
 // handed to the form as a small WebP blob; the server re-encodes it with Sharp. The cropped canvas
-// is kept so TeamColorPicker can sample a pixel from it (the eyedropper).
+// is kept so TeamColorPicker can sample a pixel from it (the eyedropper). Submitting the form while
+// a crop is open uses the square on screen (`commitPending`), so a pick is never dropped (2.9).
 
 export type TeamImage = {
   blob: Blob;
@@ -33,6 +42,16 @@ export const IMAGE_UPLOAD_TEXT = {
 } as const;
 
 type Source = { url: string; canvas: HTMLCanvasElement };
+
+/** What the form can ask an ImageUpload before it submits. */
+export type ImageUploadHandle = {
+  /**
+   * If a crop is still open, cut that square (as "Use this square" would), hand it to `onChange`
+   * and return it; otherwise return undefined. Use the returned image straight away: the state
+   * update reaches the form only on its next render.
+   */
+  commitPending: () => Promise<TeamImage | undefined>;
+};
 
 function toBlob(canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
@@ -94,6 +113,7 @@ type ImageUploadProps = {
   onRemoveCurrent?: () => void;
   disabled?: boolean;
   className?: string;
+  ref?: Ref<ImageUploadHandle>;
 };
 
 export function ImageUpload({
@@ -107,6 +127,7 @@ export function ImageUpload({
   onRemoveCurrent,
   disabled,
   className,
+  ref,
 }: ImageUploadProps) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -145,20 +166,24 @@ export function ImageUpload({
     }
   };
 
-  const useCrop = async () => {
-    if (!source || !area) return;
+  const applyCrop = async (): Promise<TeamImage | undefined> => {
+    if (!source || !area) return undefined;
     setBusy(true);
     try {
       const image = await cutSquare(source.canvas, area, kind);
       if (value) URL.revokeObjectURL(value.url);
       onChange(image);
       setSource(null);
+      return image;
     } catch {
       setLocalError(IMAGE_UPLOAD_TEXT.unreadable);
+      return undefined;
     } finally {
       setBusy(false);
     }
   };
+
+  useImperativeHandle(ref, () => ({ commitPending: applyCrop }));
 
   // A new pick is removed first (back to the saved image); then the saved image itself.
   const remove = () => {
@@ -222,7 +247,7 @@ export function ImageUpload({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={useCrop} disabled={busy || !area}>
+            <Button type="button" onClick={() => void applyCrop()} disabled={busy || !area}>
               {busy && <Loader2 aria-hidden className="animate-spin" />}
               Use this square
             </Button>

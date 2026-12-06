@@ -906,7 +906,12 @@ Google/Facebook authentication implementation.
 -   **Providers in one place.** `features/authentication/providers.ts`
     lists the sign-in providers; the login page draws one button per
     entry and the sign-in action refuses anything not listed. Google
-    only until step 1.9 adds Facebook.
+    only until step 1.9 adds Facebook. An entry can carry extra
+    provider parameters that the sign-in action passes on: Google has
+    `prompt=select_account`, so it always shows the account chooser
+    instead of silently reusing the browser's Google session (step
+    2.9). Facebook has none: its only equivalent
+    (`auth_type=reauthenticate`) asks for the password every time.
 -   **Local development** signs in against **local Supabase** (Google
     provider in `supabase/config.jsonc`, keys in `supabase/.env`;
     `.env.local` points the app at `http://127.0.0.1:54321`). See

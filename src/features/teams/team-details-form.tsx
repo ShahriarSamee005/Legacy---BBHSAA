@@ -39,9 +39,14 @@ export function TeamDetailsForm({
       submitLabel="Save changes"
       pendingLabel="Saving…"
       note={
-        <p className="text-[15px] text-text-muted" role={savedAt ? "status" : undefined}>
+        <p
+          className={
+            savedAt ? "text-[15px] font-medium text-success" : "text-[15px] text-text-muted"
+          }
+          role={savedAt ? "status" : undefined}
+        >
           {savedAt
-            ? "Saved."
+            ? "Saved ✓"
             : pending
               ? "Your team is still waiting for an admin; you can change these meanwhile."
               : "Changes show on the team page, scoreboards and your players' cards."}

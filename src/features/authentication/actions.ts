@@ -23,7 +23,10 @@ export async function signInWithProvider(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: provider.id,
-    options: { redirectTo: `${await siteOrigin()}/auth/callback` },
+    options: {
+      redirectTo: `${await siteOrigin()}/auth/callback`,
+      ...(provider.queryParams && { queryParams: { ...provider.queryParams } }),
+    },
   });
 
   if (error || !data.url) redirect("/login?error=signin");

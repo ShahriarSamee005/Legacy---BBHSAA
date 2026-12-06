@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 import {
   addMember,
@@ -316,9 +317,33 @@ test.describe("team details", () => {
     const renamed = `E2E Renamed ${tag}`;
     await page.getByLabel("Team name").fill(renamed);
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByText("Saved ✓")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible();
     expect((await teamState(teamId)).name).toBe(renamed);
+  });
+
+  test("a logo picked but not cropped yet is saved, not dropped (step 2.9)", async ({
+    browser,
+  }) => {
+    const page = await pageAs(browser, owner);
+    await page.goto(manage("team"));
+    await page.getByLabel("Logo", { exact: true }).setInputFiles({
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: await sharp({
+        create: { width: 400, height: 400, channels: 3, background: "#8B1E3F" },
+      })
+        .png()
+        .toBuffer(),
+    });
+    // the crop step is open; save straight away, without "Use this square"
+    await expect(page.getByTestId("logo-cropper")).toBeVisible();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Saved ✓")).toBeVisible();
+    await expect
+      .poll(async () => (await teamState(teamId)).logo_path)
+      .toMatch(new RegExp(`^${teamId}/[0-9a-f-]{36}\\.webp$`));
+    await expect(page.getByRole("img", { name: "Logo preview" })).toBeVisible();
   });
 
   test("a pending team opens on the Team tab; squad and invites wait for approval", async ({

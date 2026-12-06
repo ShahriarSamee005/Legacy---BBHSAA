@@ -14,6 +14,11 @@ describe("sign-in providers", () => {
     expect(SIGN_IN_PROVIDERS[0]?.primary).toBe(true);
   });
 
+  it("makes Google show its account chooser; Facebook adds nothing (step 2.9)", () => {
+    expect(findProvider("google")?.queryParams).toEqual({ prompt: "select_account" });
+    expect(findProvider("facebook")?.queryParams).toBeUndefined();
+  });
+
   it("refuses providers that aren't enabled, or junk input", () => {
     expect(findProvider("google")?.id).toBe("google");
     expect(findProvider("facebook")?.id).toBe("facebook");

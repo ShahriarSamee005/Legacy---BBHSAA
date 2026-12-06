@@ -2,7 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +19,7 @@ import { normalizeHex } from "@/lib/utilities/color";
 import { TEAM_NAME_MAX, teamDetailsSchema, type TeamFormValues } from "@/lib/validations/team";
 
 import type { AdminCreateTeamResult, RegisterTeamResult, TeamFieldErrors } from "./actions";
-import { ImageUpload, type TeamImage } from "./image-upload";
+import { ImageUpload, type ImageUploadHandle, type TeamImage } from "./image-upload";
 import { TeamColorPicker, type ColorSample } from "./team-color-picker";
 import { TeamPreview } from "./team-preview";
 
@@ -107,6 +114,9 @@ export function RegisterTeamForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [logo, setLogo] = useState<TeamImage | null>(null);
   const [jersey, setJersey] = useState<TeamImage | null>(null);
+  // an open crop is used on submit, so a picked picture is never dropped (design.md 10.6, 2.9)
+  const logoUpload = useRef<ImageUploadHandle>(null);
+  const jerseyUpload = useRef<ImageUploadHandle>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
   const [removeJersey, setRemoveJersey] = useState(false);
   const savedLogo = removeLogo ? null : currentLogoUrl;
@@ -136,31 +146,45 @@ export function RegisterTeamForm({
     ...(jersey ? [{ label: "Jersey", image: jersey }] : []),
   ];
 
-  const onSubmit = handleSubmit(
-    (values) => {
-      if (!action) return;
-      setFormError(null);
-      setImageErrors({});
-      const formData = new FormData();
-      if (prepareSubmit && !prepareSubmit(formData)) return;
-      submit(formData, values);
-    },
-    () => {
-      prepareSubmit?.(new FormData());
-    },
-  );
+  type Images = { logo: TeamImage | null; jersey: TeamImage | null };
 
-  function submit(formData: FormData, values: TeamFormValues) {
+  // The submit event: first use any crop that's still open (design.md 10.6), then validate and send
+  // exactly the pictures on screen.
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const [openLogo, openJersey] = await Promise.all([
+      logoUpload.current?.commitPending(),
+      jerseyUpload.current?.commitPending(),
+    ]);
+    const images: Images = { logo: openLogo ?? logo, jersey: openJersey ?? jersey };
+    await handleSubmit(
+      (values) => {
+        if (!action) return;
+        setFormError(null);
+        setImageErrors({});
+        const formData = new FormData();
+        if (prepareSubmit && !prepareSubmit(formData)) return;
+        submit(formData, values, images);
+      },
+      () => {
+        prepareSubmit?.(new FormData());
+      },
+    )();
+  }
+
+  function submit(formData: FormData, values: TeamFormValues, images: Images) {
     if (!action) return;
     formData.set("name", values.name);
     formData.set("shortName", values.shortName);
     formData.set("primaryColor", values.primaryColor);
-    if (logo) formData.set("logo", logo.blob, "logo.webp");
-    if (jersey) formData.set("jersey", jersey.blob, "jersey.webp");
-    if (removeLogo && !logo) formData.set("removeLogo", "1");
-    if (removeJersey && !jersey) formData.set("removeJersey", "1");
 
     startTransition(async () => {
+      const { logo: logoImage, jersey: jerseyImage } = images;
+      if (logoImage) formData.set("logo", logoImage.blob, "logo.webp");
+      if (jerseyImage) formData.set("jersey", jerseyImage.blob, "jersey.webp");
+      if (removeLogo && !logoImage) formData.set("removeLogo", "1");
+      if (removeJersey && !jerseyImage) formData.set("removeJersey", "1");
+
       const result = await action(formData);
       if (result.ok) {
         if (onSuccess) {
@@ -197,7 +221,7 @@ export function RegisterTeamForm({
     errors[field] ? `${field}-error` : hasHint ? `${field}-hint` : undefined;
 
   return (
-    <form method="post" onSubmit={onSubmit} noValidate>
+    <form method="post" onSubmit={(event) => void onSubmit(event)} noValidate>
       <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-6">
         {formError && (
           <p
@@ -240,6 +264,7 @@ export function RegisterTeamForm({
         </Field>
 
         <ImageUpload
+          ref={logoUpload}
           kind="logo"
           label="Logo"
           hint="Optional. Square; you can add or change it later."
@@ -252,6 +277,7 @@ export function RegisterTeamForm({
         />
 
         <ImageUpload
+          ref={jerseyUpload}
           kind="jersey"
           label="Jersey photo"
           hint="Optional. A photo of the match jersey; pick the team colour from it below."

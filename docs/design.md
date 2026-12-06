@@ -363,7 +363,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | Component | Notes |
 |---|---|
 | `PersonSearch` | shadcn Command; avatar, name, batch, team, claimed state; deleted profiles never shown |
-| `ImageUpload` | for team logo and jersey: pick → square crop → preview → upload with progress |
+| `ImageUpload` | for team logo and jersey: pick → square crop → preview → upload with progress. Submitting the form while a crop is still open **uses the square on screen** (as if "Use this square" was tapped), so a picked picture is never dropped (step 2.9) |
 | `TeamColorPicker` | hex input + swatch + **eyedropper** over the uploaded logo/jersey preview; shows the computed text colour on a sample chip |
 | `ConfirmDialog` | destructive actions use a `--loss` button and need typed confirmation for delete |
 | `ApprovalItem` | admin queue row: what, who, side-by-side compare (claims), Approve / Reject |
@@ -418,7 +418,7 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
 ### 11.2 Auth and account
 - **Login `/login`**: navy background with stripes, crest centred, wordmark, line "Your alumni football ID", **Continue with Google** (primary), **Continue with Facebook**. Small print: *"We use your email to keep one profile per person."*
 - **Blocked / no-email**: `BlockedScreen` with the matching message (appflow 2 and 13c).
-- **Onboarding `/onboarding`**: step 1 "Has someone already added you?" + `PersonSearch` → **This is me** → claim message. Step 2 form: full name, nickname, batch, position (4 big tiles). Step 3 `CardPhotoStep` (skippable). Finish with the **card reveal**.
+- **Onboarding `/onboarding`**: its own header (no app nav): bird mark + wordmark on the left, **Sign out** (outline button) on the right, and a muted line under it, *"Signed in as {email}"* (truncated with … on narrow screens), on every onboarding screen (step 2.9). Step 1 "Has someone already added you?" + `PersonSearch` → **This is me** → claim message. Step 2 form: full name, nickname, batch, position (4 big tiles). Step 3 `CardPhotoStep` (skippable). Finish with the **card reveal**.
 - **Me `/me`**: profile form; links to Invites, Claims, My teams, My card, Change card photo; theme toggle; sign out.
 - **Invites**, **Claims**: status cards (pending amber, approved green, rejected red + reason, cancelled muted).
 - **Create ID with a pending claim**: `ConfirmDialog` (non-destructive style) *"This cancels your claim for {name}."* before saving.

@@ -117,6 +117,27 @@ test("an account with a football ID skips onboarding", async ({ page }) => {
   await expect(page).toHaveURL(profileUrl);
 });
 
+test("onboarding shows who is signed in and can sign out (step 2.9)", async ({ page }) => {
+  // on a phone, /me sends an account without a football ID back to onboarding, so onboarding
+  // itself must offer Sign out (appflow.md 2 "Who is signed in")
+  for (const path of ["/onboarding", "/onboarding?step=create"]) {
+    await page.goto(path);
+    await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+  }
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await page.goto("/me");
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test("signed-in navigation shows Me, and Sign out works from /me", async ({ page }) => {
   await createFootballId(page, { position: "MID" });
   await page.goto("/");

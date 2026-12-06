@@ -10,10 +10,20 @@ export type SignInProvider = {
   label: string;
   /** The first, main button is drawn in the primary style. */
   primary: boolean;
+  /**
+   * Extra parameters for the provider's sign-in page (teckstack.md 9). Google: always show the
+   * account chooser, so a shared phone can switch accounts (step 2.9).
+   */
+  queryParams?: Readonly<Record<string, string>>;
 };
 
 export const SIGN_IN_PROVIDERS: readonly SignInProvider[] = [
-  { id: "google", label: "Continue with Google", primary: true },
+  {
+    id: "google",
+    label: "Continue with Google",
+    primary: true,
+    queryParams: { prompt: "select_account" },
+  },
   { id: "facebook", label: "Continue with Facebook", primary: false },
 ];
 

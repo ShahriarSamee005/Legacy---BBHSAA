@@ -19,6 +19,21 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(overflow).toBe(false);
 }
 
+test("Continue with Google asks Google to show its account chooser (step 2.9)", async ({
+  page,
+}) => {
+  // stop at the sign-in address: the test never reaches Google itself
+  const seen: { url?: URL } = {};
+  await page.route("**/auth/v1/authorize**", async (route) => {
+    seen.url = new URL(route.request().url());
+    await route.abort();
+  });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect.poll(() => seen.url?.searchParams.get("provider")).toBe("google");
+  expect(seen.url?.searchParams.get("prompt")).toBe("select_account");
+});
+
 test.describe("login page", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`shows Google then Facebook, at 360 px in ${theme} mode`, async ({ page }) => {

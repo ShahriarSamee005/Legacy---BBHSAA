@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { BirdMark } from "@/components/brand/bird-mark";
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
+import { signOut } from "@/features/authentication/actions";
 import { getSignedInAccount } from "@/features/authentication/current-account";
 import { createFootballId, searchPeople } from "@/features/people/actions";
 import { getMyClaims } from "@/features/people/claim-queries";
@@ -22,16 +23,34 @@ export const metadata: Metadata = {
   title: "Your football ID · Legacy",
 };
 
-function OnboardingHeader() {
+/**
+ * Onboarding's own header (design.md 11.2): no app nav, but always who is signed in and Sign out
+ * (appflow.md 2 "Who is signed in", step 2.9). On a phone this is the only way out for an
+ * account without a football ID, since /me sends it back here.
+ */
+function OnboardingHeader({ email }: { email: string | null }) {
   return (
-    <header className="page-container flex h-16 items-center">
-      <Link
-        href="/"
-        className="flex min-h-11 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <BirdMark size={28} decorative />
-        <Wordmark size="sm" />
-      </Link>
+    <header className="page-container flex flex-col gap-1 pt-3 pb-2">
+      <div className="flex min-h-12 items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="flex min-h-11 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <BirdMark size={28} decorative />
+          <Wordmark size="sm" />
+        </Link>
+        <form action={signOut}>
+          <Button type="submit" variant="outline" size="sm">
+            <LogOut aria-hidden strokeWidth={1.75} />
+            Sign out
+          </Button>
+        </form>
+      </div>
+      {email && (
+        <p className="truncate text-[13px] text-text-muted">
+          Signed in as <span className="font-medium text-text">{email}</span>
+        </p>
+      )}
     </header>
   );
 }
@@ -56,7 +75,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
     if (!profile) redirect(`/players/${personId}`);
     return (
       <div className="min-h-dvh">
-        <OnboardingHeader />
+        <OnboardingHeader email={account.email} />
         <main className="page-container max-w-xl pt-4 pb-16">
           <h1 className="font-display text-[28px] leading-8 font-bold sm:text-[32px] sm:leading-9">
             Add your card photo
@@ -89,7 +108,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   if (step === "create") {
     return (
       <div className="min-h-dvh">
-        <OnboardingHeader />
+        <OnboardingHeader email={account.email} />
         <main className="page-container max-w-xl pt-4 pb-16">
           <BackLink href="/onboarding">
             {pendingClaim ? "Back to my claim" : "Back to search"}
@@ -122,7 +141,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   if (pendingClaim) {
     return (
       <div className="min-h-dvh">
-        <OnboardingHeader />
+        <OnboardingHeader email={account.email} />
         <main className="page-container flex max-w-xl flex-col gap-6 pt-4 pb-16">
           <div>
             <h1 className="font-display text-[28px] leading-8 font-bold sm:text-[32px] sm:leading-9">
@@ -154,7 +173,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 
   return (
     <div className="min-h-dvh">
-      <OnboardingHeader />
+      <OnboardingHeader email={account.email} />
       <main className="page-container flex max-w-xl flex-col gap-6 pt-4 pb-16">
         <div>
           <h1 className="font-display text-[28px] leading-8 font-bold sm:text-[32px] sm:leading-9">
