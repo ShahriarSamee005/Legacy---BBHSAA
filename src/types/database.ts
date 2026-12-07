@@ -87,6 +87,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "blocked_emails_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     }
                   ]
                 },"claims": {
@@ -114,6 +120,12 @@ isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "claims_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
       foreignKeyName: "claims_reviewed_by_fkey"
       columns: ["reviewed_by"]
 isOneToOne: false
@@ -139,6 +151,38 @@ isOneToOne: false
 isOneToOne: true
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "football_profiles_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    }
+                  ]
+                },"football_ratings": {
+                  Row: {
+                    "appearances": number,"person_id": string,"rating": number | null,"total_points": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appearances": number,"person_id": string,"rating"?: number | null,"total_points": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "appearances"?: number,"person_id"?: string,"rating"?: number | null,"total_points"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "football_ratings_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "football_ratings_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     }
                   ]
                 },"group_teams": {
@@ -159,6 +203,12 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "groups"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "v_standings"
+      referencedColumns: ["group_id"]
     },{
       foreignKeyName: "group_teams_team_id_fkey"
       columns: ["team_id"]
@@ -212,6 +262,12 @@ isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "invites_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
       foreignKeyName: "invites_team_id_fkey"
       columns: ["team_id"]
 isOneToOne: false
@@ -238,11 +294,23 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_awards_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "match_awards_person_id_fkey"
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_awards_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     }
                   ]
                 },"match_events": {
@@ -264,6 +332,12 @@ isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_events_assist_person_id_fkey"
+      columns: ["assist_person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
       foreignKeyName: "match_events_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -276,11 +350,23 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_events_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "match_events_person_id_fkey"
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     },{
       foreignKeyName: "match_events_team_id_fkey"
       columns: ["team_id"]
@@ -308,11 +394,23 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_lineups_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "match_lineups_person_id_fkey"
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     },{
       foreignKeyName: "match_lineups_team_id_fkey"
       columns: ["team_id"]
@@ -340,11 +438,23 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_player_stats_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "match_player_stats_person_id_fkey"
       columns: ["person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_player_stats_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     }
                   ]
                 },"match_team_sheets": {
@@ -371,6 +481,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_team_sheets_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
     },{
       foreignKeyName: "match_team_sheets_team_id_fkey"
       columns: ["team_id"]
@@ -410,6 +526,12 @@ isOneToOne: false
       referencedRelation: "groups"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "matches_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "v_standings"
+      referencedColumns: ["group_id"]
+    },{
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
 isOneToOne: false
@@ -421,6 +543,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_next_match_id_fkey"
+      columns: ["next_match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
     },{
       foreignKeyName: "matches_stage_id_fkey"
       columns: ["stage_id"]
@@ -511,6 +639,32 @@ isOneToOne: false
 isOneToOne: true
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "people_private_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: true
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    }
+                  ]
+                },"rating_config": {
+                  Row: {
+                    "sport": Database["public"]['Enums']["sport"],"updated_at": string,"updated_by": string | null,"weights": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "sport": Database["public"]['Enums']["sport"],"updated_at"?: string,"updated_by"?: string | null,"weights": NonNullable<Json>
+                  }
+                  Update: {
+                    "sport"?: Database["public"]['Enums']["sport"],"updated_at"?: string,"updated_by"?: string | null,"weights"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rating_config_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
     }
                   ]
                 },"stages": {
@@ -558,6 +712,12 @@ isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "team_members_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
       foreignKeyName: "team_members_team_id_fkey"
       columns: ["team_id"]
 isOneToOne: false
@@ -584,11 +744,23 @@ isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "teams_captain_person_id_fkey"
+      columns: ["captain_person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
       foreignKeyName: "teams_owner_person_id_fkey"
       columns: ["owner_person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_owner_person_id_fkey"
+      columns: ["owner_person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     },{
       foreignKeyName: "teams_requested_by_fkey"
       columns: ["requested_by"]
@@ -621,6 +793,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_awards_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
     },{
       foreignKeyName: "tournament_awards_tournament_id_fkey"
       columns: ["tournament_id"]
@@ -678,7 +856,171 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "v_leaderboards": {
+                  Row: {
+                    "category": string | null,"person_id": string,"rank": number | null,"sort_order": number | null,"team_id": string | null,"tournament_id": string,"value": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_match_conceded": {
+                  Row: {
+                    "conceded": number | null,"goals_for": number | null,"match_id": string,"opponent_team_id": string | null,"team_id": string | null,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_player_career_stats": {
+                  Row: {
+                    "appearances": number | null,"assists": number | null,"best_defender": number | null,"clean_sheets": number | null,"goals": number | null,"goals_plus_assists": number | null,"motm": number | null,"person_id": string,"reds": number | null,"saves": number | null,"starts": number | null,"wins": number | null,"yellows": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    }
+                  ]
+                },"v_player_match_stats": {
+                  Row: {
+                    "assists": number | null,"best_defender": boolean | null,"clean_sheet": boolean | null,"finished_at": string | null,"goals": number | null,"goals_against": number | null,"goals_for": number | null,"is_starter": boolean,"match_id": string,"motm": boolean | null,"opponent_team_id": string | null,"own_goals": number | null,"person_id": string,"position": Database["public"]['Enums']["football_position"],"reds": number | null,"result": string | null,"saves": number | null,"team_id": string,"tournament_id": string,"won": boolean | null,"yellows": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "match_lineups_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "v_match_conceded"
+      referencedColumns: ["match_id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "match_lineups_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_player_teams": {
+                  Row: {
+                    "current_team_id": string | null,"person_id": string,"previous_team_ids": (string)[] | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "team_members_team_id_fkey"
+      columns: ["current_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_player_tournament_stats": {
+                  Row: {
+                    "appearances": number | null,"assists": number | null,"best_defender": number | null,"clean_sheets": number | null,"goals": number | null,"goals_plus_assists": number | null,"motm": number | null,"person_id": string,"reds": number | null,"saves": number | null,"starts": number | null,"team_id": string | null,"tournament_id": string,"wins": number | null,"yellows": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_lineups_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_standings": {
+                  Row: {
+                    "drawn": number | null,"goal_diff": number | null,"goals_against": number | null,"goals_for": number | null,"group_id": string,"lost": number | null,"played": number | null,"points": number | null,"rank": number | null,"sort_order": number | null,"stage_id": string,"team_id": string | null,"tournament_id": string,"won": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "stages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stages_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "add_unclaimed_player":
@@ -742,6 +1084,11 @@ isOneToOne: false
                            },
 "finish_match":
 { Args: { "p_match_id": string,"p_operation_key"?: string,"p_payload"?: Json }; Returns: Json
+                           },
+"group_standings":
+{ Args: { "p_group_id": string }; Returns: {
+              "drawn": number,"goal_diff": number,"goals_against": number,"goals_for": number,"lost": number,"played": number,"points": number,"rank": number,"sort_order": number,"team_id": string,"won": number
+            }[]
                            },
 "group_visible":
 { Args: { "p_group_id": string }; Returns: boolean

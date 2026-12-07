@@ -161,7 +161,7 @@ The **footballer's ID**. Every account creates one at onboarding (owners too), s
 - `football_profiles`: `position`, `card_cutout_path`, `card_photo_mode`, `card_crop` change → that person
 - `team_members`: insert, `left_at` change → that person (team on the card changes)
 - `teams`: `name`, `short_name`, `logo_path`, `primary_color` change → every current member
-- `finish_match` / `reopen_match` → every player in that match's lineups (stats change even when the rating doesn't)
+- `finish_match` / `reopen_match` → every player in that match's lineups (stats change even when the rating doesn't); a trigger on the match status, step 4.1 (section 4.6)
 
 #### `claims`
 | Column | Type | Notes |
@@ -485,6 +485,8 @@ Weights for the rating formula (prd 6.4), one row per sport, so they can be tune
 }
 ```
 
+**Rules (step 4.1, decided 2026-12-07):** seeded with one `football` row holding the weights above. A check refuses weights that would break the calculation: every key above present and numeric (`goal` an object with all four positions), `saves_per_point` and `min_apps` whole numbers ≥ 1, `confidence_k` ≥ 0, `floor` ≤ `cap`. Saves count per match, rounded down: `floor(saves / saves_per_point)` (`prd.md` 6.4). Goal points use the player's **position for that match** (lineup snapshot). Admins update `weights` directly (column grant; `updated_by` and `updated_at` set by trigger); nobody inserts or deletes rows. Changing the weights doesn't recalculate existing ratings yet (step 4.6).
+
 #### `football_ratings`
 Cached result, recalculated for the affected players whenever a match is finished or reopened.
 | Column | Type | Notes |
@@ -494,6 +496,10 @@ Cached result, recalculated for the affected players whenever a match is finishe
 | total_points | numeric | |
 | rating | smallint null | null = fewer than `min_apps` → card shows "NEW" |
 | updated_at | timestamptz | |
+
+A player with no finished appearance has no row (card shows "NEW"). `rating = clamp(round(base + scale × avg × confidence), floor, cap)`, rounding halves away from zero; the app's copy of the formula (`src/features/statistics/rating.ts`) does the same.
+
+**When ratings and cards update (step 4.1, decided 2026-12-07):** an `after update of status` trigger on `matches` fires when a match becomes `finished` or stops being `finished` (`finish_match`, `reopen_match`). It runs `recalc_ratings` for **everyone on that match's sheets** and bumps their `card_version`. Recalculating at reopen (the match no longer counts while live) also covers a player dropped from the sheet before full time is confirmed again.
 
 No tiers for now: every card uses the same design.
 
@@ -533,8 +539,10 @@ Idempotency for the match console's offline queue (see `teckstack.md` 6.2).
 
 All read-only and public (except as noted). Only **finished** matches count toward stats.
 
+**How they're built (step 4.1, decided 2026-12-07):** every view is `security_invoker`, so the reader's RLS applies (a draft tournament's matches never show, deleted people drop out with their `people` rows). Counts are `integer`. A player with no finished appearance has **no row** in the stats views; the app shows zeros. Shootout goals are never events, so they never count as goals, against clean sheets or in standings (6.2 rule 4).
+
 ### `v_match_conceded`
-Per (match, team): goals conceded in normal time = opponent `goal` events + own goals by this team's players.
+Per (match, team) of every finished match: `match_id`, `tournament_id`, `team_id`, `opponent_team_id`, `goals_for`, `conceded`. Conceded in normal time = opponent `goal` events + own goals by this team's players; goals for = this team's `goal` events + the opponent's own goals.
 
 ### `v_player_match_stats`
 One row per player per finished match where `appeared = true`.
@@ -548,21 +556,25 @@ One row per player per finished match where `appeared = true`.
 | motm, best_defender | from `match_awards` |
 | result | W / D / L for the player's team (normal time) |
 | won | true if the player's team won the match (normal time, or `winner_team_id` after a shootout) |
+| opponent_team_id, goals_for, goals_against, finished_at | for the recent-matches list (`prd.md` P4) |
 
 ### `v_player_career_stats`
 Per person: appearances, starts, goals, assists, goals_plus_assists, clean_sheets, saves, motm, best_defender, wins, yellows, reds. Summed from `v_player_match_stats`. These feed the card's 6 stats (`prd.md` P5).
 
 ### `v_player_tournament_stats`
-Same columns, grouped by (person, tournament).
+Same columns, grouped by (person, tournament), plus `team_id`: the player's team in his latest finished match of that tournament.
 
 ### `v_player_teams`
-Per person: `current_team_id` (membership with `left_at is null`) and `previous_team_ids` (distinct teams from ended memberships, excluding the current one). Names only, no dates, per prd P1.
+Per person (not deleted): `current_team_id` (football membership with `left_at is null`) and `previous_team_ids` (distinct football teams from ended memberships, excluding the current one, **most recently left first**; `{}` when none). Names only, no dates, per prd P1. Joined to `teams`, so teams hidden by RLS (pending, rejected, archived) drop out.
 
 ### `v_standings`
-Per (group, team): P, W, D, L, GF, GA, GD, Pts, using the tournament's points settings, plus a `rank` computed **in the database** by the `tiebreakers` order, **including head-to-head** (a SQL function the view calls). The app never re-sorts standings.
+Per (group, team) of every group in a league stage, teams with no match included: `tournament_id`, `stage_id`, `group_id`, `team_id`, `played`, `won`, `drawn`, `lost`, `goals_for`, `goals_against`, `goal_diff`, `points` (the tournament's points settings, finished matches of that group only), `rank` and `sort_order`. Built on **`group_standings(group_id)`** (public, read-only, `security invoker`), which ranks **in the database** by the tournament's `tiebreakers` order (decided 2026-12-07, `prd.md` R6):
+- `points`, `goal_diff`, `goals_for`: higher is better.
+- `head_to_head`: among the teams still level on every rule before it, the points each earned in the group's finished matches **between those teams only**.
+- Unknown keys are ignored. Teams still level after the last rule **share the `rank`** (1, 2, 2, 4); `sort_order` (1…n) lists them by team name. The app never re-sorts standings.
 
 ### `v_leaderboards`
-Per tournament, from `v_player_tournament_stats`: top goals, assists, saves, clean sheets, motm, best_defender. The app takes the top 10 of each.
+Per tournament, from `v_player_tournament_stats`: one row per (tournament, category, player) with `value` > 0, for the categories `goals`, `assists`, `saves`, `clean_sheets`, `motm`, `best_defender`. Columns: `tournament_id`, `category`, `person_id`, `team_id`, `value`, `rank` (equal values share it) and `sort_order` (value, then name). The app takes the top 10 of each (`sort_order <= 10`).
 
 ---
 
@@ -572,7 +584,7 @@ Every write that touches several rows or needs a permission check goes through a
 
 **Built in phases.** Some functions touch tables that arrive later. Each is written for the tables that exist in its step, then extended:
 - `admin_delete_profile`, `admin_unlink_and_block`, `admin_remove_photo`: Phase 1 (1.8) identity only → 2.1 adds ending memberships and clearing captain/owner links → 3.2 adds the "no lineups or events" check → 5.1 adds resolving reports.
-- `recalc_ratings` hooks into `finish_match` / `reopen_match` in 4.1.
+- `recalc_ratings` hooks into `finish_match` / `reopen_match` in 4.1, through a trigger on the match status (section 4.6).
 
 | Function | Who | What it does |
 |---|---|---|
@@ -610,7 +622,8 @@ Every write that touches several rows or needs a permission check goes through a
 | `cancel_match(match_id, reason, operation_key)` | admin | `scheduled` → `cancelled`; reason 3–500 characters; audit log |
 | `finish_match(match_id, payload, operation_key)` | admin | match must be `live`. One transaction, in this order: **who played** (everyone on the sheets, minus `not_appeared`: subs only; a sub with events or an award can't be unticked), **saves** and **clean-sheet overrides** (replace the previous `match_player_stats`), **awards** (replace), **penalties** (a level knockout match needs a shootout with a winner; a decided match or a league match may not have one), **winner** (normal time, else the shootout; a league draw has none), **knockout advance** (the winner takes its side of `next_match`, which must still be `scheduled`; a team it replaces loses its sheet there), status `finished`, `finished_at`, `finished_by`; logs `fulltime.save`. Payload: `{ "not_appeared": [person_id…], "saves": [{person_id, saves}], "clean_sheet_overrides": [{person_id, value}], "motm": person_id, "best_defender": person_id, "home_pens": n, "away_pens": n }`, every key optional. Confirming again after a reopen replaces the entries with the new payload. Ratings and `card_version` bumps hook in here in 4.1 |
 | `reopen_match(match_id, reason, operation_key)` | admin | `finished` → `live`; reason 3–500 characters, logged; **refused if `next_match_id` points to a match that is no longer `scheduled`**; clears winner, shootout, `finished_at` / `finished_by` and the winner's slot in the next match (and that team's sheet there). **The full-time entries stay** (saves, appeared flags, overrides, awards) for the admin to correct and confirm again (decided 2026-12-07). Ratings and `card_version` in 4.1 |
-| `recalc_ratings(person_ids[])` | internal | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config` |
+| `recalc_ratings(person_ids[])` | internal (`private` schema, not in the API) | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config`; deletes the row of a player left with no appearance. Called by the `matches` status trigger (section 4.6) |
+| `group_standings(group_id)` | anyone (read-only, `security invoker`) | the ranked table of one group; `v_standings` is built on it (section 5) |
 | `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
 | `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
 | `admin_remove_photo(person_id, reason)` | admin | clears the photo fields (`photo_path`, cut-out, crop; mode back to `cutout`), bumps `card_version`, resolves the person's open photo reports (5.1). The files are deleted by the calling server action (below) |
@@ -647,7 +660,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | match_lineups, match_events, match_player_stats, match_awards | public, with their match (`match_visible`) | functions only |
 | match_team_sheets | admin, managers of that team | functions only (`save_team_sheet`) |
 | tournament_awards | public, with the tournament | admin, directly (the trigger checks the player appeared) |
-| rating_config | public | admin |
+| rating_config | public | admin updates `weights` directly; no inserts or deletes (4.6) |
 | football_ratings | public | functions only |
 | audit_log | admin | triggers only |
 | operation_keys | none (functions only) | functions only |
