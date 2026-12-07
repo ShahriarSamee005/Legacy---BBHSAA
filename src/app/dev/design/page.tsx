@@ -93,6 +93,11 @@ import {
   TopScorersSample,
 } from "./standings-samples";
 import {
+  RatingPreviewSample,
+  RatingSettingsEmptySample,
+  RatingSettingsFormSample,
+} from "./settings-samples";
+import {
   FixturesStepSample,
   PublishStepSamples,
   StagesStepSample,
@@ -771,6 +776,22 @@ export default function DesignPage() {
         </Sample>
         <Sample label="No matches yet">
           <StatsEmptySample />
+        </Sample>
+      </Section>
+
+      <Section title="Rating settings">
+        <p className="text-text-muted">
+          design.md 11.4 (step 4.6): the /admin/settings form and its live preview. Sample players;
+          saving from here is refused (not an admin).
+        </p>
+        <Sample label="RatingPreview: the stored rating as 'was …', a NEW player">
+          <RatingPreviewSample />
+        </Sample>
+        <Sample label="RatingSettingsForm: change a weight to see the preview move; an invalid value shows its reason">
+          <RatingSettingsFormSample />
+        </Sample>
+        <Sample label="No rated players yet">
+          <RatingSettingsEmptySample />
         </Sample>
       </Section>
 
