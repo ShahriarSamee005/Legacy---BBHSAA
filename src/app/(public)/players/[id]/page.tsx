@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -14,6 +15,7 @@ import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
 import { getCardNumbersFor } from "@/features/player-cards/card-data";
 import { cardStatValues } from "@/features/player-cards/card-stats";
 import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
+import { ShareCardButton } from "@/features/player-cards/share-card-button";
 import { PlayerTeams } from "@/features/players/player-teams";
 import { FormGuide } from "@/features/statistics/form-guide";
 import { getPlayerStats } from "@/features/statistics/queries";
@@ -28,13 +30,40 @@ import { cn } from "@/lib/utils";
 // Player profile (design.md 11.1, appflow.md 9): info, teams (current + previous, 2.7), stats
 // (4.2: form, career stats, by tournament, recent matches) and the live card (4.4): below lg a
 // Profile | Card switch (?view=card), from lg the card beside the profile. ?reveal=1 (after
-// onboarding) plays the card reveal once. Share (4.5) and Report (5.1) arrive with their steps.
+// onboarding) plays the card reveal once; Share to story (4.5) sits under the card, and profile links
+// carry the card as their preview image. Report (5.1) arrives with its step.
 // Own profile: Edit, and Leave team while he's in one (2.5).
 const loadPlayer = cache(getPlayer);
 
+/** This site's origin, from the request (link previews need absolute image URLs). */
+async function requestOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto =
+    h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
   const player = await loadPlayer((await params).id);
-  return { title: player ? `${player.fullName} · Legacy` : "Player not found · Legacy" };
+  if (!player) return { title: "Player not found · Legacy" };
+  // The link preview (prd.md P7, step 4.5): the 1200 × 630 card image
+  const image = {
+    url: `${await requestOrigin()}/api/card/${player.id}/og.png`,
+    width: 1200,
+    height: 630,
+    alt: `${player.fullName}'s player card`,
+  };
+  return {
+    title: `${player.fullName} · Legacy`,
+    openGraph: {
+      type: "profile",
+      title: `${player.fullName} · Legacy`,
+      description: "Alumni football ID",
+      images: [image],
+    },
+    twitter: { card: "summary_large_image", images: [image] },
+  };
 }
 
 function ViewSwitch({ id, view }: { id: string; view: "profile" | "card" }) {
@@ -205,6 +234,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           <PlayerCard {...card} width={328} className="lg:hidden" />
           <PlayerCard {...card} width={420} className="hidden lg:block" />
           <p className="text-[13px] text-text-muted">Tap card to flip</p>
+          <ShareCardButton personId={player.id} name={player.fullName} />
         </section>
       </div>
     </div>

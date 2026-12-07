@@ -283,6 +283,8 @@ Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV gl
 | **Story PNG** | 1080 × 1920 canvas | background: `radial-gradient(circle at 50% 45%, #13224D, #070E22 70%)` + the card's stripe pattern at 50% strength + a soft sky glow behind the card. Card **860 px wide**, centred horizontally, its centre at y ≈ 900 (stories put UI at the top and bottom). **No other text.** |
 | **Link preview** | 1200 × 630 | same background; card 560 px tall on the left (x 80), crest + "LEGACY" wordmark image on the right |
 
+**Built in step 4.5 (decided 2026-12-07):** the link preview is a Chromium screenshot too (`/card-render/[personId]?format=og`): the story background, the static card 560 px tall with its left edge at x 80, and on the right the crest (200 px tall) over the **LEGACY** wordmark (display font, 88 px, letter-spacing 0.04em) and the line "Alumni football ID" in `#A8DFF7`. **`ShareCardButton`** sits under the card in Card view on every profile: "Share to story" (share icon); while the image loads it reads **"Making your card…"** and is disabled; with Web Share and file support it opens the share sheet with the PNG, otherwise it downloads `legacy-{first-name}-card.png`; a failure shows "Couldn't make the card. Try again." with **Retry**; cancelling the share sheet is not an error.
+
 **Rendering** (`teckstack.md` section 7): one `PlayerCard` React component. The story PNG is a Playwright screenshot of `/card-render/[personId]`, cached in `generated-cards` by `card_version`. Fonts, crest and icons are loaded from local files on that page, never from a CDN. Wait for `document.fonts.ready` and image `decode()` before the screenshot.
 
 ---

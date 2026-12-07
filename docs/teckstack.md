@@ -780,10 +780,35 @@ component** is used everywhere:
     use `@sparticuz/chromium-min` with the pack hosted separately.
 -   **Cache cleanup:** when a new `card_version` is rendered, delete that
     person's older files in `generated-cards` (1 GB Free storage).
--   **Link preview:** `/api/card/[personId]/og.png`, built from the
-    cached story render with Sharp.
+-   **Link preview:** `/api/card/[personId]/og.png`, a second screenshot
+    (`/card-render/[personId]?format=og`, 1200×630) taken in the same
+    browser launch as the story, and cached beside it. (Decided
+    2026-12-07, step 4.5: the preview carries the LEGACY wordmark in
+    the display font, which Sharp can't draw on Vercel, where no fonts
+    are installed.)
 -   **On mobile:** Web Share API with a file where supported; download
     fallback on desktop or unsupported browsers.
+
+**Built in step 4.5 (decided 2026-12-07):**
+-   **Pinned pair:** `playwright-core` **1.63.0** (drives Chromium 153)
+    with `@sparticuz/chromium` **153.0.0**, the newest pair whose
+    Chromium majors match (1.64 drives 156 and 1.65 drives 159; the
+    package skips both). `@playwright/test` (e2e) stays on its own
+    version. Upgrade the pair together only.
+-   **Where Chromium comes from:** on Vercel (`VERCEL` set),
+    `@sparticuz/chromium`'s binary; locally, `playwright-core`'s own
+    Chromium, installed once with `pnpm exec playwright-core install
+    chromium`. Both packages are `serverExternalPackages`, and the
+    Chromium pack is traced into the two route functions.
+-   **One render per `card_version`:** the first request for either
+    image renders **both** (story, then preview) in one browser launch,
+    uploads them as `{person_id}/{card_version}-story.png` and
+    `-og.png`, then deletes that person's other files. Later requests
+    read the cached file. The routes answer with the PNG bytes
+    (`Cache-Control: public, max-age=300`), so Web Share can fetch them
+    from our own origin.
+-   **Who writes:** a server-only Supabase client with the secret key
+    (`lib/supabase/admin.ts`); nothing else in the app uses it.
 
 ### Photo pipeline (in the browser, before upload)
 
