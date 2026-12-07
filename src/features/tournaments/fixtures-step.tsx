@@ -1,6 +1,7 @@
 "use client";
 
-import { Ban, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Ban, ClipboardList, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 
@@ -19,6 +20,7 @@ import type { BuilderMatch, BuilderStage, BuilderTeam } from "./queries";
 // Fixtures step (appflow.md 7 step 5; design.md 11.4 "fixture editor"; step 3.3): fixtures by
 // stage, then by group (league) or round (knockout). Scheduled fixtures can be edited, cancelled
 // with a reason, or deleted; cancelled ones deleted. Played matches show their score and stay.
+// Every fixture that isn't cancelled opens the match console (step 3.4).
 
 type FixturesStepProps = {
   tournamentId: string;
@@ -337,8 +339,16 @@ function FixtureRow({
         </p>
       )}
 
-      {mode === "idle" && (match.status === "scheduled" || match.status === "cancelled") && (
+      {mode === "idle" && (
         <div className="flex flex-wrap gap-1">
+          {match.status !== "cancelled" && (
+            <Button asChild variant={match.status === "live" ? "default" : "ghost"}>
+              <Link href={`/admin/matches/${match.id}`}>
+                <ClipboardList aria-hidden />
+                {match.status === "finished" ? "Result" : "Open console"}
+              </Link>
+            </Button>
+          )}
           {match.status === "scheduled" && (
             <>
               <Button type="button" variant="ghost" onClick={onEdit}>
@@ -351,10 +361,12 @@ function FixtureRow({
               </Button>
             </>
           )}
-          <Button type="button" variant="ghost" onClick={() => setMode("delete")}>
-            <Trash2 aria-hidden />
-            Delete
-          </Button>
+          {(match.status === "scheduled" || match.status === "cancelled") && (
+            <Button type="button" variant="ghost" onClick={() => setMode("delete")}>
+              <Trash2 aria-hidden />
+              Delete
+            </Button>
+          )}
         </div>
       )}
     </article>

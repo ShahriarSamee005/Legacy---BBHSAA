@@ -57,6 +57,14 @@ import {
   TeamColorPickerSample,
 } from "./team-samples";
 import {
+  ConsoleHeaderSamples,
+  EventPadSample,
+  EventTimelineSample,
+  FinishedSample,
+  FullTimeSample,
+  JerseySheetSamples,
+} from "./match-samples";
+import {
   FixturesStepSample,
   PublishStepSamples,
   StagesStepSample,
@@ -974,6 +982,31 @@ export default function DesignPage() {
         </Sample>
         <Sample label="PublishStep · a draft that isn't ready · a published tournament">
           <PublishStepSamples />
+        </Sample>
+      </Section>
+
+      <Section title="Match console">
+        <p className="text-text-muted">
+          Step 3.4 (appflow.md 8, design.md 10.7): the admin match console. Sample data: saving
+          fails here.
+        </p>
+        <Sample label="ConsoleHeader · live with MatchClock, scheduled with a TBD side, finished on penalties · MatchClock adjusted +2">
+          <ConsoleHeaderSamples />
+        </Sample>
+        <Sample label="JerseySheetInput · a saved sheet (subs after 4, the scorer can't be removed) · an empty sheet: type 1, 23, 1">
+          <JerseySheetSamples />
+        </Sample>
+        <Sample label="EventPad · team colours (a very dark one gets the outline); tap a button to open the PlayerPicker">
+          <EventPadSample />
+        </Sample>
+        <Sample label="EventTimeline · goal with assist, yellow card, own goal (tap to edit)">
+          <EventTimelineSample />
+        </Sample>
+        <Sample label="FullTimeChecklist · a level knockout match: needs penalties and both awards">
+          <FullTimeSample />
+        </Sample>
+        <Sample label="FinishedSummary · won on penalties, winner going to the final">
+          <FinishedSample />
         </Sample>
       </Section>
 

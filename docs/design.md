@@ -374,11 +374,11 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 ### 10.7 Admin match console
 | Component | Notes |
 |---|---|
-| `JerseySheetInput` | numeric keypad field; each number becomes a chip (photo + name green · "unknown" amber → quick add · "duplicate" red). First N chips labelled **Starter**, rest **Sub** |
-| `EventPad` | two columns in the **team colours** (text colour per 3.4): **Goal**, **Own goal**, **Yellow**, **Red**; ≥ 56 px; **Undo** below |
+| `JerseySheetInput` | numeric keypad field; each number becomes a row (photo on wider screens + name, green · "Not in the squad · Quick add" amber · "Typed twice" red), under **Starters** (first N) and **Subs** headings (step 3.4: headings instead of a label on every row, so names fit at 360 px). Tap a position chip to change it for the match. Same as last match, Attach sheet photo, Save |
+| `EventPad` | two columns in the **team colours** (text colour per 3.4): **Goal**, **Own goal**, **Yellow**, **Red**; ≥ 56 px; **Undo** below. Each column acts on that team's players (Own goal = by a player of that team) |
 | `PlayerPicker` | bottom sheet of that team's lineup as big jersey-number tiles |
-| `MatchClock` | elapsed minutes from `started_at`; tap to adjust |
-| `FullTimeChecklist` | steps from appflow 8d with done states; **Confirm full time** disabled until the required steps are done |
+| `MatchClock` | minute since `started_at` (the first minute is 1), red pill with the live dot; tap for −1 / +1 / Reset, kept on this device only (step 3.4) |
+| `FullTimeChecklist` | steps from appflow 8d with done states; **Confirm full time** disabled until the required steps are done. Required: score check, penalties when needed, MOM, Best Defender; the rest start filled in |
 | Pending events | queued events show a small clock icon and amber left border until confirmed |
 
 ---
@@ -428,7 +428,7 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
 - **Manage `/teams/[id]/manage`**: tabs **Squad · Invites · Claims · Team** (Team tab: owner and admin only, same fields as register). Squad: inline jersey edit, captain crown, row menu (Make captain (owner), Change position, Remove, Add card photo for unclaimed players). Buttons **Invite player**, **Add player not on app**.
 
 ### 11.4 Admin
-- **Admin home `/admin`**: count tiles (Pending teams · Pending claims · **Open reports** · Today's matches) → queue lists.
+- **Admin home `/admin`**: count tiles (Pending teams · Pending claims · **Open reports** · Today's matches) → queue lists. **Today's matches** (step 3.4): rows with kickoff time, LIVE or FT, both teams with badges and the score once played, tournament and round; each opens the console.
 - **Teams `/admin/teams`**: table with status filter; **Create team** (same fields; owner search or create unclaimed owner).
 - **People `/admin/people`**: search table; row menu Edit, Merge, **Moderate** (`ModerationActions`).
 - **Reports `/admin/reports`**: list of open reports grouped by profile (photo, name, reasons count, latest note, has match history yes/no) → detail drawer with all reports on that profile + `ModerationActions`.
@@ -439,6 +439,7 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
   - **Stages**: a card per stage (number, name, League/Knockout, ↑ ↓, edit, delete); a league card holds its groups, each with its teams as toggle chips (a team in another group of the stage shows that group and is disabled). **Fixtures**: grouped by stage, then group or round; each row has match number, round, kickoff (Bangladesh time) and venue, both teams (TBD when empty), the score once played, "Winner goes to …", and Edit · Cancel (with a reason) · Delete. The fixture form is a bottom sheet.
   - **Publish**: a checklist (green done, amber missing with **Fix**), then **Publish tournament**; "Delete draft" below with a typed `DELETE` confirmation. Status pill colours: Draft muted, Upcoming primary, Live `--live` with the pulsing dot, Completed quiet.
 - **Match console `/admin/matches/[id]`**: full-screen, no app nav. Header: back · compact `Scoreboard` · `MatchClock` · `SaveStatus`. Body by state: Scheduled (two `JerseySheetInput` panels + Same as last match + photo + Start), Live (`EventPad` + editable events + End), Full time (`FullTimeChecklist`), Finished (summary + Reopen with reason).
+  - Built in step 3.4. The header is sticky: back to the fixtures, tournament and round, short names with badges either side of the score (full names from `sm`), the clock while live. Live adds the event timeline, latest minute first (tap an event to edit or delete it in a bottom sheet) and a collapsed **Correct a team sheet**. Finished shows the result, awards, saves, clean sheets and who didn't come on, then **Reopen match** (dialog with a reason; disabled with a note once the next match has started).
 - **Admins**, **Settings** (rating weights form with a live preview of 3 sample `PlayerCard`s).
 
 ### 11.5 System states (every screen)

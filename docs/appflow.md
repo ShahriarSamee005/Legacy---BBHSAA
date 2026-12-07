@@ -297,16 +297,20 @@ stateDiagram-v2
 - **Cancelled**: admin cancels a scheduled match (`cancel_match`, reason required).
 - **Reopen** is refused for a knockout match once the match its winner went to has left `scheduled`.
 
+**Built in step 3.4 (decided 2026-12-07).** The console opens from **Open console** on each fixture in the builder (Result once finished) and from **Today's matches** on `/admin`. It's full-screen at `/admin/matches/[id]`, outside the admin app shell. Every tap that writes sends a fresh **operation key** made on the device, so a double tap or a retry can't record anything twice (the offline queue is step 3.5). The full-time screen is kept in the URL (`?view=fulltime`), so a refresh doesn't lose it.
+
 ### 8b. Before kickoff: team sheets
 For **each team**:
 1. Tap **Enter team sheet**.
 2. Type jersey numbers **in sheet order**: `1, 4, 5, 7, 9, 11, 3, 8, 10, 14`.
    - The first **6** (players on field) are marked **starters**; the rest are **subs**.
    - Each number shows the matched player's name and photo immediately to confirm.
-3. Unknown number → **Quick add**: name + position → creates an unclaimed player and adds him to the squad.
+   - The sheet shows **Starters** (the first N) and **Subs** as two lists. Tapping a player's position chip changes his position **for this match only** (it decides clean sheets, e.g. an outfield player in goal); the profile keeps his own.
+   - A number typed twice is flagged; a player with events in the match can't be taken off the sheet.
+3. Unknown number → **Quick add**: name + position (batch optional) → creates an unclaimed player and adds him to the squad with that number. It uses the same duplicate check as "Add player not on app" (6b): possible matches are shown once, then **Add anyway**.
 4. Or tap **Same as last match** and edit the differences.
 5. Optional: **Attach photo** of the paper sheet.
-6. Save. Then do the other team.
+6. Save. Then do the other team. A sheet can still be corrected after kickoff (**Correct a team sheet**, below the event pad).
 7. **Start match** becomes available once both sheets are saved.
 
 ### 8c. During the match
@@ -322,7 +326,9 @@ Layout: score at the top, two team columns, big buttons.
 
 - Events show in a timeline that can be edited (tap an event to change it with `update_event`, or delete it).
 - The public match page updates live [M7].
-- Save status is always visible (**Saved ✓ / Saving… / Offline, retrying**).
+- Each column of the pad acts on **that team's players**: **Own goal** in a team's column means one of its players put it in his own net, so the other team scores.
+- The **match clock** pre-fills the minute (editable before saving, or left empty). Tapping the clock moves it by whole minutes on **this device only** (decided 2026-12-07); there's no extra time.
+- Save status is always visible (**Saved ✓ / Saving… / Offline, retrying**); built in step 3.5.
 
 ### 8d. Full time
 1. **Score check**: shows the score calculated from events. If it doesn't match the paper, fix the events (the score can't be typed directly).
@@ -333,9 +339,11 @@ Layout: score at the top, two team columns, big buttons.
 6. **Man of the Match**: pick one player from either team.
 7. **Best Defender of the Match**: pick one player from either team.
 8. **Confirm full time** → match **FINISHED** → stats, standings, leaderboards, ratings and bracket update.
+   - **Required** before Confirm full time: the score check ("the score matches the paper sheet"), the shootout when one is needed, and both awards. Saves, who played and clean sheets start filled in and count as done.
+   - The clean-sheet list applies `prd.md` 6.3; only a switch that differs from the rule is stored as an override (step 3.4; the stats views in 4.1 apply the same rule).
 
 ### 8e. Corrections
-1. Finished match → **Reopen** (confirm, with a reason). Not allowed for a knockout match whose next match has already started.
+1. Finished match → **Reopen** (confirm, with a reason). Not allowed for a knockout match whose next match has already started. The full-time entries (saves, who played, overrides, awards) stay, so only the mistake needs fixing; the winner, the shootout and the winner's place in the next match are cleared.
 2. Edit anything → **Confirm full time** again → everything recalculates.
 3. Every change is logged (who, when, before and after).
 
@@ -389,7 +397,7 @@ flowchart LR
 - **Pending teams**: name, logo, requester → Approve / Reject (reason).
 - **Pending claims**: profile ↔ account, with both shown side by side (name, batch, photo) → Approve / Reject.
 - **Open reports**: count + shortcut to `/admin/reports`.
-- **Today's matches**: shortcut into each match console.
+- **Today's matches**: every live match and every match kicking off today (Bangladesh time), live first; each opens its match console; a count tile at the top (step 3.4).
 
 ---
 

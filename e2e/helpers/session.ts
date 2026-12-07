@@ -53,6 +53,19 @@ async function admin(path: string, init: RequestInit = {}) {
 
 export type TestUser = { id: string; email: string; fullName: string };
 
+/**
+ * Runs SQL as postgres inside the LOCAL database container (step 3.4). Only for cleanup the
+ * API can't do: a tournament whose matches have been played can't be unpublished or deleted
+ * (the step 3.3 rules), so its rows are removed with triggers switched off for that session.
+ */
+function localSql(query: string) {
+  localStack(); // refuses anything but local Supabase
+  execSync("docker exec -i supabase_db_bbhsaaft psql -U postgres -v ON_ERROR_STOP=1 -q", {
+    input: query,
+    stdio: ["pipe", "ignore", "pipe"],
+  });
+}
+
 /** Creates a local user (the sign-up trigger makes its accounts row, as for a real sign-up). */
 export async function createTestUser(fullName = "E2E Player"): Promise<TestUser> {
   const email = `e2e-${crypto.randomUUID()}@example.com`;
@@ -219,6 +232,27 @@ export async function deleteTestTournaments(user: TestUser) {
         headers,
         body: JSON.stringify({ prefixes: files.map((f) => `${tournament.id}/${f.name}`) }),
       });
+    }
+    if (tournament.status === "live" || tournament.status === "completed") {
+      // played matches: remove everything explicitly, triggers (and their cascades) off
+      const t = tournament.id.replace(/[^0-9a-f-]/g, "");
+      const matches = `select id from public.matches where tournament_id = '${t}'`;
+      localSql(`
+        set session_replication_role = replica;
+        delete from public.match_events where match_id in (${matches});
+        delete from public.match_awards where match_id in (${matches});
+        delete from public.match_player_stats where match_id in (${matches});
+        delete from public.match_lineups where match_id in (${matches});
+        delete from public.match_team_sheets where match_id in (${matches});
+        delete from public.matches where tournament_id = '${t}';
+        delete from public.group_teams where group_id in (select g.id from public.groups g join public.stages s on s.id = g.stage_id where s.tournament_id = '${t}');
+        delete from public.groups where stage_id in (select id from public.stages where tournament_id = '${t}');
+        delete from public.stages where tournament_id = '${t}';
+        delete from public.tournament_awards where tournament_id = '${t}';
+        delete from public.tournament_teams where tournament_id = '${t}';
+        delete from public.tournaments where id = '${t}';
+      `);
+      continue;
     }
     if (tournament.status === "upcoming") {
       await admin(`/rest/v1/tournaments?id=eq.${tournament.id}`, {
@@ -465,4 +499,118 @@ export async function createInvite(teamId: string, personId: string): Promise<st
     headers: { Prefer: "return=representation" },
   })) as { id: string }[];
   return invite!.id;
+}
+
+// Match console (step 3.4). Written with the secret key, as the builder would leave them.
+
+/** An unclaimed player with a football profile, created by `creator` (so its cleanup removes it). */
+export async function createUnclaimedPlayer(
+  creator: TestUser,
+  fullName: string,
+  position: "GK" | "DEF" | "MID" | "FWD",
+): Promise<string> {
+  const [person] = (await admin("/rest/v1/people", {
+    method: "POST",
+    body: JSON.stringify({ full_name: fullName, created_by: creator.id }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  await admin("/rest/v1/football_profiles", {
+    method: "POST",
+    body: JSON.stringify({ person_id: person!.id, position }),
+    headers: { Prefer: "return=minimal" },
+  });
+  return person!.id;
+}
+
+/**
+ * A published knockout tournament made by `creator`: a semi-final between the two teams, kicking
+ * off now, whose winner goes to a final (both teams TBD) as the home team. Players on the field
+ * and squad size are small so a sheet is quick to type.
+ */
+export async function createKnockoutTournament(
+  creator: TestUser,
+  name: string,
+  homeTeamId: string,
+  awayTeamId: string,
+  settings: { playersOnField: number; squadSize: number } = { playersOnField: 3, squadSize: 5 },
+): Promise<{ tournamentId: string; semiId: string; finalId: string }> {
+  const slug = `${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
+  const [tournament] = (await admin("/rest/v1/tournaments", {
+    method: "POST",
+    body: JSON.stringify({
+      name,
+      slug,
+      season_year: 2026,
+      status: "upcoming",
+      players_on_field: settings.playersOnField,
+      squad_size: settings.squadSize,
+      created_by: creator.id,
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  const tournamentId = tournament!.id;
+  await admin("/rest/v1/tournament_teams", {
+    method: "POST",
+    body: JSON.stringify([
+      { tournament_id: tournamentId, team_id: homeTeamId },
+      { tournament_id: tournamentId, team_id: awayTeamId },
+    ]),
+    headers: { Prefer: "return=minimal" },
+  });
+  const [stage] = (await admin("/rest/v1/stages", {
+    method: "POST",
+    body: JSON.stringify({
+      tournament_id: tournamentId,
+      name: "Knockouts",
+      type: "knockout",
+      order_no: 1,
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  const [final] = (await admin("/rest/v1/matches", {
+    method: "POST",
+    body: JSON.stringify({
+      tournament_id: tournamentId,
+      stage_id: stage!.id,
+      round_no: 2,
+      round_label: "Final",
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  const [semi] = (await admin("/rest/v1/matches", {
+    method: "POST",
+    body: JSON.stringify({
+      tournament_id: tournamentId,
+      stage_id: stage!.id,
+      round_no: 1,
+      round_label: "Semi-final 1",
+      home_team_id: homeTeamId,
+      away_team_id: awayTeamId,
+      kickoff_at: new Date().toISOString(),
+      next_match_id: final!.id,
+      next_match_side: "home",
+    }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  return { tournamentId, semiId: semi!.id, finalId: final!.id };
+}
+
+/** A match's teams, status and score (to check the knockout advance). */
+export async function matchState(matchId: string) {
+  const [row] = (await admin(
+    `/rest/v1/matches?id=eq.${matchId}&select=status,home_team_id,away_team_id,home_score,away_score,home_pens,away_pens,winner_team_id`,
+  )) as {
+    status: string;
+    home_team_id: string | null;
+    away_team_id: string | null;
+    home_score: number;
+    away_score: number;
+    home_pens: number | null;
+    away_pens: number | null;
+    winner_team_id: string | null;
+  }[];
+  return row!;
 }

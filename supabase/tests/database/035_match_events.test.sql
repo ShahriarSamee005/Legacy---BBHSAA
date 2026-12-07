@@ -129,7 +129,7 @@ select throws_ok(
 select throws_ok(
   $$ select public.save_team_sheet('d3400000-0000-0000-0000-000000000002', 'c3400000-0000-0000-0000-000000000002', array[1, 12]) $$,
   '23503', null, 'a player with events can''t be taken off the sheet mid-match');
-select is((select count(*)::int from public.audit_log where action like 'event.%' and table_name = 'match_events'), 7,
+select is((select count(*)::int from public.audit_log where action like 'event.%' and table_name = 'match_events' and 'd3400000-0000-0000-0000-000000000002' in (after->>'match_id', before->>'match_id')), 7,
   'creations, updates and the deletion are logged (4 + 2 + 1)');
 reset role;
 

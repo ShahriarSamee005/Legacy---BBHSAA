@@ -198,3 +198,86 @@ export async function getBlockedEmails(): Promise<BlockedEmail[]> {
         : null,
   }));
 }
+
+export type TodaysMatch = {
+  id: string;
+  status: "scheduled" | "live" | "finished";
+  kickoffAt: string | null;
+  homeScore: number;
+  awayScore: number;
+  roundLabel: string | null;
+  tournamentName: string;
+  home: { name: string; shortName: string; logoUrl: string | null; color: string } | null;
+  away: { name: string; shortName: string; logoUrl: string | null; color: string } | null;
+};
+
+type TodaysTeamRow = {
+  name: string;
+  short_name: string;
+  logo_path: string | null;
+  primary_color: string;
+} | null;
+
+/** Start and end of today in the app's timezone (schema.md principle 7: Asia/Dhaka, UTC+6). */
+function dhakaToday(now = new Date()): { start: string; end: string } {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(now);
+  const start = new Date(`${day}T00:00:00+06:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+/**
+ * Today's matches for the admin home (appflow.md 12; design.md 11.4; step 3.4): every live match,
+ * and the matches that kick off today (Bangladesh time) unless cancelled. Live first, then by
+ * kickoff.
+ */
+export async function getTodaysMatches(): Promise<TodaysMatch[]> {
+  const supabase = await createClient();
+  const { start, end } = dhakaToday();
+  const team = "name, short_name, logo_path, primary_color";
+  const { data, error } = await supabase
+    .from("matches")
+    .select(
+      `id, status, kickoff_at, home_score, away_score, round_label, tournament:tournaments(name), home:teams!matches_home_team_id_fkey(${team}), away:teams!matches_away_team_id_fkey(${team})`,
+    )
+    .or(`status.eq.live,and(kickoff_at.gte.${start},kickoff_at.lt.${end})`)
+    .neq("status", "cancelled")
+    .order("kickoff_at", { ascending: true, nullsFirst: false })
+    .limit(30)
+    .returns<
+      {
+        id: string;
+        status: "scheduled" | "live" | "finished";
+        kickoff_at: string | null;
+        home_score: number;
+        away_score: number;
+        round_label: string | null;
+        tournament: { name: string } | null;
+        home: TodaysTeamRow;
+        away: TodaysTeamRow;
+      }[]
+    >();
+  if (error) throw new Error(`Couldn't load today's matches: ${error.message}`);
+  const toTeam = (row: TodaysTeamRow) =>
+    row
+      ? {
+          name: row.name,
+          shortName: row.short_name,
+          logoUrl: teamImageUrl("team-logos", row.logo_path),
+          color: row.primary_color,
+        }
+      : null;
+  return data
+    .map((row) => ({
+      id: row.id,
+      status: row.status,
+      kickoffAt: row.kickoff_at,
+      homeScore: row.home_score,
+      awayScore: row.away_score,
+      roundLabel: row.round_label,
+      tournamentName: row.tournament?.name ?? "",
+      home: toTeam(row.home),
+      away: toTeam(row.away),
+    }))
+    .sort((a, b) => Number(b.status === "live") - Number(a.status === "live"));
+}
