@@ -52,15 +52,16 @@ export function PlayerAvatar({
           className="size-full rounded-full bg-navy-700 object-cover"
         />
       ) : (
+        // The initials are decoration; the name is the hidden text (an aria-label that doesn't
+        // contain the visible "RC" fails WCAG 2.5.3, step 5.5)
         <span
-          role="img"
-          aria-label={name}
           className={cn(
             "flex size-full items-center justify-center rounded-full bg-navy-700 font-semibold text-white",
             SIZES[size],
           )}
         >
-          {initialsOf(name)}
+          <span aria-hidden>{initialsOf(name)}</span>
+          <span className="sr-only">{name}</span>
         </span>
       )}
       {jerseyNumber != null && (

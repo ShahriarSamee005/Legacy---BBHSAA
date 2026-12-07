@@ -400,10 +400,10 @@ test("Gate 3: the mini tournament, as the run sheet plays it", async ({ browser 
   // the public pages show the results
   await watcher.goto("/tournaments/gate-3-cup?tab=results");
   await expect(
-    watcher.getByRole("link", { name: /Gate Kestrels 2 – 1 Gate Herons, full time/ }),
+    watcher.getByRole("link", { name: /^FT Gate Kestrels.* 2 – 1 Gate Herons/ }),
   ).toBeVisible();
   await expect(
-    watcher.getByRole("link", { name: /Gate Kestrels 1 – 1 Gate Wrens, 4 – 3 on penalties/ }),
+    watcher.getByRole("link", { name: /^FT Gate Kestrels.* 1 – 1 \(4–3 p\) Gate Wrens/ }),
   ).toBeVisible();
   await expectNoSidewaysScroll(watcher);
 

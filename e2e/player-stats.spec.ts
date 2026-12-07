@@ -67,7 +67,7 @@ test.describe("player stats", () => {
       // Recent matches: the final won on penalties is a D with its note; rows open the match
       const recent = page.getByRole("region", { name: "Recent matches" });
       const final = recent
-        .getByRole("link", { name: /won 4–3 on penalties/ })
+        .getByRole("link", { name: /Won 4–3 on penalties/ })
         .filter({ hasText: "Founders Cup 2025" });
       await expect(final).toBeVisible();
       await expect(final).toContainText("D");
@@ -76,7 +76,7 @@ test.describe("player stats", () => {
       await expect(final).toHaveAttribute("href", "/matches/5eed0000-0000-0000-0000-000000000b03");
       await expect(
         recent
-          .getByRole("link", { name: /^Win 2–1 against Night Owls FC/ })
+          .getByRole("link", { name: /^Win v Night Owls FC.* 2–1/ })
           .filter({ hasText: "Founders Cup 2025" }),
       ).toContainText("Man of the Match");
 

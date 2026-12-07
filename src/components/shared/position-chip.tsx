@@ -7,7 +7,8 @@ const STYLES: Record<Position, string> = {
   GK: "bg-amber-500/15 text-[#92400e] dark:text-[#fcd34d]",
   DEF: "bg-sky-500/15 text-[#075985] dark:text-sky-400",
   MID: "bg-royal-500/15 text-royal-500 dark:text-[#9dbdf0]",
-  FWD: "bg-[#f97316]/15 text-[#c2410c] dark:text-[#fdba74]",
+  // light: #9a3412 (step 5.5; #c2410c fell under 4.5:1 on the tint in axe)
+  FWD: "bg-[#f97316]/15 text-[#9a3412] dark:text-[#fdba74]",
 };
 
 export const POSITION_NAMES: Record<Position, string> = {

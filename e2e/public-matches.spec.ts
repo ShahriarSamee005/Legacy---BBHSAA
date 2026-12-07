@@ -14,6 +14,7 @@ import {
   type TestUser,
 } from "./helpers/session";
 
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Public match pages (step 3.6; appflow.md 1, 11; design.md 10.5, 11.1). Needs local Supabase.
 // A visitor (no login) at 360 px finds a published knockout tournament on /tournaments, reads its
 // tabs and the match page; a draft is a 404. While the visitor watches the match page, an admin
@@ -91,9 +92,12 @@ test("a visitor follows a tournament and sees a goal live", async ({ browser }) 
   await tabs.getByRole("link", { name: "Fixtures" }).click();
   await expect(page).toHaveURL(/tab=fixtures/);
   await expect(
-    page.getByRole("link", { name: `${home.name} v ${away.name}, kickoff`, exact: false }),
+    // the link's name is its content: "Kickoff 15:00 {home} {HOM} v {away} {AWY} …" (step 5.5)
+    page.getByRole("link", {
+      name: new RegExp(`^Kickoff .*${escapeRe(home.name)}.* v ${escapeRe(away.name)}`),
+    }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: /^TBD v TBD/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Kickoff .*TBD v TBD/ })).toBeVisible();
   await tabs.getByRole("link", { name: "Results" }).click();
   await expect(page.getByText("No results yet.")).toBeVisible();
   await tabs.getByRole("link", { name: "Teams" }).click();
@@ -167,7 +171,9 @@ test("a visitor follows a tournament and sees a goal live", async ({ browser }) 
   await page.goto("/");
   const liveNow = page.getByRole("region", { name: "Live now" });
   await expect(
-    liveNow.getByRole("link", { name: new RegExp(`${home.name} 1 – 0 ${away.name}, live`) }),
+    liveNow.getByRole("link", {
+      name: new RegExp(`^LIVE .*${escapeRe(home.name)}.* 1 – 0 ${escapeRe(away.name)}`),
+    }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(`LIVE.*${name}`) }).first()).toBeVisible();
   await expectNoSidewaysScroll(page);

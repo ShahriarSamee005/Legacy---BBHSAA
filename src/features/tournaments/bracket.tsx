@@ -3,7 +3,6 @@ import Link from "next/link";
 import { TeamBadge } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { describeMatch } from "@/features/matches/match-card";
 import type { MatchCardData, MatchTeam } from "@/features/matches/public-queries";
 import {
   layoutBracket,
@@ -64,13 +63,17 @@ function Slot({
       <TeamColorBar color={team?.color} height={20} className="rounded-none" />
       {team ? (
         <>
-          <TeamBadge
-            name={team.name}
-            shortName={team.shortName}
-            logoUrl={team.logoUrl}
-            color={team.color}
-            size={20}
-          />
+          {/* decorative here: the full name is written beside it, and the link's name is its
+              content (step 5.5) */}
+          <span aria-hidden className="contents">
+            <TeamBadge
+              name={team.name}
+              shortName={team.shortName}
+              logoUrl={team.logoUrl}
+              color={team.color}
+              size={20}
+            />
+          </span>
           <span
             className={cn(
               "min-w-0 flex-1 truncate text-[13px]",
@@ -115,7 +118,6 @@ function MatchBox({
   return (
     <Link
       href={`/matches/${match.id}`}
-      aria-label={describeMatch(match)}
       className={cn(
         "flex size-full flex-col overflow-hidden rounded-md border bg-surface hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         match.status === "live" ? "border-live/40" : "border-border",

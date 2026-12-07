@@ -479,9 +479,11 @@ Built in step 4.4 (decided 2026-12-07; flow in appflow.md 9):
 
 ### 11.5 System states (every screen)
 - **Loading**: skeletons shaped like the content (never spinners for lists); the card skeleton is the frame outline with a shimmer.
+  - Step 5.5: the detail pages `/players/[id]`, `/teams/[id]`, `/matches/[id]` and `/tournaments/[slug]` have **no page skeleton**: their content arrives with the page (largest paint at once, metadata in the head for link previews and Lighthouse, a real 404 for an unknown id or slug). The previous page stays until the next is ready. The tournament tabs that read the stats views (Standings, Leaderboards) still stream in behind their own skeletons. Home, `/me` and the admin overview gained skeletons (home and the overview sit in `(home)` / `(overview)` route groups so their skeletons don't wrap pages that need real 404s).
 - **Empty**: `EmptyState` with one clear action.
-- **Error**: inline message + Retry; full-page errors keep the nav.
-- **Offline**: thin amber bar at the top (the match console's says "Offline. Events wait on this phone and send when you're back."; step 3.5).
+- **Error**: inline message + Retry; full-page errors keep the nav. Step 5.5: the `(public)` group and the admin pages have a catch-all `error.tsx`, so every screen has one.
+- **Offline**: thin amber bar at the top (the match console's says "Offline. Events wait on this phone and send when you're back."; step 3.5). Step 5.5: every app-shell screen has it (`OfflineBar`, sticky above the nav): "You're offline. What you see may be out of date."
+- **Not found / app failure** (step 5.5): an unknown URL gets the app's own not-found page (nav kept, "We couldn't find that page." + Go to the home page); if the root layout itself fails, `global-error` shows a plain dark page with LEGACY, Try again and Home.
 - **Filters** (URL-based: chips, selects, search; decided 2026-12-02, step 2.8): the tapped choice shows as active on the same frame, and the results dim (50% opacity) until the new list arrives; no skeleton swap. Built with `useOptimistic` + a transition around the navigation (Next 16 guide "Interactive apps", step 3).
 - **Header actions** wrap onto more rows instead of widening the page; no page may scroll sideways at 360 px.
 
@@ -495,6 +497,8 @@ Built in step 4.4 (decided 2026-12-07; flow in appflow.md 9):
 - Touch targets ≥ 44 px (56 px in the console).
 - `prefers-reduced-motion` honoured (section 7).
 - Alt text: avatar = player name; team logo = team name; the card has `aria-label="Player card: {name}, {position}, rating {rating}"` and its stats are also readable as text (visually hidden list).
+- **Links are named by what's on them** (WCAG 2.5.3, step 5.5): match rows, bracket boxes and recent-match rows carry no `aria-label` override; hidden words fill in what the screen alone says too tersely ("Kickoff" before a time, "(cancelled)" after "Off"); a team badge beside its written name is decorative. An initials avatar hides the initials and gives the name as hidden text.
+- **Checked automatically** (step 5.5): `e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A/AA) on the main public, account and admin pages at 360 px in dark and light; `pnpm lighthouse` scores the public pages (90+ in every category). Focus order and screen-reader wording stay manual checks.
 
 ---
 

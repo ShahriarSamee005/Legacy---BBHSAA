@@ -752,7 +752,7 @@ test("Gate 4 line 4: shootout goals don't count as goals; WIN counts the shootou
   const errors = collectErrors(page);
   await page.goto(`/players/${pid(KES, 7)}`);
   const recent = page.getByRole("region", { name: "Recent matches" });
-  const row = recent.getByRole("link", { name: /won 4–3 on penalties/ });
+  const row = recent.getByRole("link", { name: /Won 4–3 on penalties/ });
   await expect(row).toContainText("D");
   await expect(row).toContainText("Won 4–3 on penalties");
   await expectCard(

@@ -54,7 +54,7 @@ function Side({
           </span>
         </>
       ) : (
-        <span className="text-[15px] font-medium text-text-subtle">TBD</span>
+        <span className="text-[15px] font-medium text-text-muted">TBD</span>
       )}
     </span>
   );
@@ -83,6 +83,8 @@ function Status({ match }: { match: MatchCardData }) {
       : match.status === "cancelled"
         ? "Off"
         : kickoffTime(match.kickoffAt);
+  // The link's name is its content (WCAG 2.5.3, step 5.5): hidden words say what a bare time
+  // or "Off" means; the team badges give the full names.
   return (
     <span
       className={cn(
@@ -90,24 +92,11 @@ function Status({ match }: { match: MatchCardData }) {
         match.status === "scheduled" ? "text-text" : "text-text-muted",
       )}
     >
+      {match.status === "scheduled" && <span className="sr-only">Kickoff </span>}
       {text}
+      {match.status === "cancelled" && <span className="sr-only"> (cancelled)</span>}
     </span>
   );
-}
-
-/** "Hawks 2 – 1 Owls, full time" for the link's accessible name. */
-export function describeMatch(match: MatchCardData): string {
-  const home = match.home?.name ?? "TBD";
-  const away = match.away?.name ?? "TBD";
-  if (match.status === "scheduled") {
-    return `${home} v ${away}, ${match.kickoffAt ? `kickoff ${kickoffTime(match.kickoffAt)}` : "kickoff to be confirmed"}`;
-  }
-  if (match.status === "cancelled") return `${home} v ${away}, cancelled`;
-  const pens =
-    match.homePens !== null && match.awayPens !== null
-      ? `, ${match.homePens} – ${match.awayPens} on penalties`
-      : "";
-  return `${home} ${match.homeScore} – ${match.awayScore} ${away}${pens}, ${match.status === "live" ? "live" : "full time"}`;
 }
 
 export function MatchCard({ match, context }: { match: MatchCardData; context?: string }) {
@@ -120,7 +109,6 @@ export function MatchCard({ match, context }: { match: MatchCardData; context?: 
   return (
     <Link
       href={`/matches/${match.id}`}
-      aria-label={describeMatch(match)}
       className={cn(
         "flex flex-col rounded-lg border bg-surface px-3 hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         match.status === "live" ? "border-live/40" : "border-border",

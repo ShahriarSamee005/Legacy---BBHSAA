@@ -69,6 +69,9 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
   (the renderer's own pinned Chromium; separate from the e2e one)
 - Visual card test: `pnpm test:visual` (runs `e2e/visual/` inside the official Playwright Docker image;
   needs Docker Desktop; `pnpm test:visual --update-snapshots` remakes the baseline from `docs/card-mock.html`)
+- Lighthouse (public pages, mobile, 90+ in every category): `pnpm build && pnpm start`, then `pnpm lighthouse`
+  in another terminal (needs local Supabase with the seed; `LIGHTHOUSE_BASE_URL` for another address;
+  HTML reports in `test-results/lighthouse/`). The axe accessibility check runs inside `pnpm test:e2e`
 - Local Supabase (needs Docker Desktop running): `pnpm db:start` · `pnpm db:stop` · `pnpm db:reset` (re-applies
   migrations and loads `supabase/seed.sql`, local-only sample data; it also wipes local accounts, so sign in again)
 - DB tests (pgTAP): `pnpm db:test` (`supabase/tests/database/*.test.sql`)

@@ -6,7 +6,7 @@ import { kickoffDay, roundName } from "@/lib/utilities/match-format";
 import { ResultPill } from "./form-guide";
 import type { RecentMatch } from "./queries";
 import { StatIcon } from "./stat-tile";
-import { contributionItems, RESULT_NAMES, shootoutNote } from "./stats-format";
+import { contributionItems, shootoutNote } from "./stats-format";
 
 // Recent matches (prd.md P4; design.md 11.1): newest first; each row opens the match page.
 // Result pill (normal time), "v" + opponent, the score from the player's team's side, tournament ·
@@ -24,7 +24,6 @@ export function RecentMatches({ matches }: { matches: readonly RecentMatch[] }) 
           <li key={match.id}>
             <Link
               href={`/matches/${match.id}`}
-              aria-label={`${RESULT_NAMES[m.result]} ${m.goalsFor}–${m.goalsAgainst} against ${opponent?.name ?? "TBD"}${pens ? `, ${pens.toLowerCase()}` : ""}: ${items.map((i) => i.label).join(", ")}`}
               className="flex gap-3 rounded-lg border border-border bg-surface p-3 hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <ResultPill result={m.result} />

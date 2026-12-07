@@ -8,6 +8,7 @@ import { StripePattern } from "@/components/brand/stripe-pattern";
 import { Wordmark } from "@/components/brand/wordmark";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { OfflineBar } from "@/components/layout/offline-bar";
 import { PageHeader } from "@/components/layout/page-header";
 import { TopNav } from "@/components/layout/top-nav";
 import { BatchTag } from "@/components/shared/batch-tag";
@@ -437,6 +438,18 @@ export default function DesignPage() {
           />
           <EmptyState message="No matches today." />
         </div>
+      </Section>
+
+      <Section title="System states">
+        <p className="text-text-muted">
+          design.md 11.5 (step 5.5). The offline bar shows on every app-shell screen while the
+          browser is offline (shown here forced on); the match console has its own.
+        </p>
+        <Sample label="OfflineBar">
+          <div className="relative overflow-hidden rounded-md border border-border">
+            <OfflineBar forceVisible />
+          </div>
+        </Sample>
       </Section>
 
       <Section title="Identity">

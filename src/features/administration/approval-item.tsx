@@ -67,7 +67,8 @@ export function ApprovalItem({
 }
 
 const STATUS: Record<AdminTeam["status"], { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-warning/15 text-warning" },
+  // light: a darker amber than --warning, which fell under 4.5:1 on the tint (step 5.5)
+  pending: { label: "Pending", className: "bg-warning/15 text-[#93370d] dark:text-warning" },
   active: { label: "Active", className: "bg-success/15 text-success" },
   rejected: { label: "Rejected", className: "bg-loss/15 text-loss" },
   archived: { label: "Archived", className: "bg-surface-raised text-text-muted" },

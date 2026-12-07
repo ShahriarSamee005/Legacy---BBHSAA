@@ -961,6 +961,11 @@ progression.
   Playwright                   End-to-end user journeys
   Supabase local development   Local database/auth integration
   pgTAP                        PostgreSQL function and database tests
+  axe (@axe-core/playwright)   WCAG 2.1 AA checks inside the e2e run
+                               (`e2e/accessibility.spec.ts`, step 5.5)
+  Lighthouse                   Mobile scores of the public pages on a
+                               production build (`pnpm lighthouse`,
+                               step 5.5; target 90+ in every category)
 
 ### Essential test scenarios
 

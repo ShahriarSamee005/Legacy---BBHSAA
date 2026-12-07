@@ -8,12 +8,10 @@ import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { TeamBadge } from "@/components/shared/team-badge";
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
-  CommandLoading,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +77,7 @@ export function PersonSearch({
   }, [query, search]);
 
   const short = query.trim().length < PERSON_SEARCH_MIN;
+  const results = !short && state.kind === "done" ? state.results : [];
 
   return (
     <Command shouldFilter={false} label={label} className={cn(invalid && "border-loss", className)}>
@@ -94,30 +93,35 @@ export function PersonSearch({
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
       />
-      <CommandList>
-        {short ? (
-          <p className="px-3 py-4 text-[13px] text-text-muted">
-            Type at least {PERSON_SEARCH_MIN} letters of the name.
-          </p>
-        ) : state.kind === "loading" || state.kind === "idle" ? (
-          <CommandLoading>Searching…</CommandLoading>
-        ) : state.kind === "error" ? (
-          <p role="alert" className="px-3 py-4 text-[13px] text-loss">
-            Couldn&apos;t search. Check your connection and try again.
-          </p>
-        ) : (
-          <>
-            <CommandEmpty>Nobody matches that name.</CommandEmpty>
-            {state.results.length > 0 && (
-              <CommandGroup>
-                {state.results.map((person) => (
-                  <CommandItem key={person.id} value={person.id} onSelect={() => onSelect(person)}>
-                    <PersonSearchRow person={person} />
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </>
+      {/* The listbox is hidden while it has no options (an empty listbox fails axe's
+          aria-required-children, and the input's aria-controls needs it to exist; step 5.5).
+          The hints and states sit beside it. */}
+      {short ? (
+        <p className="px-3 py-4 text-[13px] text-text-muted">
+          Type at least {PERSON_SEARCH_MIN} letters of the name.
+        </p>
+      ) : state.kind === "loading" || state.kind === "idle" ? (
+        <p role="status" className="px-3 py-4 text-[13px] text-text-muted">
+          Searching…
+        </p>
+      ) : state.kind === "error" ? (
+        <p role="alert" className="px-3 py-4 text-[13px] text-loss">
+          Couldn&apos;t search. Check your connection and try again.
+        </p>
+      ) : state.results.length === 0 ? (
+        <p role="status" className="px-3 py-4 text-[13px] text-text-muted">
+          Nobody matches that name.
+        </p>
+      ) : null}
+      <CommandList hidden={!results.length}>
+        {results.length > 0 && (
+          <CommandGroup>
+            {results.map((person) => (
+              <CommandItem key={person.id} value={person.id} onSelect={() => onSelect(person)}>
+                <PersonSearchRow person={person} />
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
       </CommandList>
     </Command>

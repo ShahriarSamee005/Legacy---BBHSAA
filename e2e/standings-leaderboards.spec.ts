@@ -89,16 +89,15 @@ for (const theme of ["dark", "light"] as const) {
     // Bracket: both semi-finals played, the final filled in by the links
     const bracket = page.getByRole("region", { name: "Knockouts bracket" });
     await expect(
-      bracket.getByRole("link", { name: "Sample Larks 2 – 1 Sample Terns, full time" }),
+      // the link's name is its content (step 5.5): status, then each side's name and score
+      bracket.getByRole("link", { name: "FT Sample Larks 2 Sample Terns 1" }),
     ).toBeVisible();
     await expect(
       bracket.getByRole("link", {
-        name: "Sample Swans 1 – 1 Sample Ravens, 3 – 4 on penalties, full time",
+        name: /^FT · penalties Sample Swans 1 ?\(3\) Sample Ravens 1 ?\(4\)$/,
       }),
     ).toBeAttached();
-    await expect(
-      bracket.getByRole("link", { name: /^Sample Larks v Sample Ravens, kickoff/ }),
-    ).toBeAttached();
+    await expect(bracket.getByRole("link", { name: /Sample Larks Sample Ravens$/ })).toBeAttached();
     // the winner path: both semi-final links in --primary
     await expect(bracket.locator("path.stroke-primary")).toHaveCount(2);
     await expectNoSidewaysScroll(page);
