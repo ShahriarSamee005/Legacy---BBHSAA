@@ -132,13 +132,11 @@ test("an admin picks awards and completes a tournament", async ({ browser, page:
 
   // completed is final: the semi-final can't be reopened
   await admin.goto(`/admin/matches/${semiId}`);
-  await admin.getByRole("button", { name: "Reopen match" }).click();
-  const reopen = admin.getByRole("dialog", { name: "Reopen this match?" });
-  await reopen.getByLabel("Reason").fill("Wrong scorer");
-  await reopen.getByRole("button", { name: "Reopen", exact: true }).click();
+  // (the database refuses it too: pgTAP 061)
   await expect(
-    reopen.getByText("This tournament is completed, so its matches can't be reopened."),
+    admin.getByText(`${name} is completed, so its matches can't be reopened.`),
   ).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Reopen match" })).toBeDisabled();
   const [semi] = await localRead<{ status: string }[]>(`matches?id=eq.${semiId}&select=status`);
   expect(semi?.status).toBe("finished");
 

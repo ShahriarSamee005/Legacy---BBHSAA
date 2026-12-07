@@ -16,7 +16,8 @@ export const reasonSchema = z
 /** design.md 10.6: deleting a profile needs typed confirmation. */
 export const DELETE_CONFIRM_WORD = "DELETE";
 
-export const personIdSchema = z.uuid();
+/** Any 8-4-4-4-12 id: z.uuid() refuses the local seed's ids, which aren't version 4. */
+export const personIdSchema = z.guid();
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 

@@ -24,6 +24,8 @@ describe("reasonSchema (schema.md 6)", () => {
 describe("personIdSchema", () => {
   it("accepts a uuid only", () => {
     expect(personIdSchema.safeParse("5eed0000-0000-4000-8000-000000000001").success).toBe(true);
+    // the local seed's ids aren't version 4 (Arif Rahman): admin actions must accept them too
+    expect(personIdSchema.safeParse("5eed0000-0000-0000-0000-000000000003").success).toBe(true);
     expect(personIdSchema.safeParse("not-an-id").success).toBe(false);
   });
 });

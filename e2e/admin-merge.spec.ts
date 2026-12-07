@@ -179,3 +179,16 @@ test("non-admins get a 404 on the merge and edit pages", async ({ browser }) => 
   expect((await page.goto(`/admin/people/${playerPersonId}/edit`))?.status()).toBe(404);
   await context.close();
 });
+
+test("the merge and edit pages open for a local seed person (non-version-4 id)", async ({
+  browser,
+}) => {
+  // Arif Rahman's seed id (supabase/seed.sql) isn't a version-4 uuid; it used to be a 404 here
+  const arif = "5eed0000-0000-0000-0000-000000000003";
+  const [context, page] = await signedIn(browser, adminUser);
+  await page.goto(`/admin/people/merge?drop=${arif}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Merge Arif Rahman" })).toBeVisible();
+  await page.goto(`/admin/people/${arif}/edit`);
+  await expect(page.getByRole("heading", { level: 1, name: "Edit Arif Rahman" })).toBeVisible();
+  await context.close();
+});

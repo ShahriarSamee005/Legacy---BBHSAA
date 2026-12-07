@@ -164,7 +164,11 @@ export function FinishedSummary({ match }: { match: ConsoleMatch }) {
       <EventTimeline match={match} editable={false} />
 
       <section className="flex flex-col gap-3 border-t border-border pt-5">
-        {match.next?.started ? (
+        {match.tournament.status === "completed" ? (
+          <ConsoleNote>
+            {match.tournament.name} is completed, so its matches can&apos;t be reopened.
+          </ConsoleNote>
+        ) : match.next?.started ? (
           <ConsoleNote>
             {match.next.label} has started, so this result can&apos;t be reopened.
           </ConsoleNote>
@@ -178,7 +182,9 @@ export function FinishedSummary({ match }: { match: ConsoleMatch }) {
           type="button"
           size="lg"
           variant="outline"
-          disabled={pending || match.next?.started === true}
+          disabled={
+            pending || match.next?.started === true || match.tournament.status === "completed"
+          }
           onClick={() => setOpen(true)}
         >
           <RotateCcw aria-hidden />
