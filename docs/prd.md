@@ -167,7 +167,7 @@ Priorities: **P0** = needed at launch · **P1** = launch if possible · **P2** =
 | R3 | **Stages**: a tournament has one or more stages, each either **league** (with one or more groups) or **knockout**. This covers league-only, groups + knockout, and straight knockout | P0 |
 | R4 | Admin creates fixtures by hand (teams, date and time, venue, round label) | P0 |
 | R5 | Knockout matches can be **linked** so the winner moves on to the next match automatically. Teams going from a group into the knockout stage are placed **by hand** | P1 |
-| R6 | **Standings** calculated for every league group (P, W, D, L, GF, GA, GD, Pts) | P0 |
+| R6 | **Standings** calculated for every league group (P, W, D, L, GF, GA, GD, Pts). Order: points → goal difference → goals scored → **head-to-head** (points from the matches between the teams still level) → teams still level **share the rank** and are listed by name | P0 |
 | R7 | **Bracket view** for knockout stages | P1 |
 | R8 | **Leaderboards**: top scorers, top assists, most saves, most clean sheets, most MOTM, most Best Defender awards | P0 |
 | R9 | **End-of-tournament awards** picked by admins (Best Player, Best Defender, Best Goalkeeper, etc.) | P1 |
@@ -237,7 +237,7 @@ The rating is calculated, never typed. **Starting formula; tune it after the fir
 | Goal (FWD) | +4 |
 | Assist | +3 |
 | Clean sheet | +4 |
-| Every 2 saves | +1 |
+| Every 2 saves | +1 (counted per match, rounded down: 3 saves in a match = +1; 1 save in each of two matches = 0) |
 | Man of the Match | +3 |
 | Best Defender of the Match | +3 |
 | Yellow card | −1 |
@@ -341,6 +341,10 @@ Profiles are public, so someone could pretend to be another person or upload an 
 - Group → knockout slots are filled by hand; a knockout match can't be reopened once the next match has started.
 - MOM and Best Defender are the fixed match awards; match clock, no extra time, draw in knockout → penalties (as written).
 - Free plans only.
+
+**Decided 2026-12-07 (step 4.1, stats):**
+- **Head-to-head** (standings, R6) comes after points, goal difference and goals scored: points from the matches between the teams still level only. Teams still level after that share the rank and are listed by name.
+- **Saves** (rating, 6.4): +1 per 2 saves **in a match**, rounded down; saves don't carry over between matches.
 
 **Decided 2026-12-01 (step 2.6, claims):**
 - **Claim search** shows **unclaimed** profiles only, searched by name with an optional batch filter.
