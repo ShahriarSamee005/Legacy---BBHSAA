@@ -8,6 +8,7 @@ import {
 } from "@/features/player-cards/card-photo-step";
 import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
 import { PlayerCardBack } from "@/features/player-cards/player-card-back";
+import { ShareCardButton } from "@/features/player-cards/share-card-button";
 
 // PlayerCard samples for /dev/design (design.md 13.3). Development only.
 // Sample photos are the placeholder player drawn in docs/card-mock.html, as data URLs:
@@ -370,6 +371,15 @@ export function CardSamples() {
         <div className="flex flex-col items-start gap-2" data-testid="interactive-card">
           <PlayerCard {...FLIP_CARD} width={328} variant="interactive" back={FLIP_BACK} />
           <span className="text-[13px] text-text-muted">Tap card to flip</span>
+        </div>
+      </Sample>
+
+      <Sample label="ShareCardButton (step 4.5) · the sample player doesn't exist, so a tap shows the error and Retry">
+        <div className="flex max-w-xs" data-testid="share-card-button">
+          <ShareCardButton
+            personId="00000000-0000-4000-8000-0000000000ff"
+            name="Arif Flip Sample"
+          />
         </div>
       </Sample>
 

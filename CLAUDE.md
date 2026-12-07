@@ -65,6 +65,10 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
 - Format: `pnpm format` (write) · `pnpm format:check` (CI)
 - Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts`) · `pnpm test:watch`
 - E2E: `pnpm test:e2e` (Playwright, `e2e/`, 360 px viewport; first time: `pnpm exec playwright install chromium`)
+- Card images locally (story / link preview, step 4.5): once, `pnpm exec playwright-core install chromium`
+  (the renderer's own pinned Chromium; separate from the e2e one)
+- Visual card test: `pnpm test:visual` (runs `e2e/visual/` inside the official Playwright Docker image;
+  needs Docker Desktop; `pnpm test:visual --update-snapshots` remakes the baseline from `docs/card-mock.html`)
 - Local Supabase (needs Docker Desktop running): `pnpm db:start` · `pnpm db:stop` · `pnpm db:reset` (re-applies
   migrations and loads `supabase/seed.sql`, local-only sample data; it also wipes local accounts, so sign in again)
 - DB tests (pgTAP): `pnpm db:test` (`supabase/tests/database/*.test.sql`)

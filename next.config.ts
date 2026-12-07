@@ -15,6 +15,17 @@ const nextConfig: NextConfig = {
     },
   },
 
+  // The visual card test runs in Docker and opens the dev server as host.docker.internal
+  // (scripts/test-visual.mjs, step 4.5); dev-only setting.
+  allowedDevOrigins: ["host.docker.internal"],
+
+  // Card images (step 4.5, teckstack.md 7): the Chromium driver and binary stay out of the bundle,
+  // and the binary pack (brotli files) is traced into the card routes' functions on Vercel.
+  serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
+  outputFileTracingIncludes: {
+    "/api/card/**": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+  },
+
   turbopack: {
     rules: {
       "*.css": {

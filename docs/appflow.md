@@ -371,6 +371,8 @@ flowchart LR
 
 **Card view (step 4.4, decided 2026-12-07):** on phones the profile has a **Profile | Card** switch (`?view=card`); from `lg` the card sits beside the profile. The card carries the real rating ("NEW" under 3 appearances) and the 6 stats for the player's position (career totals); tap it (or Enter / Space) to flip to the back. After a photo change on `/me`, the card there plays the reveal.
 
+**Share (step 4.5, decided 2026-12-07):** Card view has **Share to story** under the card (on everyone's profile, for anyone, signed in or not). The first share of a `card_version` renders the story and preview images (a few seconds, "Making your card…"); later shares and link previews use the cached files. Profile links carry `og:image` = `/api/card/{id}/og.png` (1200×630).
+
 **Stats on the profile (step 4.2, decided 2026-12-07):** below Teams, in this order: **Form** (the last 5 results), **Career stats**, **By tournament** (one closed accordion row per tournament, newest season first), **Recent matches** (the last 10, newest first, each opening its match page). Only finished matches count (`schema.md` 5). Results are **normal time**, as in standings: a knockout match won on penalties is a **D**, and its row adds "Won 4–3 on penalties" (WIN on the card still counts it, `prd.md` 5.2). A player with no finished match sees one empty state in place of the stats.
 
 ---
