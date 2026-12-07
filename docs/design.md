@@ -273,6 +273,8 @@ Icons: APP shirt · GLS ball · AST boot · G+A ball-plus · CS shield · SAV gl
 | No batch | medal shows "—" |
 | Back of card (flip) | same frame and body; full career stats in two columns, previous teams as small logos, "Member since" year |
 
+**Back of the card (decided 2026-12-07, step 4.4; no mock, so it follows the front's styles):** the same frame, body, gloss and sparkles; no photo. Top: the player name as on the front (8.4 name and underline), with **CAREER** in the plate's place. Middle: the 10 `prd.md` P2 stats plus **WIN** in two columns of the front's stat rows (8.6: icon, label, value), on the stats panel's fill and lines, labels as short codes (APP, STA, GLS, AST, CS, SAV, MOM, BDF, YC, RC, WIN). Below: **Previous teams** as up to 5 small logo rings (the 8.4 ring at 64 px, same fallbacks), "None yet" when there are none. Footer: the batch medal (8.7) and the crest where they sit on the front, with "MEMBER SINCE" and the year centred between them (the front leaves that space empty).
+
 ### 8.9 Sizes and exports
 | Context | Size | Notes |
 |---|---|---|
@@ -334,7 +336,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | Component | Notes |
 |---|---|
 | `PlayerCard` | the locked card (section 8). Props: `name, teamName, teamLogoUrl, teamShortName, teamColor, position, rating \| null, batchYear, photo { url, mode, crop } \| null, stats[6] \| null, width`. `stats` are the six values in the order of the 8.6 table for that position (labels and icons come from `position`); `null` shows the placeholder (8.8). `width` is the rendered width in px (default 360); the card scales its 600 × 944 base by `--card-scale = width / 600`. Pure and presentational: no data fetching. `variant: 'interactive' \| 'static'` (static for the render page) arrives in 4.4 with the motion |
-| `PlayerCardBack` | flip side |
+| `PlayerCardBack` | flip side (8.8 "Back of the card"); props: `name, batchYear, career (P2 totals + wins) \| null, previousTeams[] (name, shortName, logoUrl, color; at most 5), memberSince` |
 | `CardPhotoStep` | section 9; wraps MediaPipe + `react-easy-crop` |
 | `ShareCardButton` | fetches `/api/card/[id]/story.png` → Web Share API with file → download fallback; loading state "Making your card…" |
 
@@ -430,6 +432,11 @@ Built in step 4.2 (decided 2026-12-07; flow in appflow.md 9 and 10):
 - **By tournament**: native `<details>` rows (name, season, "N apps · G goals · A assists" in the summary); open, the same stats as a compact list (one column on phones, two from `sm`) and a **Tournament page** link. A name that already contains the season ("Alumni Cup 2026") doesn't repeat it.
 - **Recent matches**: rows with the result pill, "v" + opponent badge and name (short name on phones), the score from the player's team's side, a line with tournament · round · date, and what he did as small chips (goals, assists, own goal, cards, clean sheet, saves, MOM, Best Defender; "Started" / "Came on" when nothing else).
 - **Team page Record**: `StatTile`s for Tournaments and Played (two per row on phones), then Won, Drawn and Lost (three per row, each with its result pill as the icon; all five in one row from `sm`), the `FormGuide`, then the last 5 `MatchCard`s.
+
+Built in step 4.4 (decided 2026-12-07; flow in appflow.md 9):
+- **Player page**: below `lg`, a segmented **Profile | Card** control under the header (links, `?view=card`; Profile by default). Card view: the interactive card at `min(360px, 100%)` (328 px on a 360 px screen), centred, with "Tap card to flip" under it (Share to story joins in 4.5). From `lg`: two columns, the profile on the left and the card (420 px, sticky) on the right; the control is hidden.
+- **Interactive card** (`variant="interactive"`): a button-like figure ("Flip card", Enter or Space) that flips to `PlayerCardBack`; tilt follows the pointer on devices with a fine pointer and hover; the sparkles twinkle; `?reveal=1` plays the reveal once. Mini cards and the render page use `variant="static"` (no motion, no flip).
+- **Mini cards (120 px)**: the team page squad grid from `lg` (now with rating and stats) and the leaderboard's top 3 from `lg` (in place of the 4.3 podium tiles), each linking to the player. Home CTA and search results keep their current look.
 
 **Owner `/owners/[id]`**: avatar, name, "Owner of N teams"; a section per team (badge, name, squad avatars); link to his player profile if he plays.
 

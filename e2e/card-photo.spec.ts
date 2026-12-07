@@ -116,7 +116,7 @@ test("onboarding: the photo step comes after the football ID and can be skipped"
   await expect(page.getByText("Face the camera, shoulders in view, good light.")).toBeVisible();
 
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/players\/[0-9a-f-]{36}(\?view=card(&reveal=1)?)?$/);
   expect((await savedCard(user)).photo_path).toBeNull();
   expect(errors).toEqual([]);
 });
@@ -139,7 +139,7 @@ test("a photo without a face: warning, centred crop, cut-out made, saved and sho
   await expect(note(page, "Small photo")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/players\/[0-9a-f-]{36}(\?view=card(&reveal=1)?)?$/);
 
   const saved = await savedCard(user);
   expect(saved.photo_path).toMatch(new RegExp(`^${saved.id}/[0-9a-f-]{36}\\.webp$`));
@@ -172,7 +172,7 @@ test("Keep original background saves original mode; a small photo warns", async 
 
   await page.getByLabel("Keep original background").click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/players\/[0-9a-f-]{36}(\?view=card(&reveal=1)?)?$/);
   expect((await savedCard(user)).football_profiles.card_photo_mode).toBe("original");
 });
 
@@ -193,7 +193,7 @@ test("photo tools that don't load fall back to a manual crop with the original b
   await expect(page.getByLabel("Keep original background")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/players\/[0-9a-f-]{36}(\?view=card(&reveal=1)?)?$/);
   const saved = await savedCard(user);
   expect(saved.football_profiles.card_photo_mode).toBe("original");
   expect(saved.football_profiles.card_cutout_path).toBeNull();

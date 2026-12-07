@@ -3,25 +3,30 @@ import Link from "next/link";
 import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { TeamBadge } from "@/components/shared/team-badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
 import { cn } from "@/lib/utils";
 
 import type { LeaderboardEntry } from "./queries";
 
 // LeaderboardList (design.md 10.4; prd.md R8; step 4.3): rank, avatar, name, team badge, value,
 // in the view's order (equal values share the rank). With `podium`, the first three become larger
-// tiles side by side from `lg`; mini cards take their place once the card is live (step 4.4,
-// decided 2026-12-07). One list either way, so screen readers read it once.
+// tiles side by side from `lg`, each with the player's 120 px mini card when `miniCards` has one
+// (step 4.4; design.md 8.9), else the large avatar. One list either way, so screen readers read
+// it once.
 
 export function LeaderboardList({
   entries,
   unit,
   podium = false,
+  miniCards,
   label,
 }: {
   entries: LeaderboardEntry[];
   /** What the value counts, e.g. "Goals" (read after each value). */
   unit: string;
   podium?: boolean;
+  /** Static mini cards for the podium, by person id (step 4.4). */
+  miniCards?: Record<string, Omit<PlayerCardProps, "width" | "variant">>;
   /** Accessible name of the list. */
   label: string;
 }) {
@@ -56,14 +61,19 @@ export function LeaderboardList({
                 size={40}
                 className={cn(top && "lg:hidden")}
               />
-              {top && (
-                <PlayerAvatar
-                  name={entry.fullName}
-                  photoUrl={entry.photoUrl}
-                  size={56}
-                  className="hidden lg:inline-flex"
-                />
-              )}
+              {top &&
+                (miniCards?.[entry.personId] ? (
+                  <span className="hidden lg:block">
+                    <PlayerCard {...miniCards[entry.personId]} width={120} />
+                  </span>
+                ) : (
+                  <PlayerAvatar
+                    name={entry.fullName}
+                    photoUrl={entry.photoUrl}
+                    size={56}
+                    className="hidden lg:inline-flex"
+                  />
+                ))}
               <span
                 className={cn(
                   "flex min-w-0 flex-1 flex-col gap-0.5",

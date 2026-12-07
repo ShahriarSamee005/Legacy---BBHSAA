@@ -15,7 +15,9 @@ import { ClaimSearch } from "@/features/people/claim-search";
 import { ClaimStatusCard } from "@/features/people/claim-status-card";
 import { ProfileForm } from "@/features/people/profile-form";
 import { getMyPersonId, getMyProfile } from "@/features/people/queries";
+import { getCardNumbersFor } from "@/features/player-cards/card-data";
 import { OnboardingPhotoStep } from "@/features/player-cards/card-photo-step";
+import { cardStatValues } from "@/features/player-cards/card-stats";
 import { getPlayerTeams } from "@/features/teams/queries";
 import { cardTeamProps } from "@/lib/utilities/player-teams";
 
@@ -58,8 +60,8 @@ function OnboardingHeader({ email }: { email: string | null }) {
 // Onboarding (appflow.md 2, design.md 11.2). An account with no ID sees step 1, "Has someone
 // already added you?" (claim search, 2.6), or, with a pending claim, the wait screen. The create
 // form is `?step=create` (asks to confirm when it cancels a pending claim). The card photo is
-// `?step=photo` (1.7): the only part an account that already has an ID can open. The card reveal
-// arrives in 4.4.
+// `?step=photo` (1.7): the only part an account that already has an ID can open. Save or Skip
+// opens the profile in Card view with the reveal (4.4).
 export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   // independent reads run together (teckstack.md 11 "Function region")
   const [account, personId, claims, { step }] = await Promise.all([
@@ -71,7 +73,11 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   if (!account) redirect("/login");
 
   if (personId && step === "photo") {
-    const [profile, teams] = await Promise.all([getMyProfile(), getPlayerTeams(personId)]);
+    const [profile, teams, numbers] = await Promise.all([
+      getMyProfile(),
+      getPlayerTeams(personId),
+      getCardNumbersFor(personId),
+    ]);
     if (!profile) redirect(`/players/${personId}`);
     return (
       <div className="min-h-dvh">
@@ -85,14 +91,14 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           </p>
           <OnboardingPhotoStep
             personId={profile.personId}
-            doneHref={`/players/${profile.personId}`}
+            doneHref={`/players/${profile.personId}?view=card&reveal=1`}
             card={{
               name: profile.fullName,
               ...cardTeamProps(teams.current),
               position: profile.position,
-              rating: null,
+              rating: numbers.rating,
               batchYear: profile.batchYear,
-              stats: null,
+              stats: cardStatValues(profile.position, numbers.career),
             }}
           />
         </main>

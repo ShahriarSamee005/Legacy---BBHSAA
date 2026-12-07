@@ -43,6 +43,9 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
 
 ## Definition of done (every step)
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; pgTAP passes for any DB change
+- [ ] E2E: the step's new or changed specs pass, plus any it clearly affects. The full
+  `pnpm test:e2e` suite runs once per phase, before the phase is merged into `main` or its gate
+  is run (CI also runs it on every push)
 - [ ] Supabase types regenerated after migrations
 - [ ] RLS: a test proves the wrong user **can't** do it, not just that the right user can
 - [ ] Works at 360 px wide, in dark and light

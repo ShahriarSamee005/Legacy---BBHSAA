@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { ComponentType, CSSProperties } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 
 import { BirdMark } from "@/components/brand/bird-mark";
 import { Crest } from "@/components/brand/crest";
@@ -23,10 +23,14 @@ import { BatchMedal } from "./batch-medal";
 import { cropStyle, type CardCrop } from "./card-crop";
 import { cardStats, type CardStat, type CardStatKey, type CardStatValues } from "./card-stats";
 import { fitName, fitTeamName } from "./card-text-fit";
+import { InteractiveCard } from "./interactive-card";
+import { PlayerCardBack, type PlayerCardBackData } from "./player-card-back";
 import "./card.css";
 
 // The locked player card (design.md 8, 10.3), ported from docs/card-mock.html.
-// Pure and presentational: no data fetching, no state. Same look in light and dark mode.
+// Presentational: no data fetching. Same look in light and dark mode. `variant="static"` (default)
+// is the plain card (mini cards, previews, the 4.5 render page); `variant="interactive"` adds the
+// back, flip, tilt, twinkle and the reveal (design.md 7, step 4.4) through a client wrapper.
 
 export type { CardCrop };
 
@@ -54,13 +58,18 @@ export type PlayerCardProps = {
   /** Rendered width in px (default 360). Height follows the 600 × 944 base. */
   width?: number;
   className?: string;
+  /** "interactive" needs `back`; it flips, tilts, twinkles and can play the reveal (design.md 7). */
+  variant?: "static" | "interactive";
+  back?: PlayerCardBackData;
+  /** Play the reveal once on mount (after onboarding or a photo change). */
+  reveal?: boolean;
 };
 
 const BASE_WIDTH = 600;
 /** Shield colour when the team has none (design.md 8.8; same as the teams.primary_color default). */
 const DEFAULT_TEAM_COLOR = "#2460A8";
 
-const STAT_ICONS: Record<CardStatKey, ComponentType<{ size?: number }>> = {
+export const STAT_ICONS: Record<CardStatKey, ComponentType<{ size?: number }>> = {
   APP: ShirtIcon,
   GLS: BallIcon,
   AST: BootIcon,
@@ -87,6 +96,30 @@ const SPARKLE_PATH =
   "M23 0 C24 18 28 22 46 23 C28 24 24 28 23 46 C22 28 18 24 0 23 C18 22 22 18 23 0Z";
 
 export function PlayerCard({
+  variant = "static",
+  back,
+  reveal = false,
+  ...props
+}: PlayerCardProps) {
+  if (variant === "interactive" && back) {
+    const width = props.width ?? 360;
+    return (
+      <InteractiveCard
+        name={props.name}
+        width={width}
+        reveal={reveal}
+        className={props.className}
+        front={<CardFront {...props} width={width} className={undefined} />}
+        back={
+          <PlayerCardBack {...back} name={props.name} batchYear={props.batchYear} width={width} />
+        }
+      />
+    );
+  }
+  return <CardFront {...props} />;
+}
+
+function CardFront({
   name,
   teamName,
   teamLogoUrl,
@@ -99,7 +132,7 @@ export function PlayerCard({
   stats,
   width = 360,
   className,
-}: PlayerCardProps) {
+}: Omit<PlayerCardProps, "variant" | "back" | "reveal">) {
   const fittedName = fitName(name);
   const fittedTeam = fitTeamName(teamName ?? "Free agent");
   const shown = cardStats(position, stats);
@@ -122,13 +155,9 @@ export function PlayerCard({
       </ul>
 
       <div className="pc-stage" aria-hidden>
-        <div className="pc-layer pc-f0" />
-        <div className="pc-layer pc-f1" />
-        <div className="pc-layer pc-f2" />
-        <div className="pc-layer pc-in">
+        <CardFrame>
           <CardPhotoLayer photo={photo} />
-          <div className="pc-gloss" />
-        </div>
+        </CardFrame>
 
         <div className="pc-logo">
           <div>
@@ -163,21 +192,53 @@ export function PlayerCard({
         <BatchMedal batchYear={batchYear} />
         <Crest height={84} className="pc-cr" />
 
-        {SPARKLES.map(([left, top, scale]) => (
-          <svg
-            key={`${left}-${top}`}
-            className="pc-gl"
-            style={{ left, top, transform: `scale(${scale})` }}
-            width="54"
-            height="54"
-            viewBox="0 0 46 46"
-          >
-            <path d={SPARKLE_PATH} fill="#fff" />
-          </svg>
-        ))}
+        <Sparkles />
       </div>
     </figure>
   );
+}
+
+/** The frame layers (design.md 8.2) and the striped body (8.3), with `children` on the body. */
+export function CardFrame({ children }: { children?: ReactNode }) {
+  return (
+    <>
+      <div className="pc-layer pc-f0" />
+      <div className="pc-layer pc-f1" />
+      <div className="pc-layer pc-f2" />
+      <div className="pc-layer pc-in">
+        {children}
+        <div className="pc-gloss" />
+      </div>
+    </>
+  );
+}
+
+/**
+ * The 7 sparkles (design.md 8.2). The CSS variables drive the twinkle (each on its own 2–3 s loop,
+ * out of sync) and the reveal's one-by-one fade-in (design.md 7); a static card doesn't animate.
+ */
+export function Sparkles() {
+  return SPARKLES.map(([left, top, scale], i) => (
+    <svg
+      key={`${left}-${top}`}
+      className="pc-gl"
+      style={
+        {
+          left,
+          top,
+          transform: `scale(${scale})`,
+          "--i": i,
+          "--tw-dur": `${2 + ((i * 37) % 10) / 10}s`,
+          "--tw-delay": `${-((i * 53) % 25) / 10}s`,
+        } as CSSProperties
+      }
+      width="54"
+      height="54"
+      viewBox="0 0 46 46"
+    >
+      <path d={SPARKLE_PATH} fill="#fff" />
+    </svg>
+  ));
 }
 
 function StatColumn({ stats }: { stats: CardStat[] }) {
@@ -238,7 +299,7 @@ function Silhouette() {
   );
 }
 
-function TeamMark({
+export function TeamMark({
   teamName,
   logoUrl,
   shortName,

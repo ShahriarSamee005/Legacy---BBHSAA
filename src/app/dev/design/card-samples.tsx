@@ -7,6 +7,7 @@ import {
   StepNote,
 } from "@/features/player-cards/card-photo-step";
 import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
+import { PlayerCardBack } from "@/features/player-cards/player-card-back";
 
 // PlayerCard samples for /dev/design (design.md 13.3). Development only.
 // Sample photos are the placeholder player drawn in docs/card-mock.html, as data URLs:
@@ -277,6 +278,45 @@ function Sample({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// The interactive sample (step 4.4): a MID with a career and five previous teams.
+const FLIP_CARD: PlayerCardProps = {
+  name: "Arif Flip Sample",
+  teamName: "Blue Birds United",
+  teamLogoUrl: null,
+  teamShortName: "BBU",
+  teamColor: "#2460A8",
+  position: "MID",
+  rating: 72,
+  batchYear: 2014,
+  photo: null,
+  stats: [24, 9, 11, 20, 5, 15],
+};
+
+const FLIP_BACK = {
+  career: {
+    appearances: 24,
+    starts: 21,
+    goals: 11,
+    assists: 9,
+    cleanSheets: 2,
+    saves: 0,
+    motm: 5,
+    bestDefender: 1,
+    yellows: 3,
+    reds: 1,
+    wins: 15,
+  },
+  previousTeams: [
+    { id: "s1", name: "Night Owls FC", shortName: "NOFC", logoUrl: null, color: "#0B1020" },
+    { id: "s2", name: "Lemon Lions", shortName: "LEM", logoUrl: null, color: "#FFF4B0" },
+    { id: "s3", name: "Green Valley Rovers", shortName: "GVR", logoUrl: null, color: "#15803D" },
+    { id: "s4", name: "Phoenix", shortName: null, logoUrl: null, color: null },
+    { id: "s5", name: "Sylhet Strikers", shortName: "SYS", logoUrl: null, color: "#B42318" },
+    { id: "s6", name: "Sixth Team (not shown)", shortName: "SIX", logoUrl: null, color: "#000000" },
+  ],
+  memberSince: 2025,
+};
+
 export function CardSamples() {
   return (
     <div className="flex flex-col gap-10">
@@ -323,6 +363,32 @@ export function CardSamples() {
         <div className="flex flex-wrap gap-4">
           <PlayerCard {...MOCK_CARD} width={120} />
           <PlayerCard {...SAMPLES[0].props} width={120} />
+        </div>
+      </Sample>
+
+      <Sample label="Interactive (step 4.4) · tap or Enter to flip, tilt with a mouse, twinkle; reduced motion: cross-fade, no tilt or twinkle">
+        <div className="flex flex-col items-start gap-2" data-testid="interactive-card">
+          <PlayerCard {...FLIP_CARD} width={328} variant="interactive" back={FLIP_BACK} />
+          <span className="text-[13px] text-text-muted">Tap card to flip</span>
+        </div>
+      </Sample>
+
+      <Sample label="Back of the card (design.md 8.8) · career + 5 previous teams (logo, shield, light colour) / no matches, no previous teams">
+        <div className="flex flex-wrap gap-6" data-testid="card-backs">
+          <PlayerCardBack
+            {...FLIP_BACK}
+            name={FLIP_CARD.name}
+            batchYear={FLIP_CARD.batchYear}
+            width={288}
+          />
+          <PlayerCardBack
+            name="Nayeem Back Sample"
+            batchYear={null}
+            career={null}
+            previousTeams={[]}
+            memberSince={2026}
+            width={288}
+          />
         </div>
       </Sample>
 

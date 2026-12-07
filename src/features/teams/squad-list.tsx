@@ -6,6 +6,7 @@ import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
 import { avatarUrl } from "@/features/people/queries";
 import { savedCardPhoto } from "@/features/player-cards/card-crop";
+import { cardStatValues } from "@/features/player-cards/card-stats";
 import { PlayerCard } from "@/features/player-cards/player-card";
 import type { SquadMember } from "@/features/teams/queries";
 import { groupSquad } from "@/lib/utilities/squad";
@@ -14,7 +15,7 @@ import type { Position } from "@/lib/validations/profile";
 
 // A team's current squad (appflow.md 10, design.md 11.1): grouped GK / DEF / MID / FWD.
 // Phone: rows with jersey number, photo, name, position, batch. Desktop (lg): a grid of 120 px
-// mini cards (design.md 8.9). Stats and rating aren't calculated yet, so cards show zeros / NEW.
+// mini cards (design.md 8.9) with the real rating and stats (step 4.4); static, no motion.
 
 const GROUP_TITLES: Record<Position, string> = {
   GK: "Goalkeepers",
@@ -146,10 +147,10 @@ function SquadMiniCard({
         teamShortName={team.shortName}
         teamColor={team.color}
         position={member.position}
-        rating={null}
+        rating={member.rating ?? null}
         batchYear={member.batchYear}
         photo={photo}
-        stats={null}
+        stats={cardStatValues(member.position, member.career ?? null)}
       />
       <span className="flex w-full items-center justify-center gap-1 text-[13px]">
         {member.jerseyNumber !== null && (

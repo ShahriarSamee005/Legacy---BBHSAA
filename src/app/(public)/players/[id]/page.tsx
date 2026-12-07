@@ -11,6 +11,9 @@ import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
 import { Button } from "@/components/ui/button";
 import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
+import { getCardNumbersFor } from "@/features/player-cards/card-data";
+import { cardStatValues } from "@/features/player-cards/card-stats";
+import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player-card";
 import { PlayerTeams } from "@/features/players/player-teams";
 import { FormGuide } from "@/features/statistics/form-guide";
 import { getPlayerStats } from "@/features/statistics/queries";
@@ -19,10 +22,14 @@ import { StatGrid } from "@/features/statistics/stat-grid";
 import { TournamentStats } from "@/features/statistics/tournament-stats";
 import { LeaveTeamButton } from "@/features/teams/leave-team-button";
 import { getPlayerTeams } from "@/features/teams/queries";
+import { cardTeamProps } from "@/lib/utilities/player-teams";
+import { cn } from "@/lib/utils";
 
-// Player profile (design.md 11.1, appflow.md 9): info, teams (current + previous, 2.7) and stats
-// (4.2: form, career stats, by tournament, recent matches). The card toggle (4.4) and Report (5.1)
-// arrive with their steps. Own profile: Edit, and Leave team while he's in one (2.5).
+// Player profile (design.md 11.1, appflow.md 9): info, teams (current + previous, 2.7), stats
+// (4.2: form, career stats, by tournament, recent matches) and the live card (4.4): below lg a
+// Profile | Card switch (?view=card), from lg the card beside the profile. ?reveal=1 (after
+// onboarding) plays the card reveal once. Share (4.5) and Report (5.1) arrive with their steps.
+// Own profile: Edit, and Leave team while he's in one (2.5).
 const loadPlayer = cache(getPlayer);
 
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
@@ -30,17 +37,70 @@ export async function generateMetadata({ params }: PageProps<"/players/[id]">): 
   return { title: player ? `${player.fullName} · Legacy` : "Player not found · Legacy" };
 }
 
-export default async function PlayerPage({ params }: PageProps<"/players/[id]">) {
-  const { id } = await params;
-  const [player, myPersonId, teams, stats] = await Promise.all([
+function ViewSwitch({ id, view }: { id: string; view: "profile" | "card" }) {
+  const options = [
+    { value: "profile", label: "Profile", href: `/players/${id}` },
+    { value: "card", label: "Card", href: `/players/${id}?view=card` },
+  ] as const;
+  return (
+    <nav
+      aria-label="Profile or card"
+      className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-surface p-1 lg:hidden"
+    >
+      {options.map((option) => (
+        <Link
+          key={option.value}
+          href={option.href}
+          replace
+          scroll={false}
+          aria-current={view === option.value ? "page" : undefined}
+          className={cn(
+            "flex min-h-11 items-center justify-center rounded-md text-[15px] font-semibold transition-colors duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            view === option.value
+              ? "bg-primary text-primary-foreground"
+              : "text-text-muted hover:bg-surface-raised",
+          )}
+        >
+          {option.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export default async function PlayerPage({ params, searchParams }: PageProps<"/players/[id]">) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [player, myPersonId, teams, stats, numbers] = await Promise.all([
     loadPlayer(id),
     getMyPersonId(),
     getPlayerTeams(id),
     getPlayerStats(id),
+    getCardNumbersFor(id),
   ]);
   if (!player) notFound();
   const isMe = myPersonId === player.id;
   const myTeam = isMe ? teams.current : null;
+  const view = query.view === "card" ? "card" : "profile";
+  const reveal = query.reveal === "1";
+
+  // The live card (design.md 8, 10.3): real rating and the position's six stats, the back with
+  // career totals, previous teams and the member-since year.
+  const card: PlayerCardProps = {
+    name: player.fullName,
+    ...cardTeamProps(teams.current),
+    position: player.position,
+    rating: numbers.rating,
+    batchYear: player.batchYear,
+    photo: numbers.photo,
+    stats: cardStatValues(player.position, numbers.career),
+    variant: "interactive",
+    reveal,
+    back: {
+      career: numbers.career,
+      previousTeams: teams.previous,
+      memberSince: new Date(player.memberSince).getFullYear(),
+    },
+  };
 
   return (
     <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
@@ -72,62 +132,81 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         )}
       </header>
 
-      <section aria-labelledby="about" className="flex flex-col gap-3">
-        <h2 id="about" className="text-lg font-semibold">
-          About
-        </h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[15px]">
-          <dt className="text-text-muted">Position</dt>
-          <dd>{POSITION_NAMES[player.position]}</dd>
-          <dt className="text-text-muted">Batch</dt>
-          <dd>{player.batchYear ?? "—"}</dd>
-          <dt className="text-text-muted">Member since</dt>
-          <dd>{new Date(player.memberSince).getFullYear()}</dd>
-        </dl>
-        {player.bio && <p className="whitespace-pre-line text-text-muted">{player.bio}</p>}
-      </section>
+      <ViewSwitch id={player.id} view={view} />
 
-      <PlayerTeams current={teams.current} previous={teams.previous} />
-
-      {stats.career ? (
-        <>
-          {stats.form.length > 0 && (
-            <section aria-labelledby="form" className="flex flex-col gap-3">
-              <h2 id="form" className="text-lg font-semibold">
-                Form
-              </h2>
-              <FormGuide results={stats.form} />
-            </section>
-          )}
-
-          <section aria-labelledby="career" className="flex flex-col gap-3">
-            <h2 id="career" className="text-lg font-semibold">
-              Career stats
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
+        <div className={cn("min-w-0 flex-col gap-8", view === "card" ? "hidden lg:flex" : "flex")}>
+          <section aria-labelledby="about" className="flex flex-col gap-3">
+            <h2 id="about" className="text-lg font-semibold">
+              About
             </h2>
-            <StatGrid totals={stats.career} />
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[15px]">
+              <dt className="text-text-muted">Position</dt>
+              <dd>{POSITION_NAMES[player.position]}</dd>
+              <dt className="text-text-muted">Batch</dt>
+              <dd>{player.batchYear ?? "—"}</dd>
+              <dt className="text-text-muted">Member since</dt>
+              <dd>{new Date(player.memberSince).getFullYear()}</dd>
+            </dl>
+            {player.bio && <p className="whitespace-pre-line text-text-muted">{player.bio}</p>}
           </section>
 
-          {stats.tournaments.length > 0 && (
-            <section aria-labelledby="by-tournament" className="flex flex-col gap-3">
-              <h2 id="by-tournament" className="text-lg font-semibold">
-                By tournament
-              </h2>
-              <TournamentStats lines={stats.tournaments} />
-            </section>
-          )}
+          <PlayerTeams current={teams.current} previous={teams.previous} />
 
-          {stats.recent.length > 0 && (
-            <section aria-labelledby="recent" className="flex flex-col gap-3">
-              <h2 id="recent" className="text-lg font-semibold">
-                Recent matches
-              </h2>
-              <RecentMatches matches={stats.recent} />
-            </section>
+          {stats.career ? (
+            <>
+              {stats.form.length > 0 && (
+                <section aria-labelledby="form" className="flex flex-col gap-3">
+                  <h2 id="form" className="text-lg font-semibold">
+                    Form
+                  </h2>
+                  <FormGuide results={stats.form} />
+                </section>
+              )}
+
+              <section aria-labelledby="career" className="flex flex-col gap-3">
+                <h2 id="career" className="text-lg font-semibold">
+                  Career stats
+                </h2>
+                <StatGrid totals={stats.career} />
+              </section>
+
+              {stats.tournaments.length > 0 && (
+                <section aria-labelledby="by-tournament" className="flex flex-col gap-3">
+                  <h2 id="by-tournament" className="text-lg font-semibold">
+                    By tournament
+                  </h2>
+                  <TournamentStats lines={stats.tournaments} />
+                </section>
+              )}
+
+              {stats.recent.length > 0 && (
+                <section aria-labelledby="recent" className="flex flex-col gap-3">
+                  <h2 id="recent" className="text-lg font-semibold">
+                    Recent matches
+                  </h2>
+                  <RecentMatches matches={stats.recent} />
+                </section>
+              )}
+            </>
+          ) : (
+            <EmptyState message="No matches yet. Stats show here after the first match." />
           )}
-        </>
-      ) : (
-        <EmptyState message="No matches yet. Stats show here after the first match." />
-      )}
+        </div>
+
+        <section
+          aria-label={`${player.fullName}'s card`}
+          className={cn(
+            "flex-col items-center gap-3 lg:sticky lg:top-24",
+            view === "card" ? "flex" : "hidden lg:flex",
+          )}
+        >
+          {/* one size per layout: 328 px fits a 360 px phone (design.md 8.9), 420 px on desktop */}
+          <PlayerCard {...card} width={328} className="lg:hidden" />
+          <PlayerCard {...card} width={420} className="hidden lg:block" />
+          <p className="text-[13px] text-text-muted">Tap card to flip</p>
+        </section>
+      </div>
     </div>
   );
 }

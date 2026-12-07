@@ -1,3 +1,4 @@
+import type { StatTotals } from "@/features/statistics/stats-format";
 import type { Position } from "@/lib/validations/profile";
 
 // The six card stats by position (design.md 8.6 = prd.md 5.2 "Card stats by position").
@@ -50,3 +51,66 @@ export function batchLabel(batchYear: number | null): string {
   if (batchYear === null) return "—";
   return String(batchYear % 100).padStart(2, "0");
 }
+
+// ---------------------------------------------------------------------------
+// Real numbers (step 4.4)
+// ---------------------------------------------------------------------------
+
+/** Career totals as the card needs them: the prd.md P2 stats plus wins (v_player_career_stats). */
+export type CardCareer = StatTotals & { wins: number };
+
+/** Each card stat from career totals; G+A is goals + assists. */
+export function careerValue(key: CardStatKey, career: CardCareer): number {
+  switch (key) {
+    case "APP":
+      return career.appearances;
+    case "GLS":
+      return career.goals;
+    case "AST":
+      return career.assists;
+    case "G+A":
+      return career.goals + career.assists;
+    case "CS":
+      return career.cleanSheets;
+    case "SAV":
+      return career.saves;
+    case "MOM":
+      return career.motm;
+    case "BDF":
+      return career.bestDefender;
+    case "WIN":
+      return career.wins;
+  }
+}
+
+/** The six values in card order for `position`; null (the zeros placeholder) with no career yet. */
+export function cardStatValues(
+  position: Position,
+  career: CardCareer | null,
+): CardStatValues | null {
+  if (!career) return null;
+  const [a, b, c, d, e, f] = CARD_STATS[position].map((key) => careerValue(key, career));
+  return [a, b, c, d, e, f];
+}
+
+export type BackStatKey =
+  "APP" | "STA" | "GLS" | "AST" | "CS" | "SAV" | "MOM" | "BDF" | "YC" | "RC" | "WIN";
+
+/** The back of the card (design.md 8.8): the P2 stats plus wins, as short codes, in two columns. */
+export const BACK_STATS: readonly {
+  key: BackStatKey;
+  name: string;
+  value: (c: CardCareer) => number;
+}[] = [
+  { key: "APP", name: "Appearances", value: (c) => c.appearances },
+  { key: "STA", name: "Starts", value: (c) => c.starts },
+  { key: "GLS", name: "Goals", value: (c) => c.goals },
+  { key: "AST", name: "Assists", value: (c) => c.assists },
+  { key: "CS", name: "Clean sheets", value: (c) => c.cleanSheets },
+  { key: "SAV", name: "Saves", value: (c) => c.saves },
+  { key: "WIN", name: "Wins", value: (c) => c.wins },
+  { key: "MOM", name: "Man of the Match", value: (c) => c.motm },
+  { key: "BDF", name: "Best Defender of the Match", value: (c) => c.bestDefender },
+  { key: "YC", name: "Yellow cards", value: (c) => c.yellows },
+  { key: "RC", name: "Red cards", value: (c) => c.reds },
+];

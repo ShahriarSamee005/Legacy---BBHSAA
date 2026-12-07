@@ -10,9 +10,11 @@ import { signOut } from "@/features/authentication/actions";
 import { getSignedInAccount } from "@/features/authentication/current-account";
 import { updateMyProfile } from "@/features/people/actions";
 import { ProfileForm } from "@/features/people/profile-form";
-import { avatarUrl, getMyPersonId, getMyProfile } from "@/features/people/queries";
+import { avatarUrl, getMyPersonId, getMyProfile, getPlayer } from "@/features/people/queries";
+import { getCardNumbersFor } from "@/features/player-cards/card-data";
 import { savedCardPhoto } from "@/features/player-cards/card-crop";
 import { CardPhotoSheet } from "@/features/player-cards/card-photo-sheet";
+import { cardStatValues } from "@/features/player-cards/card-stats";
 import { PlayerCard } from "@/features/player-cards/player-card";
 import { getPlayerTeams } from "@/features/teams/queries";
 import { cardTeamProps } from "@/lib/utilities/player-teams";
@@ -22,28 +24,32 @@ export const metadata: Metadata = {
 };
 
 // /me (design.md 11.2): the player's own card + Change card photo (1.7), profile form, theme,
-// sign out. Links to Invites (with the pending count), My teams (2.5) and Claims (2.6).
-export default async function MePage() {
+// sign out. Links to Invites (with the pending count), My teams (2.5) and Claims (2.6). The card is
+// the live, flippable one (4.4); saving a new photo comes back with ?reveal=1 and plays the reveal.
+export default async function MePage({ searchParams }: PageProps<"/me">) {
   // two rounds instead of four (teckstack.md 11 "Function region"); getMyProfile reuses the
   // cached person id
   const [account, personId] = await Promise.all([getSignedInAccount(), getMyPersonId()]);
   if (!account) redirect("/login");
   if (!personId) redirect("/onboarding");
-  const [profile, { current: team }] = await Promise.all([
+  const [profile, { current: team, previous }, numbers, player, query] = await Promise.all([
     getMyProfile(),
     getPlayerTeams(personId),
+    getCardNumbersFor(personId),
+    getPlayer(personId),
+    searchParams,
   ]);
-  if (!profile) redirect("/onboarding");
+  if (!profile || !player) redirect("/onboarding");
+  const reveal = query.reveal === "1";
 
-  // The player's own card: his current team or free agent (2.7); NEW, no stats until 4.4
-  // (design.md 8.8)
+  // The player's own card: his current team or free agent (2.7), the real rating and stats (4.4)
   const card = {
     name: profile.fullName,
     ...cardTeamProps(team),
     position: profile.position,
-    rating: null,
+    rating: numbers.rating,
     batchYear: profile.batchYear,
-    stats: null,
+    stats: cardStatValues(profile.position, numbers.career),
   };
   const photo = savedCardPhoto({
     originalUrl: avatarUrl(profile.photoPath),
@@ -101,7 +107,22 @@ export default async function MePage() {
           <h2 id="your-card" className="text-lg font-semibold">
             Your card
           </h2>
-          <PlayerCard {...card} photo={photo} width={328} className="self-center sm:self-start" />
+          <PlayerCard
+            // a new key remounts the card, so the reveal plays after a photo change
+            key={reveal ? "reveal" : "card"}
+            {...card}
+            photo={photo}
+            width={328}
+            variant="interactive"
+            reveal={reveal}
+            back={{
+              career: numbers.career,
+              previousTeams: previous,
+              memberSince: new Date(player.memberSince).getFullYear(),
+            }}
+            className="self-center sm:self-start"
+          />
+          <p className="text-[13px] text-text-muted">Tap card to flip</p>
           <div className="flex flex-col gap-2">
             <CardPhotoSheet personId={profile.personId} card={card} />
             {!photo && <p className="text-text-muted">Add a photo so teammates recognise you.</p>}

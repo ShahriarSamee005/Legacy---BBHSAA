@@ -5,6 +5,7 @@ import { supabaseEnv } from "@/lib/supabase/env";
 import { splitPlayerTeams } from "@/lib/utilities/player-teams";
 import { sortSquad } from "@/lib/utilities/squad";
 import type { Position } from "@/lib/validations/profile";
+import type { CardCareer } from "@/features/player-cards/card-stats";
 
 // Server-side reads for teams: the caller's own registration requests (appflow.md 4a) and the
 // public team and owner pages (appflow.md 10). Public pages show **active** teams only
@@ -102,6 +103,9 @@ export type SquadMember = {
   cardCutoutPath: string | null;
   cardPhotoMode: "cutout" | "original";
   cardCrop: unknown;
+  /** The mini card's rating and career totals (step 4.4); missing = NEW and zeros. */
+  rating?: number | null;
+  career?: CardCareer | null;
 };
 
 export type TeamDetail = Omit<TeamSummary, "squadCount"> & {
@@ -250,7 +254,23 @@ export async function getTeam(id: string): Promise<TeamDetail | null> {
     .returns<TeamRow[]>()
     .maybeSingle();
   if (error) throw new Error(`Couldn't load the team: ${error.message}`);
-  return data ? toDetail(data) : null;
+  if (!data) return null;
+  const [team] = await withCardNumbers([toDetail(data)]);
+  return team;
+}
+
+/** Adds each squad member's rating and career totals for the mini cards (step 4.4). */
+async function withCardNumbers(teams: TeamDetail[]): Promise<TeamDetail[]> {
+  // loaded on demand: card-data reads people/queries, which reads this module
+  const { getCardNumbers, NO_NUMBERS } = await import("@/features/player-cards/card-data");
+  const numbers = await getCardNumbers(teams.flatMap((t) => t.squad.map((m) => m.personId)));
+  return teams.map((team) => ({
+    ...team,
+    squad: team.squad.map((member) => {
+      const { rating, career } = numbers.get(member.personId) ?? NO_NUMBERS;
+      return { ...member, rating, career };
+    }),
+  }));
 }
 
 /** True when the signed-in user is this team's owner or captain, or an admin. */
@@ -309,7 +329,7 @@ export async function getOwner(personId: string): Promise<OwnerDetail | null> {
     fullName: person.full_name,
     photoPath: person.photo_path,
     plays: person.football_profiles !== null,
-    teams: teams.map(toDetail),
+    teams: await withCardNumbers(teams.map(toDetail)),
   };
 }
 

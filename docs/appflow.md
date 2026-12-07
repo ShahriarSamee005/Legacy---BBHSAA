@@ -100,7 +100,7 @@ flowchart TD
 2. Onboarding asks: *"Has a captain or admin already added you?"* and shows a search (name + batch).
 3. No match → **Create my football ID**: full name (prefilled from the login), nickname, batch year, position (GK/DEF/MID/FWD, required), phone (optional, private: only the player and admins see it). **Everyone** goes through this, including people who only want to own a team; every ID starts with zero stats.
 4. **Card photo** (2a). It can be skipped; the card then shows a silhouette.
-5. Profile goes live. The **card reveal** plays, with rating **NEW** and a share button.
+5. Profile goes live. The **card reveal** plays, with rating **NEW** and a share button. (Step 4.4: **Save** or **Skip for now** on the photo step opens the player's profile in Card view, `/players/{id}?view=card&reveal=1`, and the reveal plays once; the share button arrives in 4.5.)
 
 **Rules**
 - **One account per email, one profile per account** [A8]. The "Create" and "Claim" options disappear once the account has a profile.
@@ -368,6 +368,8 @@ flowchart LR
 - The story image is rendered on the server from the same card component. It's cached in storage and re-rendered only when the player's stats, photo, team or rating change.
 - Own profile shows **Edit** (incl. phone, which only the player and admins see), **Change card photo** and **Leave team**.
 - Other people's profiles show **Report** (logged-in users only) in the overflow menu (section 13).
+
+**Card view (step 4.4, decided 2026-12-07):** on phones the profile has a **Profile | Card** switch (`?view=card`); from `lg` the card sits beside the profile. The card carries the real rating ("NEW" under 3 appearances) and the 6 stats for the player's position (career totals); tap it (or Enter / Space) to flip to the back. After a photo change on `/me`, the card there plays the reveal.
 
 **Stats on the profile (step 4.2, decided 2026-12-07):** below Teams, in this order: **Form** (the last 5 results), **Career stats**, **By tournament** (one closed accordion row per tournament, newest season first), **Recent matches** (the last 10, newest first, each opening its match page). Only finished matches count (`schema.md` 5). Results are **normal time**, as in standings: a knockout match won on penalties is a **D**, and its row adds "Won 4–3 on penalties" (WIN on the card still counts it, `prd.md` 5.2). A player with no finished match sees one empty state in place of the stats.
 

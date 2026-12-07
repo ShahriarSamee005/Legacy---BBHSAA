@@ -45,7 +45,7 @@ async function createFootballId(
   // step 3 is the card photo (1.7): skip it here
   await page.waitForURL(/\/onboarding\?step=photo$/);
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.waitForURL(/\/players\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/players\/[0-9a-f-]{36}(\?view=card(&reveal=1)?)?$/);
 }
 
 test("a new account is sent to onboarding and creates its football ID", async ({ page }) => {
@@ -112,7 +112,8 @@ test("/me edits the profile, including the private phone", async ({ page }) => {
 
 test("an account with a football ID skips onboarding", async ({ page }) => {
   await createFootballId(page, { position: "FWD" });
-  const profileUrl = page.url();
+  // onboarding ends on the card view (step 4.4); /onboarding redirects to the plain profile
+  const profileUrl = page.url().split("?")[0];
   await page.goto("/onboarding");
   await expect(page).toHaveURL(profileUrl);
 });

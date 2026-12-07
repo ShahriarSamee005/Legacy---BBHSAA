@@ -380,3 +380,269 @@
 .player-card .pc-shield text {
   font-family: var(--pc-font);
 }
+
+/*
+ * Back of the card (design.md 8.8 "Back of the card", step 4.4). No mock: the front's pieces
+ * reused. No logo ring, so the name, underline and plate start further left; the stats panel
+ * takes the photo's place; previous teams sit under it as 64 px logo rings (the 8.4 ring scaled).
+ */
+.player-card .pc-back-nm {
+  left: 64px;
+  max-width: 460px;
+}
+
+.player-card .pc-back-ln {
+  left: 46px;
+}
+
+.player-card .pc-back-tm,
+.player-card .pc-back-tmline {
+  left: 48px;
+}
+
+.player-card .pc-back-tm span {
+  letter-spacing: 0.04em;
+}
+
+.player-card .pc-back-sts {
+  top: 166px;
+  height: 420px;
+  padding: 12px 0;
+}
+
+.player-card .pc-card {
+  display: block;
+  width: 20px;
+  height: 27px;
+  margin-left: 4px;
+  border-radius: 3px;
+}
+
+.player-card .pc-card--yellow {
+  background: #facc15;
+}
+
+.player-card .pc-card--red {
+  background: #ef4444;
+}
+
+.player-card .pc-back-label {
+  font: italic 700 20px var(--pc-font);
+  color: #a8dff7;
+  letter-spacing: 0.04em;
+}
+
+.player-card .pc-back-teams-label {
+  position: absolute;
+  left: 48px;
+  top: 604px;
+}
+
+.player-card .pc-back-teams {
+  position: absolute;
+  left: 44px;
+  top: 640px;
+  display: flex;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.player-card .pc-ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(150deg, #fff, #7fa6c8 40%, #eaf5fc 65%, #4d6f96);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.player-card .pc-ring > div {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #1d2f63, #0c183c 70%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* the front's 118 px ring content, scaled to the 64 px ring */
+.player-card .pc-ring-mark {
+  flex: none;
+  transform: scale(0.52);
+}
+
+.player-card .pc-back-none {
+  position: absolute;
+  left: 48px;
+  top: 648px;
+  font: italic 600 26px var(--pc-font);
+  color: #dce6f2;
+}
+
+.player-card .pc-back-since {
+  position: absolute;
+  left: 168px;
+  width: 264px;
+  top: 792px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.player-card .pc-back-since b {
+  font: italic 800 44px/44px var(--pc-font);
+  color: #fff;
+}
+
+/*
+ * Interactive card (design.md 7, step 4.4): faces stacked for the flip, a transparent button over
+ * the card for tap / Enter / Space, the pointer highlight, the reveal sweep and the twinkle.
+ * Everything that moves is off with prefers-reduced-motion (the flip becomes a cross-fade in JS).
+ */
+.pc-interactive {
+  position: relative;
+  flex: none;
+  touch-action: manipulation;
+}
+
+.pc-interactive .pc-tilt,
+.pc-interactive .pc-flip {
+  position: absolute;
+  inset: 0;
+}
+
+.pc-interactive .pc-tilt {
+  perspective: 1600px;
+}
+
+.pc-interactive .pc-flip {
+  transform-style: preserve-3d;
+}
+
+.pc-interactive .pc-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.pc-interactive .pc-face--back {
+  transform: rotateY(180deg);
+}
+
+.pc-interactive.pc-reduced .pc-face--back {
+  transform: none;
+}
+
+.pc-interactive .pc-flip-button {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 8%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pc-interactive .pc-flip-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+/* the card outline (design.md 8.2) in percent, for overlays at any size */
+.pc-interactive .pc-shine,
+.pc-interactive .pc-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: polygon(
+    10.333% 0,
+    89.667% 0,
+    100% 5.932%,
+    100% 93.22%,
+    71.667% 99.153%,
+    50% 100%,
+    28.333% 99.153%,
+    0 93.22%,
+    0 5.932%
+  );
+}
+
+.pc-interactive .pc-shine {
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.2),
+    transparent 45%
+  );
+  opacity: var(--shine, 0);
+  transition: opacity 200ms;
+  mix-blend-mode: screen;
+}
+
+.pc-interactive .pc-sweep {
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 65%
+  );
+  background-size: 300% 100%;
+  background-position: 150% 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pc-twinkle .pc-gl {
+    animation: pc-twinkle var(--tw-dur, 2.5s) ease-in-out var(--tw-delay, 0s) infinite alternate;
+  }
+
+  .pc-revealing .pc-gl {
+    animation:
+      pc-sparkle-in 400ms ease-out calc(300ms + var(--i, 0) * 90ms) both,
+      pc-twinkle var(--tw-dur, 2.5s) ease-in-out calc(1100ms + var(--tw-delay, 0s)) infinite
+        alternate;
+  }
+
+  .pc-revealing .pc-sweep {
+    animation: pc-sweep 900ms ease-in-out 150ms both;
+  }
+}
+
+@keyframes pc-twinkle {
+  from {
+    scale: 0.8;
+    opacity: 0.7;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes pc-sparkle-in {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes pc-sweep {
+  0% {
+    opacity: 1;
+    background-position: 150% 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: -50% 0;
+  }
+}

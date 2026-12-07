@@ -23,7 +23,8 @@ import {
 import { CardPhotoStep, type CardPhotoStepProps } from "./card-photo-step";
 
 // "Change card photo" on /me (design.md 9, 11.2): a full-screen sheet on phones, a dialog on
-// desktop. Saving closes it and refreshes the page so the new card shows.
+// desktop. Saving closes it and reloads /me with ?reveal=1, so the new card shows with the reveal
+// (design.md 7, step 4.4).
 
 const DESKTOP = "(min-width: 768px)";
 
@@ -54,7 +55,7 @@ export function CardPhotoSheet(props: Omit<CardPhotoStepProps, "onSaved" | "onSk
       {...props}
       onSaved={() => {
         setOpen(false);
-        router.refresh();
+        router.replace("/me?reveal=1", { scroll: false });
       }}
     />
   );
