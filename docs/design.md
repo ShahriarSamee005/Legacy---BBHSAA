@@ -376,8 +376,8 @@ Built in step 4.3 (decided 2026-12-07):
 | `TeamColorPicker` | hex input + swatch + **eyedropper** over the uploaded logo/jersey preview; shows the computed text colour on a sample chip |
 | `ConfirmDialog` | destructive actions use a `--loss` button and need typed confirmation for delete |
 | `ApprovalItem` | admin queue row: what, who, side-by-side compare (claims), Approve / Reject |
-| `ReportProfileDialog` | RadioGroup (Fake or pretending to be someone · Inappropriate photo · Other) + optional note (500 chars) + Submit |
-| `ModerationActions` | admin: Remove photo · Delete profile + block email · Unlink + block email · Dismiss. Each opens a dialog that lists exactly what will happen and needs a reason. Delete is disabled with a tooltip when the profile has match history |
+| `ReportProfileDialog` | RadioGroup (Fake or pretending to be someone · Inappropriate photo · Other) + optional note (500 chars, with a counter) + **Send report**; ends on "Thanks, an admin will review this." with **Done**. Opened from the ⋯ menu on someone else's profile (step 5.1) |
+| `ModerationActions` | admin: Remove photo · Delete profile + block email · Unlink + block email · Dismiss. Each opens a dialog that lists exactly what will happen and needs a reason. Delete is disabled with a tooltip when the profile has match history. Step 5.1: **Dismiss** shows only where the profile has open reports (the reports drawer); on an admin's profile only Dismiss shows; Remove photo only when there is a photo, Unlink only for a claimed profile |
 | `SaveStatus` | `Saving…` · `Saved ✓` · `Pending sync` (amber, count of queued items) · `Failed — Retry` (red); fixed in the console header. Built in step 3.5: Saving… while anything is being sent, then Failed — Retry if anything was refused or got no answer, then Pending sync, else Saved ✓. Tapping Pending sync tries to send now; tapping Failed — Retry sends the failed writes again |
 
 ### 10.7 Admin match console
@@ -425,7 +425,7 @@ Built in step 3.6 (decided 2026-12-07):
 **Player `/players/[id]`**
 - Header: avatar 96, name, nickname, `PositionChip`, `BatchTag`.
 - Segmented toggle **Profile | Card**. Profile: current team, previous teams (badge chips), `StatGrid`, per-tournament stats (accordion), recent matches. Card: `PlayerCard` large + **Share to story** + "Tap card to flip".
-- Own profile overflow: **Edit**, **Change card photo**, **Leave team**. Others (logged in): **Report profile**.
+- Own profile overflow: **Edit**, **Change card photo**, **Leave team**. Others (logged in): **Report profile** (step 5.1: a ⋯ icon button, 44 px, at the end of the header, with a menu of one item; "Reported. An admin will review it." disabled while the user has an open report on the profile).
 - Desktop: two columns, card always visible on the right.
 
 Built in step 4.2 (decided 2026-12-07; flow in appflow.md 9 and 10):
@@ -459,6 +459,7 @@ Built in step 4.4 (decided 2026-12-07; flow in appflow.md 9):
 - **Teams `/admin/teams`**: table with status filter; **Create team** (same fields; owner search or create unclaimed owner).
 - **People `/admin/people`**: search table; row menu Edit, Merge, **Moderate** (`ModerationActions`).
 - **Reports `/admin/reports`**: list of open reports grouped by profile (photo, name, reasons count, latest note, has match history yes/no) → detail drawer with all reports on that profile + `ModerationActions`.
+  - Built in step 5.1 (decided 2026-12-07; flow in appflow.md 13b): a **Reports** tab in the admin nav after People. Rows (most recent report first): avatar, name, batch, a pill per reason with its count ("Fake ×2"), the latest note (one line, truncated), "Match history" or "No matches", and when the latest report came in. Tapping a row opens a right `Sheet` (bottom sheet below `sm`): the profile header (avatar 56, name, batch, "Claimed by {email}" or "Unclaimed", a link to the public profile), the reports newest first (reason, note, "{name} · {email} · {date}"), then the actions as full-width buttons (not a ⋯ menu). No open report: an `EmptyState` ("No open reports"). The admin home's **Open reports** tile links here.
 - **Blocked `/admin/blocked`**: table (email, reason, date, admin, linked profile) + **Unblock** (reason required).
 - **Tournaments `/admin/tournaments/[id]`**: stepper (Details → Settings → Teams → Stages → Fixtures → Publish), then management tabs; fixture editor table.
   - Built in step 3.3. **List `/admin/tournaments`**: status chips (All · Drafts · Upcoming · Live · Completed) and rows (logo or trophy tile, name, status pill, season · dates · teams · fixtures); **Create tournament** opens a bottom sheet (name, season, dates).

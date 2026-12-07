@@ -76,6 +76,7 @@ import {
   TabLinksSample,
   TournamentTileSamples,
 } from "./public-match-samples";
+import { ProfileMenuSamples, ReportDialogSamples, ReportQueueSamples } from "./report-samples";
 import {
   FormGuideSamples,
   RecentMatchesSample,
@@ -965,9 +966,9 @@ export default function DesignPage() {
       <Section title="Moderation">
         <p className="text-text-muted">
           design.md 10.6. Open a menu item to see its ConfirmDialog (confirming fails here: you
-          aren&apos;t acting as an admin on a real profile).
+          aren&apos;t acting as an admin on a real profile). Reports: step 5.1, appflow.md 13.
         </p>
-        <Sample label="ModerationActions · claimed with photo / unclaimed without photo">
+        <Sample label="ModerationActions · claimed with photo / unclaimed without photo / match history (Delete disabled)">
           <div className="flex gap-4">
             <ModerationActions
               person={{
@@ -975,6 +976,7 @@ export default function DesignPage() {
                 fullName: "Rahim Chowdhury",
                 hasPhoto: true,
                 claimedBy: { email: "rahim@example.com" },
+                hasMatchHistory: false,
               }}
             />
             <ModerationActions
@@ -983,9 +985,28 @@ export default function DesignPage() {
                 fullName: "Arif Hossain",
                 hasPhoto: false,
                 claimedBy: null,
+                hasMatchHistory: false,
+              }}
+            />
+            <ModerationActions
+              person={{
+                id: "00000000-0000-4000-8000-000000000003",
+                fullName: "Karim Ahmed",
+                hasPhoto: true,
+                claimedBy: { email: "karim@example.com" },
+                hasMatchHistory: true,
               }}
             />
           </div>
+        </Sample>
+        <Sample label="ReportProfileDialog (step 5.1)">
+          <ReportDialogSamples />
+        </Sample>
+        <Sample label="Player profile ⋯ menu · not reported / already reported">
+          <ProfileMenuSamples />
+        </Sample>
+        <Sample label="/admin/reports queue · tap a row for the drawer (with match history, unclaimed, an admin)">
+          <ReportQueueSamples />
         </Sample>
         <Sample label="Unblock · with a deleted profile">
           <div>

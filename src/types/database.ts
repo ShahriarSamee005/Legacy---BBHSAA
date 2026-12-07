@@ -647,6 +647,44 @@ isOneToOne: true
       referencedColumns: ["person_id"]
     }
                   ]
+                },"profile_reports": {
+                  Row: {
+                    "action_taken": string | null,"created_at": string,"id": string,"note": string | null,"person_id": string,"reason": Database["public"]['Enums']["report_reason"],"reported_by": string,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["report_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action_taken"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"person_id": string,"reason": Database["public"]['Enums']["report_reason"],"reported_by": string,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                  }
+                  Update: {
+                    "action_taken"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"person_id"?: string,"reason"?: Database["public"]['Enums']["report_reason"],"reported_by"?: string,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_reports_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_reports_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "v_player_teams"
+      referencedColumns: ["person_id"]
+    },{
+      foreignKeyName: "profile_reports_reported_by_fkey"
+      columns: ["reported_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_reports_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"rating_config": {
                   Row: {
                     "sport": Database["public"]['Enums']["sport"],"updated_at": string,"updated_by": string | null,"weights": NonNullable<Json>
@@ -1040,6 +1078,9 @@ isOneToOne: false
 "admin_delete_profile":
 { Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
                            },
+"admin_dismiss_reports":
+{ Args: { "p_person_id": string,"p_reason": string }; Returns: number
+                           },
 "admin_remove_photo":
 { Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
                            },
@@ -1129,6 +1170,9 @@ isOneToOne: false
 "reopen_match":
 { Args: { "p_match_id": string,"p_operation_key"?: string,"p_reason": string }; Returns: Json
                            },
+"report_profile":
+{ Args: { "p_note"?: string,"p_person_id": string,"p_reason": Database["public"]['Enums']["report_reason"] }; Returns: string
+                           },
 "respond_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: undefined
                            },
@@ -1187,7 +1231,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_event": "goal"|"own_goal"|"yellow_card"|"red_card","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","match_award_type": "motm"|"best_defender","match_side": "home"|"away","match_status": "scheduled"|"live"|"finished"|"cancelled","membership_end": "left"|"removed"|"merged","sport": "football"|"cricket","stage_type": "league"|"knockout","team_status": "pending"|"active"|"rejected"|"archived","tournament_status": "draft"|"upcoming"|"live"|"completed"
+            "account_status": "active"|"blocked","card_photo_mode": "cutout"|"original","claim_status": "pending"|"approved"|"rejected"|"cancelled","football_event": "goal"|"own_goal"|"yellow_card"|"red_card","football_position": "GK"|"DEF"|"MID"|"FWD","invite_status": "pending"|"accepted"|"declined"|"cancelled","match_award_type": "motm"|"best_defender","match_side": "home"|"away","match_status": "scheduled"|"live"|"finished"|"cancelled","membership_end": "left"|"removed"|"merged","report_reason": "fake_or_impersonation"|"inappropriate_photo"|"other","report_status": "open"|"dismissed"|"actioned","sport": "football"|"cricket","stage_type": "league"|"knockout","team_status": "pending"|"active"|"rejected"|"archived","tournament_status": "draft"|"upcoming"|"live"|"completed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1307,7 +1351,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_event": ["goal", "own_goal", "yellow_card", "red_card"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"match_award_type": ["motm", "best_defender"],"match_side": ["home", "away"],"match_status": ["scheduled", "live", "finished", "cancelled"],"membership_end": ["left", "removed", "merged"],"sport": ["football", "cricket"],"stage_type": ["league", "knockout"],"team_status": ["pending", "active", "rejected", "archived"],"tournament_status": ["draft", "upcoming", "live", "completed"]
+            "account_status": ["active", "blocked"],"card_photo_mode": ["cutout", "original"],"claim_status": ["pending", "approved", "rejected", "cancelled"],"football_event": ["goal", "own_goal", "yellow_card", "red_card"],"football_position": ["GK", "DEF", "MID", "FWD"],"invite_status": ["pending", "accepted", "declined", "cancelled"],"match_award_type": ["motm", "best_defender"],"match_side": ["home", "away"],"match_status": ["scheduled", "live", "finished", "cancelled"],"membership_end": ["left", "removed", "merged"],"report_reason": ["fake_or_impersonation", "inappropriate_photo", "other"],"report_status": ["open", "dismissed", "actioned"],"sport": ["football", "cricket"],"stage_type": ["league", "knockout"],"team_status": ["pending", "active", "rejected", "archived"],"tournament_status": ["draft", "upcoming", "live", "completed"]
           }
         }
 } as const

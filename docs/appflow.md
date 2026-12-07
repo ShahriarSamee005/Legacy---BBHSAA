@@ -434,7 +434,7 @@ flowchart TD
     A[Open report] --> B[Admin sees: profile, photo, who made it,<br/>account email, match history yes/no, all reports on it]
     B --> C{Decision}
     C -- not a problem --> D[Dismiss]
-    C -- bad photo only --> E[Remove photo<br/>profile stays, owner notified on next visit]
+    C -- bad photo only --> E[Remove photo<br/>profile stays]
     C -- fake / abuse, no match history --> F[Delete profile + block email]
     C -- abuse, has match history --> G[Unlink + block email<br/>profile goes back to unclaimed]
     F --> H[Report resolved + audit log]
@@ -445,6 +445,12 @@ flowchart TD
 
 - Every action needs a **reason** and asks for confirmation. Delete and unlink show exactly what will happen.
 - Admins can also take these actions straight from a profile, without a report (via the `/admin/people` row menu).
+
+**Built in step 5.1 (decided 2026-12-07):**
+- **Report profile** sits in a ⋯ menu in the header of **someone else's** player profile, for signed-in users only (visitors and the player himself don't see it). The dialog: reason (required), note (optional, up to 500 characters), **Send report**; then *"Thanks, an admin will review this."* in the dialog. While the user already has an open report on that profile, the menu item reads **Reported. An admin will review it.** and is disabled. The reporter isn't told how a report was resolved.
+- `/admin/reports` lists the profiles with open reports, the most recent report first. Opening one shows a drawer with the profile (photo, name, batch, claimed or not and the account email), **match history yes/no**, every open report on it (reason, note, who made it: name and login email, when) and `ModerationActions`. **Dismiss** closes every open report on the profile with a reason (`admin_dismiss_reports`). **Remove photo** closes only the photo reports; delete and unlink close them all. On an admin's profile only Dismiss is offered.
+- `ModerationActions` disables **Delete profile + block email** when the profile has match history (with the note "Has match history: use Unlink and block"), on `/admin/people` too.
+- The owner is **not** notified when an admin removes his photo (moved to "Later → Notifications" in `plan.md`).
 
 ### 13c. What a blocked person sees
 - Within a minute they're signed out (the app re-checks the account at most every 60 seconds; the database refuses their changes straight away) and see: *"This account can't be used. Contact the alumni association if you think this is a mistake."*

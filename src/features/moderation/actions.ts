@@ -8,9 +8,10 @@ import {
   emailSchema,
   personIdSchema,
   reasonSchema,
+  reportSchema,
 } from "@/lib/validations/moderation";
 
-// Admin moderation (prd.md 6.5, appflow.md 13b/13d, schema.md 6). The database functions check
+// Reports and admin moderation (prd.md A10, 6.5, appflow.md 13, schema.md 6). The database functions check
 // that the caller is an admin and enforce every rule; these actions check input, call them, then
 // delete the person's photo files through the Storage API (a database function can't).
 
@@ -23,7 +24,8 @@ const GENERIC_ERROR = "Something went wrong. Please try again.";
 function fromDbError(error: { code?: string; message: string }): ModerationResult {
   // The functions' messages for these codes are written for admins (e.g. "You can't moderate
   // your own profile.").
-  if (error.code === "42501" || error.code === "22023" || error.code === "P0002") {
+  // 23505: report_profile's "already reported" (step 5.1).
+  if (["42501", "22023", "P0002", "23505"].includes(error.code ?? "")) {
     return { ok: false, error: error.message };
   }
   return { ok: false, error: GENERIC_ERROR };
@@ -104,5 +106,47 @@ export async function unblockEmail(email: string, reason: string): Promise<Moder
   });
   if (error) return fromDbError(error);
   refresh();
+  return { ok: true };
+}
+
+/** Report a profile (appflow.md 13a): any signed-in, active user, not his own profile. */
+export async function reportProfile(
+  personId: string,
+  reason: string,
+  note: string,
+): Promise<ModerationResult> {
+  const input = reportSchema.safeParse({ personId, reason, note });
+  if (!input.success) {
+    const issue = input.error.issues[0]!;
+    return { ok: false, error: issue.path[0] === "personId" ? GENERIC_ERROR : issue.message };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("report_profile", {
+    p_person_id: input.data.personId,
+    p_reason: input.data.reason,
+    // the generated type has no null; the function treats null as "no note"
+    p_note: input.data.note ?? undefined,
+  });
+  if (error) return fromDbError(error);
+  revalidatePath(`/players/${input.data.personId}`);
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/** Dismiss: closes every open report on the profile ("not a problem", appflow.md 13b). */
+export async function dismissReports(personId: string, reason: string): Promise<ModerationResult> {
+  const id = personIdSchema.safeParse(personId);
+  const why = reasonSchema.safeParse(reason);
+  if (!id.success) return { ok: false, error: GENERIC_ERROR };
+  if (!why.success) return { ok: false, error: why.error.issues[0]!.message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_dismiss_reports", {
+    p_person_id: id.data,
+    p_reason: why.data,
+  });
+  if (error) return fromDbError(error);
+  revalidatePath("/admin", "layout");
   return { ok: true };
 }

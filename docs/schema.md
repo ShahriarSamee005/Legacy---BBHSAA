@@ -463,6 +463,8 @@ create unique index one_open_report_per_user
   on profile_reports (person_id, reported_by) where status = 'open';
 ```
 
+**Step 5.1 (decided 2026-12-07):** `status` is `open` until an admin resolves the report: `dismissed` (`admin_dismiss_reports`, `action_taken = 'dismissed'`) or `actioned` (`admin_remove_photo` → `photo_removed`, `admin_delete_profile` → `profile_deleted`, `admin_unlink_and_block` → `unlinked`); `resolved_by` and `resolved_at` are set with it. `admin_remove_photo` resolves only the open **`inappropriate_photo`** reports; the other actions resolve every open report on the person. `note` is trimmed, an empty note is stored as null. Reports are never deleted.
+
 ### 4.6 System
 
 #### `rating_config`
@@ -522,6 +524,8 @@ Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player
 **Match actions** (step 3.2): `match.<status>` (a match created or its status changed: `match.scheduled`, `match.live`, `match.finished`, `match.cancelled`; the reason for `cancel_match` / `reopen_match`), `match.update` (fixture fields changed), `match.delete`, `event.create` / `event.update` / `event.delete` (triggers on `match_events`), `lineup.save` (one entry per saved team sheet, with the whole sheet, written by the function) and `fulltime.save` (the `finish_match` payload, written by the function). Full-time entries and awards are covered by `fulltime.save`, so `match_lineups`, `match_player_stats` and `match_awards` have no row triggers.
 
 **Rating weights** (step 4.6): `rating_config.update` (row `football`, before / after = the old and new `weights`), written by the trigger that recalculates the ratings.
+
+**Reports** (step 5.1): `report.open` (a report made; after = person, reason, note) and `report.dismissed` / `report.actioned` (its status changed; after = status and `action_taken`, with the admin's reason), written by a trigger on `profile_reports`.
 
 **Team actions** (step 2.1): `team.<status>` (a team created or its status changed: `team.pending`, `team.active`, `team.rejected`, `team.archived`), `team.update` (name, short name, logo, jersey or colour changed), `team.captain` (`captain_person_id` changed), `team.owner` (`owner_person_id` changed, e.g. reassigned by `admin_delete_profile`), `membership.add` / `membership.end` (`team_members` insert / `left_at` set), `invite.<status>` (an invite created or its status changed), `person.position` (`football_profiles.position` changed by someone other than the player, via `set_player_position`).
 
@@ -627,7 +631,8 @@ Every write that touches several rows or needs a permission check goes through a
 | `recalc_ratings(person_ids[])` | internal (`private` schema, not in the API) | rebuilds `football_ratings` rows from `v_player_match_stats` + `rating_config`; deletes the row of a player left with no appearance. Called by the `matches` status trigger (section 4.6) |
 | `group_standings(group_id)` | anyone (read-only, `security invoker`) | the ranked table of one group; `v_standings` is built on it (section 5) |
 | `admin_set_admin(account_id, is_admin, reason)` | admin | grant / remove admin; refuses to remove the last admin; audit log |
-| `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report |
+| `report_profile(person_id, reason, note)` | logged in, active account, not own profile | creates an open report and returns its id. The person must exist and not be deleted; note optional, up to 500 characters; a second open report by the same account on the same person is refused (`23505`, the `one_open_report_per_user` index) |
+| `admin_dismiss_reports(person_id, reason)` | admin | "not a problem": sets every **open** report on the person to `dismissed` (`action_taken = 'dismissed'`, `resolved_by`, `resolved_at`); reason 3–500 characters, stored in the audit log; error if the person has no open report. The person must exist and not be deleted, and an admin can't dismiss reports on **their own** profile; unlike the other moderation functions it **does** work on another admin's profile (the only action there), since it changes nothing about the person (added 2026-12-07, step 5.1) |
 | `admin_remove_photo(person_id, reason)` | admin | clears the photo fields (`photo_path`, cut-out, crop; mode back to `cutout`), bumps `card_version`, resolves the person's open photo reports (5.1). The files are deleted by the calling server action (below) |
 | `admin_delete_profile(person_id, reason)` | admin | **only if the person has no lineups or events.** Sets `deleted_at`, deletes the photos, ends memberships (`end_reason = 'removed'`), cancels his pending invites, clears captain links, **reassigns the teams he owned to the acting admin's own person** (`owner_person_id` is not null; the admin then hands them to the right owner; decided 2026-12-01), blocks the linked account and adds its email to `blocked_emails`, resolves the reports. Phase 1: works on unclaimed profiles too (then there's no account to block); clears the photo fields; the files are deleted by the calling server action |
 | `admin_unlink_and_block(person_id, reason)` | admin | for a profile **with** match history: sets `people.account_id = null` (back to unclaimed), removes the photo, blocks the account + email, resolves the reports. Needs a claimed profile. **Memberships, captaincy and owned teams stay** with the (now unclaimed) profile, since its history is kept for the real player (decided 2026-12-01). Phase 1 (no match history yet): offered alongside delete |

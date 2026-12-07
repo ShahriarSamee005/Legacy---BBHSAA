@@ -11,6 +11,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PlayerAvatar } from "@/components/shared/player-avatar";
 import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip";
 import { Button } from "@/components/ui/button";
+import { getSignedInAccount } from "@/features/authentication/current-account";
+import { ProfileOverflowMenu } from "@/features/moderation/profile-overflow-menu";
+import { hasMyOpenReport } from "@/features/moderation/queries";
 import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
 import { getCardNumbersFor } from "@/features/player-cards/card-data";
 import { cardStatValues } from "@/features/player-cards/card-stats";
@@ -31,8 +34,9 @@ import { cn } from "@/lib/utils";
 // (4.2: form, career stats, by tournament, recent matches) and the live card (4.4): below lg a
 // Profile | Card switch (?view=card), from lg the card beside the profile. ?reveal=1 (after
 // onboarding) plays the card reveal once; Share to story (4.5) sits under the card, and profile links
-// carry the card as their preview image. Report (5.1) arrives with its step.
-// Own profile: Edit, and Leave team while he's in one (2.5).
+// carry the card as their preview image.
+// Own profile: Edit, and Leave team while he's in one (2.5). Someone else's, signed in: the ⋯ menu
+// with Report profile (5.1).
 const loadPlayer = cache(getPlayer);
 
 /** This site's origin, from the request (link previews need absolute image URLs). */
@@ -99,9 +103,11 @@ function ViewSwitch({ id, view }: { id: string; view: "profile" | "card" }) {
 
 export default async function PlayerPage({ params, searchParams }: PageProps<"/players/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [player, myPersonId, teams, stats, numbers] = await Promise.all([
+  const [player, myPersonId, account, reported, teams, stats, numbers] = await Promise.all([
     loadPlayer(id),
     getMyPersonId(),
+    getSignedInAccount(),
+    hasMyOpenReport(id),
     getPlayerTeams(id),
     getPlayerStats(id),
     getCardNumbersFor(id),
@@ -133,7 +139,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
 
   return (
     <div className="page-container flex flex-col gap-8 py-6 sm:py-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <header className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
         <PlayerAvatar name={player.fullName} photoUrl={avatarUrl(player.photoPath)} size={96} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-2">
@@ -157,6 +163,15 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
               </Link>
             </Button>
             {myTeam && <LeaveTeamButton teamId={myTeam.id} teamName={myTeam.name} />}
+          </div>
+        )}
+        {account && !isMe && (
+          <div className="absolute top-0 right-0 sm:static sm:self-center">
+            <ProfileOverflowMenu
+              personId={player.id}
+              personName={player.fullName}
+              alreadyReported={reported}
+            />
           </div>
         )}
       </header>

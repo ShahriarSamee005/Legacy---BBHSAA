@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronRight, FileCheck, Shield } from "lucide-react";
+import { CalendarClock, ChevronRight, FileCheck, Flag, Shield } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -11,13 +11,14 @@ import {
   getTodaysMatches,
   type TodaysMatch,
 } from "@/features/administration/queries";
+import { getOpenReportCount } from "@/features/moderation/queries";
 import { getReviewableClaims } from "@/features/people/claim-queries";
 import { ClaimReviewItem } from "@/features/people/claim-review-item";
 
 // Admin home (design.md 11.4, appflow.md 12): count tiles, then the queue lists. Pending teams
 // (2.3), pending claims (2.6, every pending claim except the admin's own) and today's matches
-// (3.4, each opening the match console); open reports come in 5.1. People and Blocked emails stay
-// in the admin tabs.
+// (3.4, each opening the match console); the Open reports tile (5.1: profiles with open reports)
+// leads to /admin/reports. People and Blocked emails stay in the admin tabs.
 
 const KICKOFF_TIME = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
@@ -81,11 +82,12 @@ function TodaysMatchRow({ match }: { match: TodaysMatch }) {
 }
 
 export default async function AdminHomePage() {
-  const [counts, pendingTeams, pendingClaims, todaysMatches] = await Promise.all([
+  const [counts, pendingTeams, pendingClaims, todaysMatches, openReports] = await Promise.all([
     getAdminCounts(),
     getAdminTeams("pending"),
     getReviewableClaims(null),
     getTodaysMatches(),
+    getOpenReportCount(),
   ]);
   const tiles = [
     {
@@ -101,6 +103,12 @@ export default async function AdminHomePage() {
       icon: FileCheck,
     },
     {
+      href: "/admin/reports",
+      label: "Open reports",
+      count: openReports,
+      icon: Flag,
+    },
+    {
       href: "/admin#todays-matches",
       label: "Today's matches",
       count: todaysMatches.length,
@@ -112,7 +120,7 @@ export default async function AdminHomePage() {
     <>
       <PageHeader title="Admin" subtitle="Approvals waiting for you." />
       <div className="page-container flex flex-col gap-8 pb-12">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {tiles.map(({ href, label, count, icon: Icon }) => (
             <Link
               key={href}

@@ -280,6 +280,8 @@ Prepared 2026-12-07, not yet run: the run sheet is `docs/gate-4.md`. It plays on
 | 5.7 | **Production readiness** | Prod Supabase migrated; **backups on the Free plan = regular `supabase db dump` exports (schema + data) kept off-platform + one test restore into local Supabase**; daily Vercel cron keep-alive so prod doesn't pause between tournaments; domain; Facebook app switched to **Live**; Sentry (with `tunnelRoute`) + Vercel Analytics on; privacy + data deletion pages live | M |
 | 5.8 | **Dry run** | A real friendly match run by the real admins, with real players signing up on match day; fix list; re-test | M |
 
+**Decided 2026-12-07 (step 5.1):** `profile_reports` with `report_profile` (any active account, not his own or a deleted profile; one open report per account and profile, `23505` otherwise) and the new **`admin_dismiss_reports(person_id, reason)`** (closes every open report on the profile; the only action allowed on another admin's profile, never on one's own; added to `schema.md` 6). `admin_remove_photo` closes only the open **photo** reports; `admin_delete_profile` and `admin_unlink_and_block` close them all (through `private.resolve_reports`). Audit actions `report.open`, `report.dismissed`, `report.actioned` (a trigger). Reporters read their own reports (the menu shows **Reported** while one is open), admins read all; writes only through functions. The player page has a ⋯ menu with **Report profile** for signed-in users on someone else's profile; `/admin/reports` (new Reports tab) groups the open reports by profile and opens a drawer with every report, match history yes/no and `ModerationActions` as buttons; the admin home has an **Open reports** tile (profiles with open reports). `ModerationActions` disables Delete for a profile with match history (promised since 3.2), on `/admin/people` too. The "owner notified on next visit" after a photo removal moved to Later → Notifications. Rate limits wait for 5.6. Specs: `schema.md` 4.5, 4.6, 6; `appflow.md` 13; `design.md` 10.6, 11.1, 11.4. pgTAP `057`–`058`; Vitest `moderation.test.ts`; e2e `admin-reports.spec.ts` (in dev, Next's dev-tools button covers the ⋯ menu, so the test opens it with Enter); samples on `/dev/design` ("Moderation").
+
 ### Gate 5 (launch checklist)
 - [ ] Admins run the friendly match end to end **without help**, entering each match within 15 minutes of full time
 - [ ] At least 10 real players signed up, added photos and shared cards
@@ -297,7 +299,7 @@ Prepared 2026-12-07, not yet run: the run sheet is `docs/gate-4.md`. It plays on
 | AI team-sheet scan | Photo → jersey numbers → admin confirms (`prd.md` M11) |
 | Past years' data import | CSV import tool for old tournaments |
 | Cricket | `cricket_*` tables on the same core (`schema.md` 10) |
-| Notifications | Invite, claim, match reminders |
+| Notifications | Invite, claim, match reminders; telling a player an admin removed his photo (`appflow.md` 13b, moved here in step 5.1) |
 | Phone OTP login | `prd.md` A7 |
 | Card tiers / special editions | e.g. a tournament MVP card |
 | Bangla interface | needs a different card render approach for Bangla names |

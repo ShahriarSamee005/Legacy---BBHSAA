@@ -19,3 +19,35 @@ export const DELETE_CONFIRM_WORD = "DELETE";
 export const personIdSchema = z.uuid();
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+
+// Profile reports (prd.md A10, schema.md 4.5, step 5.1)
+
+export const REPORT_REASONS = ["fake_or_impersonation", "inappropriate_photo", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** The reasons as the report dialog words them (appflow.md 13a). */
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  fake_or_impersonation: "Fake or pretending to be someone",
+  inappropriate_photo: "Inappropriate photo",
+  other: "Other",
+};
+
+/** Short labels for the admin queue's reason pills (design.md 11.4). */
+export const REPORT_REASON_SHORT: Record<ReportReason, string> = {
+  fake_or_impersonation: "Fake",
+  inappropriate_photo: "Photo",
+  other: "Other",
+};
+
+export const REPORT_NOTE_MAX = 500;
+
+/** report_profile's input: an empty note is sent as null. */
+export const reportSchema = z.object({
+  personId: z.uuid(),
+  reason: z.enum(REPORT_REASONS, { error: "Pick a reason." }),
+  note: z
+    .string()
+    .trim()
+    .max(REPORT_NOTE_MAX, `Keep the note under ${REPORT_NOTE_MAX} characters.`)
+    .transform((note) => note || null),
+});

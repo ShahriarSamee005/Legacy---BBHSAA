@@ -9,13 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ADMIN_PEOPLE_LIMIT, getAdminPeople } from "@/features/administration/queries";
 import { ModerationActions } from "@/features/moderation/moderation-actions";
+import { matchHistoryOf } from "@/features/moderation/queries";
 
 // /admin/people (design.md 11.4, appflow.md 13b): name search, A–Z, first 50; each row has the
-// Moderate menu. Deleted profiles aren't listed. Edit and Merge arrive in 5.2.
+// Moderate menu (Delete is disabled for a profile with match history, 5.1). Deleted profiles aren't
+// listed. Edit and Merge arrive in 5.2.
 export default async function AdminPeoplePage({ searchParams }: PageProps<"/admin/people">) {
   const { q } = await searchParams;
   const search = typeof q === "string" ? q.slice(0, 80) : "";
   const people = await getAdminPeople(search);
+  const history = await matchHistoryOf(people.map((person) => person.id));
 
   return (
     <>
@@ -80,6 +83,7 @@ export default async function AdminPeoplePage({ searchParams }: PageProps<"/admi
                         fullName: person.fullName,
                         hasPhoto: person.hasPhoto,
                         claimedBy: person.account ? { email: person.account.email } : null,
+                        hasMatchHistory: history.has(person.id),
                       }}
                     />
                   )}
