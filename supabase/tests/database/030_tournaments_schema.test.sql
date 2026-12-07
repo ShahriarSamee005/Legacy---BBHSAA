@@ -21,8 +21,8 @@ insert into public.teams (id, name, short_name, status, owner_person_id, sport) 
   ('c3000000-0000-0000-0000-000000000005', 'Cricket CC', 'CCC', 'active', 'b3000000-0000-0000-0000-000000000020', 'cricket');
 -- D: a draft tournament made "yesterday", so updated_at can be seen to move
 insert into public.tournaments (id, name, slug, season_year, created_by, created_at, updated_at) values
-  ('e3000000-0000-0000-0000-000000000001', 'Alumni Cup', 'alumni-cup-2026', 2026, 'a3000000-0000-0000-0000-0000000000e0', now() - interval '1 day', now() - interval '1 day'),
-  ('e3000000-0000-0000-0000-000000000002', 'Winter Sixes', 'winter-sixes-2026', 2026, 'a3000000-0000-0000-0000-0000000000e0', now() - interval '1 day', now() - interval '1 day');
+  ('e3000000-0000-0000-0000-000000000001', 'Alumni Cup', 'alumni-cup-030', 2026, 'a3000000-0000-0000-0000-0000000000e0', now() - interval '1 day', now() - interval '1 day'),
+  ('e3000000-0000-0000-0000-000000000002', 'Winter Sixes', 'winter-sixes-030', 2026, 'a3000000-0000-0000-0000-0000000000e0', now() - interval '1 day', now() - interval '1 day');
 
 -- ---------------------------------------------------------------- enums
 select enum_has_labels('public', 'tournament_status', array['draft', 'upcoming', 'live', 'completed'], 'tournament_status labels');
@@ -43,7 +43,7 @@ select throws_ok(
   $$ insert into public.tournaments (name, slug, season_year) values ('Bad Slug', '-alumni-', 2026) $$,
   '23514', null, 'a slug can''t start or end with a hyphen');
 select throws_ok(
-  $$ insert into public.tournaments (name, slug, season_year) values ('Same Slug', 'alumni-cup-2026', 2026) $$,
+  $$ insert into public.tournaments (name, slug, season_year) values ('Same Slug', 'alumni-cup-030', 2026) $$,
   '23505', null, 'slugs are unique');
 select throws_ok(
   $$ insert into public.tournaments (name, slug, season_year) values (' Padded ', 'padded', 2026) $$,

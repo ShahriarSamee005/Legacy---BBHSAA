@@ -96,3 +96,41 @@ update public.teams set captain_person_id = '5eed0000-0000-0000-0000-00000000000
   where id = '5eed0000-0000-0000-0000-0000000000c1';
 update public.teams set captain_person_id = '5eed0000-0000-0000-0000-000000000010'
   where id = '5eed0000-0000-0000-0000-0000000000c2';
+
+-- Tournaments (plan.md 3.3): a published one with a group stage and a final waiting for its
+-- teams, and a draft the builder can carry on with. Built as a draft and then published, so the
+-- publish rules (step 3.3) check the sample too.
+insert into public.tournaments (id, name, slug, season_year, start_date, end_date, players_on_field, squad_size, match_minutes) values
+  ('5eed0000-0000-0000-0000-0000000000d1', 'Alumni Cup 2026', 'alumni-cup-2026', 2026,
+   (now() + interval '13 days')::date, (now() + interval '14 days')::date, 6, 10, 30),
+  ('5eed0000-0000-0000-0000-0000000000d2', 'Winter Sixes', 'winter-sixes-2026', 2026,
+   null, null, 6, 10, 20);
+insert into public.tournament_teams (tournament_id, team_id) values
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000c1'),
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000c2'),
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000c3'),
+  ('5eed0000-0000-0000-0000-0000000000d2', '5eed0000-0000-0000-0000-0000000000c1'),
+  ('5eed0000-0000-0000-0000-0000000000d2', '5eed0000-0000-0000-0000-0000000000c2');
+insert into public.stages (id, tournament_id, name, type, order_no) values
+  ('5eed0000-0000-0000-0000-0000000000e1', '5eed0000-0000-0000-0000-0000000000d1', 'Group stage', 'league', 1),
+  ('5eed0000-0000-0000-0000-0000000000e2', '5eed0000-0000-0000-0000-0000000000d1', 'Final', 'knockout', 2);
+insert into public.groups (id, stage_id, name) values
+  ('5eed0000-0000-0000-0000-0000000000f1', '5eed0000-0000-0000-0000-0000000000e1', 'Group A');
+insert into public.group_teams (group_id, team_id) values
+  ('5eed0000-0000-0000-0000-0000000000f1', '5eed0000-0000-0000-0000-0000000000c1'),
+  ('5eed0000-0000-0000-0000-0000000000f1', '5eed0000-0000-0000-0000-0000000000c2'),
+  ('5eed0000-0000-0000-0000-0000000000f1', '5eed0000-0000-0000-0000-0000000000c3');
+insert into public.matches (tournament_id, stage_id, group_id, round_label, round_no, match_no, home_team_id, away_team_id, kickoff_at, venue) values
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000e1', '5eed0000-0000-0000-0000-0000000000f1',
+   'Matchday 1', null, 1, '5eed0000-0000-0000-0000-0000000000c1', '5eed0000-0000-0000-0000-0000000000c2',
+   date_trunc('day', now()) + interval '13 days 9 hours', 'School ground'),
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000e1', '5eed0000-0000-0000-0000-0000000000f1',
+   'Matchday 1', null, 2, '5eed0000-0000-0000-0000-0000000000c2', '5eed0000-0000-0000-0000-0000000000c3',
+   date_trunc('day', now()) + interval '13 days 10 hours', 'School ground'),
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000e1', '5eed0000-0000-0000-0000-0000000000f1',
+   'Matchday 2', null, 3, '5eed0000-0000-0000-0000-0000000000c3', '5eed0000-0000-0000-0000-0000000000c1',
+   date_trunc('day', now()) + interval '13 days 11 hours', 'School ground'),
+  ('5eed0000-0000-0000-0000-0000000000d1', '5eed0000-0000-0000-0000-0000000000e2', null,
+   'Final', 1, 4, null, null,
+   date_trunc('day', now()) + interval '14 days 10 hours', 'School ground');
+update public.tournaments set status = 'upcoming' where id = '5eed0000-0000-0000-0000-0000000000d1';

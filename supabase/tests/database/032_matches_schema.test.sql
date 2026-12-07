@@ -259,7 +259,7 @@ select is((select count(*)::int from public.audit_log where action in ('event.up
 -- ---------------------------------------------------------------- cascades
 select throws_ok(
   $$ delete from public.tournaments where id = 'e3200000-0000-0000-0000-000000000001' $$,
-  '23503', null, 'a tournament with matches can''t be deleted');
+  '23514', null, 'a published tournament with matches can''t be deleted (only drafts, since 3.3)');
 select throws_ok(
   $$ delete from public.stages where id = 'f3200000-0000-0000-0000-000000000001' $$,
   '23503', null, 'nor a stage with matches');

@@ -363,7 +363,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | Component | Notes |
 |---|---|
 | `PersonSearch` | shadcn Command; avatar, name, batch, team, claimed state; deleted profiles never shown |
-| `ImageUpload` | for team logo and jersey: pick → square crop → preview → upload with progress. Submitting the form while a crop is still open **uses the square on screen** (as if "Use this square" was tapped), so a picked picture is never dropped (step 2.9) |
+| `ImageUpload` | for team logo and jersey: pick → square crop → preview → upload with progress. Submitting the form while a crop is still open **uses the square on screen** (as if "Use this square" was tapped), so a picked picture is never dropped (step 2.9). Also the **tournament logo** (square) and **banner** (16:9 crop, 1600×900; step 3.3) |
 | `TeamColorPicker` | hex input + swatch + **eyedropper** over the uploaded logo/jersey preview; shows the computed text colour on a sample chip |
 | `ConfirmDialog` | destructive actions use a `--loss` button and need typed confirmation for delete |
 | `ApprovalItem` | admin queue row: what, who, side-by-side compare (claims), Approve / Reject |
@@ -434,6 +434,10 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
 - **Reports `/admin/reports`**: list of open reports grouped by profile (photo, name, reasons count, latest note, has match history yes/no) → detail drawer with all reports on that profile + `ModerationActions`.
 - **Blocked `/admin/blocked`**: table (email, reason, date, admin, linked profile) + **Unblock** (reason required).
 - **Tournaments `/admin/tournaments/[id]`**: stepper (Details → Settings → Teams → Stages → Fixtures → Publish), then management tabs; fixture editor table.
+  - Built in step 3.3. **List `/admin/tournaments`**: status chips (All · Drafts · Upcoming · Live · Completed) and rows (logo or trophy tile, name, status pill, season · dates · teams · fixtures); **Create tournament** opens a bottom sheet (name, season, dates).
+  - **Builder**: header with the status pill and "All tournaments". A draft shows the **stepper** as pills with a number (a tick once done) that scroll sideways inside their strip, the current one scrolled into view; Details and Settings save with **Save and continue**, the other steps save as you go and end with **Back / Next**. Published: underline **tabs**, the last one **Status**.
+  - **Stages**: a card per stage (number, name, League/Knockout, ↑ ↓, edit, delete); a league card holds its groups, each with its teams as toggle chips (a team in another group of the stage shows that group and is disabled). **Fixtures**: grouped by stage, then group or round; each row has match number, round, kickoff (Bangladesh time) and venue, both teams (TBD when empty), the score once played, "Winner goes to …", and Edit · Cancel (with a reason) · Delete. The fixture form is a bottom sheet.
+  - **Publish**: a checklist (green done, amber missing with **Fix**), then **Publish tournament**; "Delete draft" below with a typed `DELETE` confirmation. Status pill colours: Draft muted, Upcoming primary, Live `--live` with the pulsing dot, Completed quiet.
 - **Match console `/admin/matches/[id]`**: full-screen, no app nav. Header: back · compact `Scoreboard` · `MatchClock` · `SaveStatus`. Body by state: Scheduled (two `JerseySheetInput` panels + Same as last match + photo + Start), Live (`EventPad` + editable events + End), Full time (`FullTimeChecklist`), Finished (summary + Reopen with reason).
 - **Admins**, **Settings** (rating weights form with a live preview of 3 sample `PlayerCard`s).
 

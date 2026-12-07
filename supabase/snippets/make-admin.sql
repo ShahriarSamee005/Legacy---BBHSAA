@@ -14,7 +14,7 @@
 
 update public.accounts
 set is_admin = true
-where lower(email) = lower('person@example.com')
+where lower(email) = lower('ahmedjarif468@gmail.com')
 returning id, email, is_admin;
 
 -- Check who is an admin:

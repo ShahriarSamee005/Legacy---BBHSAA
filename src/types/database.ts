@@ -820,6 +820,9 @@ isOneToOne: false
 "submit_claim":
 { Args: { "p_message": string,"p_person_id": string,"p_position": Database["public"]['Enums']["football_position"] }; Returns: string
                            },
+"tournament_publish_problems":
+{ Args: { "p_tournament_id": string }; Returns: (string)[]
+                           },
 "tournament_visible":
 { Args: { "p_tournament_id": string }; Returns: boolean
                            },

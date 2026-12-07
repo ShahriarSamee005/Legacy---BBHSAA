@@ -312,8 +312,17 @@ Only for `league` stages. A plain league = one group.
 - `stages`: `order_no` ≥ 1, unique per tournament; a stage with groups can't become a knockout stage.
 - `groups`: only on `league` stages; names unique within a stage, ignoring case.
 - `group_teams`: the team must be entered in the tournament, and may sit in one group per stage. The same team may be grouped again in another league stage.
-- Deleting a tournament cascades to its stages, groups, group teams and entries (teams are untouched). Once matches exist (3.2) they decide whether a delete is allowed.
+- Deleting a tournament cascades to its stages, groups, group teams and entries (teams are untouched). Only a **draft** can be deleted (step 3.3, below); its fixtures go with it.
 - RLS helpers `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)`: true when the tournament isn't a draft or the caller is an admin.
+
+**Builder rules (step 3.3, decided 2026-12-07)**, also triggers:
+- **Status** moves only draft ⇄ upcoming → live → completed. Through the API a tournament is created as a `draft`. **Publishing** (draft → upcoming) needs at least 2 teams, at least one stage, a group in every league stage, at least 2 teams in every group, and at least one fixture; the refusal lists what's missing. **Unpublishing** (upcoming → draft) works until a match has started. Upcoming → live happens when the first match starts (`start_match`); live → completed needs no live match (the completion screen is step 5.3).
+- `tournament_publish_problems(tournament_id)` returns that list (null when ready); admins only, for the builder's Publish step.
+- The **slug** is fixed once the tournament is published (shared links keep working).
+- **Players on field** and **squad size** are fixed once a match has started (team sheets depend on them). Points, dates, name and the media can always change.
+- Only a **draft** can be deleted; its fixtures and group entries are removed with it.
+- A team can't leave a tournament while it has a fixture in it, nor a group while it has a fixture in that group.
+- `logo_path` and `banner_path` must be `{tournament_id}/{uuid}.webp`.
 
 ---
 
@@ -575,6 +584,7 @@ Every write that touches several rows or needs a permission check goes through a
 | `cancel_my_claim()` | the claimant (active account) | sets the caller's own `pending` claim to `cancelled` ("Withdraw claim"); error if there is none (added 2026-12-01, step 2.6) |
 | `review_claim(claim_id, approve, reason)` | active admin, or captain/owner of the person's **current** team (`can_manage_team(current_football_team(person_id))`) | claim must be `pending`; **nobody reviews his own claim**. Approve → set `people.account_id` and, if the claim has a `position`, create the football profile with it. Approve is **refused if** the claiming account already has a person (even a deleted one), the claiming account isn't active, or the person was deleted or claimed meanwhile. Reject → reason required (3–500 characters), shown to the claimant |
 | `reviewable_claims(team_id)` | logged in | read-only, for the review queues: the `pending` claims the caller may review (`team_id` given → claims on people **currently** on that team, for its managers or an admin; null → every pending claim, admins only, else empty). Returns claim id, message, position, created_at, the person (id, name, batch, photo path, has football profile, current team id) and the claimant's login `display_name`; the login `email` **only for admins** (null otherwise). Needed because captains can't read `accounts` (added 2026-12-01, step 2.6) |
+| `tournament_publish_problems(tournament_id)` | admin (null for anyone else) | read-only: what still stops a draft from being published (section 4.3, "Builder rules"), or null when it's ready; the builder's Publish step shows it (added 2026-12-07, step 3.3) |
 | `register_team(name, short_name, logo_path, jersey_path, primary_color)` | logged in, active account **with a football ID** | team `pending`, owner = caller's person; name (2–60 characters, unique among pending and active teams) and short name required (short name 3–4 letters); logo, jersey, colour optional; does **not** add the owner to the squad; returns the new team's id. **Images are uploaded after the team exists** (an owner may only write inside `{team_id}/`, section 8), so the server action calls `register_team` with null paths, uploads, then `update_team`; the same for `admin_create_team` (decided 2026-12-01) |
 | `admin_create_team(name, short_name, logo_path, jersey_path, primary_color, owner_person_id)` | admin | team `active`; name and short name required; logo, jersey, colour optional |
 | `update_team(team_id, name, short_name, logo_path, jersey_path, primary_color)` | owner, admin | edits every team field; **refused unless the team is `pending` or `active`** (decided 2026-12-01) |
@@ -654,7 +664,7 @@ Helper functions: `is_admin()`, `my_person_id()`, `is_team_owner(team_id)`, `is_
 | `team-logos` | yes | owner; admin | `team-logos/{team_id}/{uuid}.webp`; 512×512 |
 | `team-jerseys` | yes | owner; admin | `team-jerseys/{team_id}/{uuid}.webp`; 800×800 |
 | `team-sheets` | no | admin | `team-sheets/{match_id}/{team_id}.jpg`; readable by admin + that team's managers |
-| `tournament-media` | yes | admin | `tournament-media/{tournament_id}/{uuid}.webp`; logo 512×512, banner ≤ 1600 px wide |
+| `tournament-media` | yes | active admin, inside an existing tournament's folder (step 3.3) | `tournament-media/{tournament_id}/{uuid}.webp`; logo 512×512 square, banner **1600×900 (16:9)** (decided 2026-12-07); cropped in the browser, re-encoded to WebP with Sharp; replaced and removed files are deleted, and a deleted draft's folder is emptied |
 | `generated-cards` | yes | server only (secret key) | `generated-cards/{person_id}/{card_version}-story.png` and `-og.png`; a cache: rendered on first share, re-rendered when `card_version` changes; **older versions for that person are deleted on re-render** (1 GB Free-plan storage) |
 
 Upload limits: images only (`image/jpeg`, `image/png`, `image/webp`), max 10 MB in the bucket policy. Photos are **resized in the browser before upload** and uploaded straight to Storage (Vercel functions reject bodies over 4.5 MB); the server then re-encodes them with Sharp by storage path (same path, which also strips photo metadata such as location). When a new card photo is saved, the person's **previous** original and cut-out are deleted (1 GB Free-plan storage). Deleted profiles have all their files removed.

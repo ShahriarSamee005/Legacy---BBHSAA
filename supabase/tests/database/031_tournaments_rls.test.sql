@@ -111,8 +111,8 @@ select lives_ok(
 select is((select created_by from public.tournaments where id = 'e3100000-0000-0000-0000-000000000003'),
   'a3100000-0000-0000-0000-0000000000e0', 'created_by defaults to the admin');
 select lives_ok(
-  $$ update public.tournaments set status = 'upcoming', start_date = '2026-12-20' where id = 'e3100000-0000-0000-0000-000000000003' $$,
-  'an admin publishes it');
+  $$ update public.tournaments set start_date = '2026-12-20' where id = 'e3100000-0000-0000-0000-000000000003' $$,
+  'an admin edits it (publishing has its own rules since 3.3, pgTAP 039)');
 select lives_ok(
   $$ insert into public.tournament_teams (tournament_id, team_id) values ('e3100000-0000-0000-0000-000000000003', 'c3100000-0000-0000-0000-000000000002') $$,
   'an admin enters a team');

@@ -44,6 +44,9 @@ import { TeamRequestCard } from "@/features/teams/team-request-card";
 import { TeamTile } from "@/features/teams/team-tile";
 import { TeamBadge, TEAM_BADGE_SIZES } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
+import { TournamentListItem } from "@/features/tournaments/tournament-list-item";
+import { TournamentStatusBadge } from "@/features/tournaments/tournament-status-badge";
+import { TournamentStepper } from "@/features/tournaments/tournament-stepper";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
 import { ClaimReviewSamples, ClaimSearchSample, ClaimStatusCardSamples } from "./claim-samples";
@@ -53,6 +56,12 @@ import {
   PersonSearchSample,
   TeamColorPickerSample,
 } from "./team-samples";
+import {
+  FixturesStepSample,
+  PublishStepSamples,
+  StagesStepSample,
+  TournamentImageUploadSample,
+} from "./tournament-samples";
 
 // Component gallery (design.md 13.3, plan.md DoD: every new component goes here).
 // Development only: 404 in production. CI sets ENABLE_DEV_DESIGN=1 so e2e can check it.
@@ -894,6 +903,77 @@ export default function DesignPage() {
           <div>
             <UnblockButton email="fake@example.com" hadDeletedProfile />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Tournaments">
+        <p className="text-text-muted">
+          Step 3.3 (appflow.md 7, design.md 11.4): the admin tournament builder. Sample data: saving
+          does nothing here.
+        </p>
+        <Sample label="TournamentStatusBadge · draft, upcoming, live, completed">
+          <div className="flex flex-wrap gap-2">
+            {(["draft", "upcoming", "live", "completed"] as const).map((status) => (
+              <TournamentStatusBadge key={status} status={status} />
+            ))}
+          </div>
+        </Sample>
+        <Sample label="TournamentListItem · a draft without a logo, a live tournament with a long name">
+          <div className="flex max-w-2xl flex-col gap-3">
+            <TournamentListItem
+              tournament={{
+                id: "00000000-0000-4000-8000-0000000000d1",
+                name: "Winter Sixes",
+                seasonYear: 2026,
+                status: "draft",
+                startDate: null,
+                endDate: null,
+                logoUrl: null,
+                teamCount: 2,
+                fixtureCount: 0,
+              }}
+            />
+            <TournamentListItem
+              tournament={{
+                id: "00000000-0000-4000-8000-0000000000d2",
+                name: "Blue Bird High School Alumni Association Grand Football Championship",
+                seasonYear: 2026,
+                status: "live",
+                startDate: "2026-12-20",
+                endDate: "2026-12-21",
+                logoUrl: null,
+                teamCount: 8,
+                fixtureCount: 15,
+              }}
+            />
+          </div>
+        </Sample>
+        <Sample label="TournamentStepper · draft on Stages (Details to Teams done) · published tabs on Fixtures">
+          <div className="flex flex-col gap-4">
+            <TournamentStepper
+              tournamentId="00000000-0000-4000-8000-0000000000d1"
+              current="stages"
+              mode="stepper"
+              done={{ details: true, settings: true, teams: true }}
+            />
+            <TournamentStepper
+              tournamentId="00000000-0000-4000-8000-0000000000d1"
+              current="fixtures"
+              mode="tabs"
+            />
+          </div>
+        </Sample>
+        <Sample label="ImageUpload · tournament logo (square) and banner (16:9)">
+          <TournamentImageUploadSample />
+        </Sample>
+        <Sample label="StagesStep · a league stage with two groups, a knockout stage">
+          <StagesStepSample />
+        </Sample>
+        <Sample label="FixturesStep · finished, scheduled and cancelled group fixtures; a semi-final feeding a TBD final">
+          <FixturesStepSample />
+        </Sample>
+        <Sample label="PublishStep · a draft that isn't ready · a published tournament">
+          <PublishStepSamples />
         </Sample>
       </Section>
 

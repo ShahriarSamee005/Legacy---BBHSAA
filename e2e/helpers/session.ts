@@ -190,8 +190,54 @@ export async function deleteTestTeams(user: TestUser) {
   });
 }
 
+/**
+ * Removes the tournaments the user created as an admin (3.3), with their pictures. A published one
+ * goes back to draft first (only drafts can be deleted, and their fixtures go with them); this
+ * works while none of its matches has started.
+ */
+export async function deleteTestTournaments(user: TestUser) {
+  const tournaments = (await admin(
+    `/rest/v1/tournaments?created_by=eq.${user.id}&select=id,status`,
+  )) as { id: string; status: string }[];
+  if (!tournaments || tournaments.length === 0) return;
+  const { api, secretKey } = localStack();
+  const headers = {
+    apikey: secretKey,
+    Authorization: `Bearer ${secretKey}`,
+    "content-type": "application/json",
+  };
+  for (const tournament of tournaments) {
+    const listed = await fetch(`${api}/storage/v1/object/list/tournament-media`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ prefix: tournament.id }),
+    });
+    const files = listed.ok ? ((await listed.json()) as { name: string }[]) : [];
+    if (files.length) {
+      await fetch(`${api}/storage/v1/object/tournament-media`, {
+        method: "DELETE",
+        headers,
+        body: JSON.stringify({ prefixes: files.map((f) => `${tournament.id}/${f.name}`) }),
+      });
+    }
+    if (tournament.status === "upcoming") {
+      await admin(`/rest/v1/tournaments?id=eq.${tournament.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "draft" }),
+        headers: { Prefer: "return=minimal" },
+      });
+    }
+    await admin(`/rest/v1/tournaments?id=eq.${tournament.id}`, {
+      method: "DELETE",
+      headers: { Prefer: "return=minimal" },
+    });
+  }
+}
+
 /** Deletes the test user and the profiles it created, so test players don't pile up. */
 export async function deleteTestUser(user: TestUser) {
+  // tournaments first: their entries point at the test teams
+  await deleteTestTournaments(user);
   await deleteTestTeams(user);
   const people = await testPeopleOf(user);
   if (people.length) {

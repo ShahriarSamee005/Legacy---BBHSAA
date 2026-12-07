@@ -18,10 +18,12 @@ import { Slider } from "@/components/ui/slider";
 import { ACCEPTED_TYPES, fitInside, isAcceptedType } from "@/features/player-cards/image-resize";
 import { cn } from "@/lib/utils";
 import { TEAM_IMAGE_SIZES, type TeamImageKind } from "@/lib/validations/team";
+import { TOURNAMENT_IMAGE_SIZES } from "@/lib/validations/tournament";
 
-// Team logo / jersey upload (design.md 10.6 ImageUpload): pick → square crop → preview.
-// The square is made in the browser at the final size (512 logo, 800 jersey; schema.md 8) and
-// handed to the form as a small WebP blob; the server re-encodes it with Sharp. The cropped canvas
+// Team logo / jersey upload (design.md 10.6 ImageUpload): pick → square crop → preview. Also the
+// tournament logo (square) and banner (16:9, step 3.3).
+// The crop is made in the browser at the final size (512 logo, 800 jersey, 1600×900 banner;
+// schema.md 8) and handed to the form as a small WebP blob; the server re-encodes it with Sharp. The cropped canvas
 // is kept so TeamColorPicker can sample a pixel from it (the eyedropper). Submitting the form while
 // a crop is open uses the square on screen (`commitPending`), so a pick is never dropped (2.9).
 
@@ -42,6 +44,42 @@ export const IMAGE_UPLOAD_TEXT = {
 } as const;
 
 type Source = { url: string; canvas: HTMLCanvasElement };
+
+/** What is being uploaded: a team logo or jersey, or a tournament logo or banner. */
+export type ImageUploadKind = TeamImageKind | "tournamentLogo" | "banner";
+
+const SHAPES: Record<
+  ImageUploadKind,
+  {
+    width: number;
+    height: number;
+    transparent: boolean;
+    preview: { width: number; height: number };
+  }
+> = {
+  logo: {
+    width: TEAM_IMAGE_SIZES.logo,
+    height: TEAM_IMAGE_SIZES.logo,
+    transparent: true,
+    preview: { width: 96, height: 96 },
+  },
+  jersey: {
+    width: TEAM_IMAGE_SIZES.jersey,
+    height: TEAM_IMAGE_SIZES.jersey,
+    transparent: false,
+    preview: { width: 128, height: 128 },
+  },
+  tournamentLogo: {
+    ...TOURNAMENT_IMAGE_SIZES.logo,
+    transparent: true,
+    preview: { width: 96, height: 96 },
+  },
+  banner: {
+    ...TOURNAMENT_IMAGE_SIZES.banner,
+    transparent: false,
+    preview: { width: 224, height: 126 },
+  },
+};
 
 /** What the form can ask an ImageUpload before it submits. */
 export type ImageUploadHandle = {
@@ -83,25 +121,25 @@ async function decode(file: File): Promise<Source> {
   }
 }
 
-/** The chosen square, at the final size. Logos keep transparency (WebP, PNG fallback). */
-async function cutSquare(source: HTMLCanvasElement, area: Area, kind: TeamImageKind) {
-  const side = TEAM_IMAGE_SIZES[kind];
+/** The chosen area, at the final size. Logos keep transparency (WebP, PNG fallback). */
+async function cutArea(source: HTMLCanvasElement, area: Area, kind: ImageUploadKind) {
+  const { width, height, transparent } = SHAPES[kind];
   const canvas = document.createElement("canvas");
-  canvas.width = side;
-  canvas.height = side;
+  canvas.width = width;
+  canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is not available.");
   context.imageSmoothingQuality = "high";
-  context.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, side, side);
+  context.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, width, height);
   let blob = await toBlob(canvas, "image/webp", 0.88);
   if (blob.type !== "image/webp") {
-    blob = await toBlob(canvas, kind === "logo" ? "image/png" : "image/jpeg", 0.9);
+    blob = await toBlob(canvas, transparent ? "image/png" : "image/jpeg", 0.9);
   }
   return { blob, url: URL.createObjectURL(blob), canvas };
 }
 
 type ImageUploadProps = {
-  kind: TeamImageKind;
+  kind: ImageUploadKind;
   label: string;
   hint?: string;
   error?: string;
@@ -170,7 +208,7 @@ export function ImageUpload({
     if (!source || !area) return undefined;
     setBusy(true);
     try {
-      const image = await cutSquare(source.canvas, area, kind);
+      const image = await cutArea(source.canvas, area, kind);
       if (value) URL.revokeObjectURL(value.url);
       onChange(image);
       setSource(null);
@@ -197,7 +235,8 @@ export function ImageUpload({
   const shownUrl = value?.url ?? currentUrl;
 
   const message = error ?? localError;
-  const side = kind === "logo" ? 96 : 128;
+  const shape = SHAPES[kind];
+  const wide = shape.width !== shape.height;
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
@@ -218,14 +257,19 @@ export function ImageUpload({
 
       {source ? (
         <div className="flex flex-col gap-3" data-testid={`${kind}-cropper`}>
-          <div className="relative mx-auto size-[280px] max-w-full touch-none overflow-hidden rounded-md bg-navy-900">
+          <div
+            className={cn(
+              "relative mx-auto max-w-full touch-none overflow-hidden rounded-md bg-navy-900",
+              wide ? "aspect-video w-[320px]" : "size-[280px]",
+            )}
+          >
             <Cropper
               image={source.url}
               crop={crop}
               zoom={zoom}
               minZoom={MIN_ZOOM}
               maxZoom={MAX_ZOOM}
-              aspect={1}
+              aspect={shape.width / shape.height}
               showGrid={false}
               onCropChange={setCrop}
               onZoomChange={setZoom}
@@ -249,7 +293,7 @@ export function ImageUpload({
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => void applyCrop()} disabled={busy || !area}>
               {busy && <Loader2 aria-hidden className="animate-spin" />}
-              Use this square
+              {wide ? "Use this crop" : "Use this square"}
             </Button>
             <Button type="button" variant="outline" onClick={() => setSource(null)} disabled={busy}>
               Cancel
@@ -263,16 +307,16 @@ export function ImageUpload({
             <img
               src={shownUrl}
               alt={`${label} preview`}
-              width={side}
-              height={side}
-              className="rounded-md border border-border bg-navy-900 object-cover"
-              style={{ width: side, height: side }}
+              width={shape.preview.width}
+              height={shape.preview.height}
+              className="max-w-full rounded-md border border-border bg-navy-900 object-cover"
+              style={shape.preview}
             />
           ) : (
             <div
               aria-hidden
-              className="flex items-center justify-center rounded-md border border-dashed border-border text-text-muted"
-              style={{ width: side, height: side }}
+              className="flex max-w-full items-center justify-center rounded-md border border-dashed border-border text-text-muted"
+              style={shape.preview}
             >
               <ImageUp strokeWidth={1.5} className="size-7" />
             </div>

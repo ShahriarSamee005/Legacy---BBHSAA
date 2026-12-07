@@ -256,7 +256,7 @@ flowchart LR
 ```
 
 **Steps**
-1. **Create**: name, season year, start and end dates; optional tournament logo and banner.
+1. **Create**: name, season year, start and end dates. The builder then opens on Details, which adds the **web address** (suggested from name and season, e.g. `alumni-cup-2026`, editable while a draft) and the optional **logo** (square) and **banner** (16:9).
 2. **Settings**: players on field (default 6), squad size (default 10), match length in minutes (default 30), points W/D/L (default 3/1/0).
 3. **Teams**: pick from active teams.
 4. **Stages**, in order. Each is:
@@ -266,7 +266,8 @@ flowchart LR
    - Knockout matches can leave teams empty (**TBD**) and be **linked** ("Winner of SF1 → Final, home side").
    - Each knockout match has a **round number** (1 = first knockout round) so the bracket can be drawn.
    - Teams coming out of the group stage are placed into their knockout matches **by hand** when the groups finish.
-6. **Publish**: the tournament becomes public with status **UPCOMING**.
+6. **Publish**: the tournament becomes public with status **UPCOMING**. The Publish step lists what's still missing (at least 2 teams, a stage, a group in every league stage, 2+ teams in every group, at least one fixture) and links to the step that fixes it. From then on the web address is fixed. **Unpublish** takes it back to draft until the first match starts. A draft can be **deleted** (typed confirmation) with everything in it except the teams.
+   - After publishing, the builder's steps become tabs (Details · Settings · Teams · Stages · Fixtures · Status) and everything stays editable, except: players on field and squad size once a match has started; a team that has a fixture can't leave its group or the tournament; only scheduled fixtures can be edited, and only scheduled or cancelled ones deleted.
 7. It becomes **LIVE** automatically when its first match starts.
 8. **Complete**: admin marks it completed and picks the end-of-tournament awards [R9].
 
