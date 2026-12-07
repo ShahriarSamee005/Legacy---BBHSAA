@@ -369,6 +369,8 @@ flowchart LR
 - Own profile shows **Edit** (incl. phone, which only the player and admins see), **Change card photo** and **Leave team**.
 - Other people's profiles show **Report** (logged-in users only) in the overflow menu (section 13).
 
+**Stats on the profile (step 4.2, decided 2026-12-07):** below Teams, in this order: **Form** (the last 5 results), **Career stats**, **By tournament** (one closed accordion row per tournament, newest season first), **Recent matches** (the last 10, newest first, each opening its match page). Only finished matches count (`schema.md` 5). Results are **normal time**, as in standings: a knockout match won on penalties is a **D**, and its row adds "Won 4–3 on penalties" (WIN on the card still counts it, `prd.md` 5.2). A player with no finished match sees one empty state in place of the stats.
+
 ---
 
 ## 10. Team page and owner profile [T9, T10]
@@ -378,6 +380,8 @@ flowchart LR
 - Squad: jersey number, photo, name, position, batch. Sorted GK → DEF → MID → FWD.
 - Record: tournaments played, W/D/L, recent results.
 - Owner and captain see a **Manage** button.
+
+**Record (step 4.2, decided 2026-12-07):** tournaments played (published tournaments the team entered), played · W · D · L over every finished match (normal time; a shootout win is a draw here too), the `FormGuide` of the last 5, and the last 5 results as `MatchCard`s. No finished match yet → the empty state stays.
 
 **Owner profile `/owners/[id]`**
 - Name, photo (if any), and the teams he owns, each with its squad.

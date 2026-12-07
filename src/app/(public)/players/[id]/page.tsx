@@ -12,12 +12,17 @@ import { PositionChip, POSITION_NAMES } from "@/components/shared/position-chip"
 import { Button } from "@/components/ui/button";
 import { avatarUrl, getMyPersonId, getPlayer } from "@/features/people/queries";
 import { PlayerTeams } from "@/features/players/player-teams";
+import { FormGuide } from "@/features/statistics/form-guide";
+import { getPlayerStats } from "@/features/statistics/queries";
+import { RecentMatches } from "@/features/statistics/recent-matches";
+import { StatGrid } from "@/features/statistics/stat-grid";
+import { TournamentStats } from "@/features/statistics/tournament-stats";
 import { LeaveTeamButton } from "@/features/teams/leave-team-button";
 import { getPlayerTeams } from "@/features/teams/queries";
 
-// Player profile (design.md 11.1, appflow.md 9): info and teams (current + previous, 2.7). Stats
-// (4.2), the card toggle (4.4) and Report (5.1) arrive with their steps. Own profile: Edit, and
-// Leave team while he's in one (2.5).
+// Player profile (design.md 11.1, appflow.md 9): info, teams (current + previous, 2.7) and stats
+// (4.2: form, career stats, by tournament, recent matches). The card toggle (4.4) and Report (5.1)
+// arrive with their steps. Own profile: Edit, and Leave team while he's in one (2.5).
 const loadPlayer = cache(getPlayer);
 
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
@@ -27,10 +32,11 @@ export async function generateMetadata({ params }: PageProps<"/players/[id]">): 
 
 export default async function PlayerPage({ params }: PageProps<"/players/[id]">) {
   const { id } = await params;
-  const [player, myPersonId, teams] = await Promise.all([
+  const [player, myPersonId, teams, stats] = await Promise.all([
     loadPlayer(id),
     getMyPersonId(),
     getPlayerTeams(id),
+    getPlayerStats(id),
   ]);
   if (!player) notFound();
   const isMe = myPersonId === player.id;
@@ -83,7 +89,45 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
 
       <PlayerTeams current={teams.current} previous={teams.previous} />
 
-      <EmptyState message="Stats and the player card will show here once matches are played." />
+      {stats.career ? (
+        <>
+          {stats.form.length > 0 && (
+            <section aria-labelledby="form" className="flex flex-col gap-3">
+              <h2 id="form" className="text-lg font-semibold">
+                Form
+              </h2>
+              <FormGuide results={stats.form} />
+            </section>
+          )}
+
+          <section aria-labelledby="career" className="flex flex-col gap-3">
+            <h2 id="career" className="text-lg font-semibold">
+              Career stats
+            </h2>
+            <StatGrid totals={stats.career} />
+          </section>
+
+          {stats.tournaments.length > 0 && (
+            <section aria-labelledby="by-tournament" className="flex flex-col gap-3">
+              <h2 id="by-tournament" className="text-lg font-semibold">
+                By tournament
+              </h2>
+              <TournamentStats lines={stats.tournaments} />
+            </section>
+          )}
+
+          {stats.recent.length > 0 && (
+            <section aria-labelledby="recent" className="flex flex-col gap-3">
+              <h2 id="recent" className="text-lg font-semibold">
+                Recent matches
+              </h2>
+              <RecentMatches matches={stats.recent} />
+            </section>
+          )}
+        </>
+      ) : (
+        <EmptyState message="No matches yet. Stats show here after the first match." />
+      )}
     </div>
   );
 }
