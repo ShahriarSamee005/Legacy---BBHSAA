@@ -637,3 +637,36 @@ export async function createDraftTournament(creator: TestUser, name: string, slu
 export function runLocalSqlFile(path: string) {
   localSql(readFileSync(path, "utf8"));
 }
+
+/** Runs SQL as postgres in the LOCAL database (Gate 4 plays Gate 3 through the match functions). */
+export function runLocalSql(query: string) {
+  localSql(query);
+}
+
+/** A read-only REST query with the local secret key, e.g. `v_standings?group_id=eq.…` (Gate 4). */
+export async function localRead<T>(path: string): Promise<T> {
+  return (await admin(`/rest/v1/${path}`)) as T;
+}
+
+/** Files in the person's generated-cards folder (the step 4.5 cache: `{version}-story.png`, …). */
+export async function generatedCardFiles(personId: string): Promise<string[]> {
+  const files = (await admin("/storage/v1/object/list/generated-cards", {
+    method: "POST",
+    body: JSON.stringify({ prefix: `${personId}/`, limit: 100 }),
+  })) as { name: string }[];
+  return files.map((file) => file.name).sort();
+}
+
+/** Empties the people's generated-cards folders (cleanup after a rehearsal). */
+export async function removeGeneratedCards(personIds: string[]) {
+  const paths: string[] = [];
+  for (const personId of personIds) {
+    for (const name of await generatedCardFiles(personId)) paths.push(`${personId}/${name}`);
+  }
+  if (paths.length) {
+    await admin("/storage/v1/object/generated-cards", {
+      method: "DELETE",
+      body: JSON.stringify({ prefixes: paths }),
+    });
+  }
+}

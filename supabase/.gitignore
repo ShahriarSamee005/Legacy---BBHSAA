@@ -15,3 +15,5 @@ snippets/*
 !snippets/gate-3-cleanup.sql
 !snippets/standings-sample-setup.sql
 !snippets/standings-sample-cleanup.sql
+!snippets/gate-4-setup.sql
+!snippets/gate-4-cleanup.sql
