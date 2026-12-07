@@ -1,6 +1,15 @@
 "use client";
 
-import { CircleCheck, ImageOff, Link2Off, MoreVertical, Trash2 } from "lucide-react";
+import {
+  CircleCheck,
+  GitMerge,
+  ImageOff,
+  Link2Off,
+  MoreVertical,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
 
@@ -23,7 +32,8 @@ import { ConfirmDialog } from "./confirm-dialog";
 // block email · Unlink + block email · Dismiss. As the /admin/people row menu (layout "menu") or
 // as full-width buttons in the reports drawer (layout "buttons", step 5.1). Dismiss shows only
 // with open reports; on an admin's profile only Dismiss does. Delete is disabled with a note when
-// the profile has match history (the database refuses it too).
+// the profile has match history (the database refuses it too). Step 5.2: the row menu also links to
+// Edit and Merge (editHref / mergeHref); an admin's row gets only those, as "More for {name}".
 
 export type ModeratedPerson = {
   id: string;
@@ -49,9 +59,15 @@ function reportsLine(count: number) {
 export function ModerationActions({
   person,
   layout = "menu",
+  editHref,
+  mergeHref,
 }: {
   person: ModeratedPerson;
   layout?: "menu" | "buttons";
+  /** Row menu only: /admin/people/[id]/edit (left out on the admin's own row). */
+  editHref?: string;
+  /** Row menu only: /admin/people/merge?drop=[id]. */
+  mergeHref?: string;
 }) {
   const [action, setAction] = useState<Action | null>(null);
   const router = useRouter();
@@ -231,14 +247,37 @@ export function ModerationActions({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`Moderate ${person.fullName}`}
+          aria-label={
+            items.length > 0 ? `Moderate ${person.fullName}` : `More for ${person.fullName}`
+          }
           className="flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <MoreVertical aria-hidden className="size-5" strokeWidth={1.75} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-60">
-          <DropdownMenuLabel>Moderate</DropdownMenuLabel>
-          <DropdownMenuSeparator />
+          {editHref && (
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href={editHref}>
+                <Pencil aria-hidden strokeWidth={1.75} />
+                Edit
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {mergeHref && (
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href={mergeHref}>
+                <GitMerge aria-hidden strokeWidth={1.75} />
+                Merge…
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {items.length > 0 && (
+            <>
+              {(editHref || mergeHref) && <DropdownMenuSeparator />}
+              <DropdownMenuLabel>Moderate</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+            </>
+          )}
           {items.map(({ key, label, icon: Icon, destructive, disabled, note }) => (
             <DropdownMenuItem
               key={key}

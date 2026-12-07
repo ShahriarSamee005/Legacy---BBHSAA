@@ -10,20 +10,30 @@ import { Input } from "@/components/ui/input";
 import { ADMIN_PEOPLE_LIMIT, getAdminPeople } from "@/features/administration/queries";
 import { ModerationActions } from "@/features/moderation/moderation-actions";
 import { matchHistoryOf } from "@/features/moderation/queries";
+import { getMyPersonId } from "@/features/people/queries";
 
 // /admin/people (design.md 11.4, appflow.md 13b): name search, A–Z, first 50; each row has the
 // Moderate menu (Delete is disabled for a profile with match history, 5.1). Deleted profiles aren't
-// listed. Edit and Merge arrive in 5.2.
+// listed. Edit and Merge (5.2) sit at the top of the row menu; admins' rows get only those (no
+// Edit on the admin's own row). ?saved=1 after an edit shows "Saved".
 export default async function AdminPeoplePage({ searchParams }: PageProps<"/admin/people">) {
-  const { q } = await searchParams;
+  const { q, saved } = await searchParams;
   const search = typeof q === "string" ? q.slice(0, 80) : "";
-  const people = await getAdminPeople(search);
+  const [people, myPersonId] = await Promise.all([getAdminPeople(search), getMyPersonId()]);
   const history = await matchHistoryOf(people.map((person) => person.id));
 
   return (
     <>
-      <PageHeader title="People" subtitle="Moderate a profile from its row menu." />
+      <PageHeader title="People" subtitle="Edit, merge or moderate a profile from its row menu." />
       <div className="page-container flex flex-col gap-5 pb-12">
+        {saved === "1" && (
+          <p
+            role="status"
+            className="rounded-md border border-success/40 bg-success/10 px-4 py-3 text-[15px] text-success"
+          >
+            Saved.
+          </p>
+        )}
         <form action="/admin/people" role="search" className="flex gap-2">
           <label htmlFor="admin-q" className="sr-only">
             Search people by name
@@ -72,21 +82,25 @@ export default async function AdminPeoplePage({ searchParams }: PageProps<"/admi
                       )}
                     </div>
                   </div>
-                  {person.account?.isAdmin ? (
+                  {person.account?.isAdmin && (
                     <span className="shrink-0 rounded-sm bg-primary/15 px-2 py-1 text-[13px] font-medium text-primary">
                       Admin
                     </span>
-                  ) : (
-                    <ModerationActions
-                      person={{
-                        id: person.id,
-                        fullName: person.fullName,
-                        hasPhoto: person.hasPhoto,
-                        claimedBy: person.account ? { email: person.account.email } : null,
-                        hasMatchHistory: history.has(person.id),
-                      }}
-                    />
                   )}
+                  <ModerationActions
+                    person={{
+                      id: person.id,
+                      fullName: person.fullName,
+                      hasPhoto: person.hasPhoto,
+                      claimedBy: person.account ? { email: person.account.email } : null,
+                      hasMatchHistory: history.has(person.id),
+                      isAdmin: person.account?.isAdmin ?? false,
+                    }}
+                    editHref={
+                      person.id === myPersonId ? undefined : `/admin/people/${person.id}/edit`
+                    }
+                    mergeHref={`/admin/people/merge?drop=${person.id}`}
+                  />
                 </li>
               ))}
             </ul>

@@ -67,6 +67,12 @@ import {
   SaveStatusSamples,
 } from "./match-samples";
 import {
+  EditPersonSamples,
+  MergeFormSamples,
+  PeopleRowMenuSamples,
+  PersonCompareSamples,
+} from "./merge-samples";
+import {
   AwardRowSamples,
   LineupListSample,
   LiveBadgeSamples,
@@ -1012,6 +1018,25 @@ export default function DesignPage() {
           <div>
             <UnblockButton email="fake@example.com" hadDeletedProfile />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Edit and merge people">
+        <p className="text-text-muted">
+          Step 5.2 (appflow.md 13e, design.md 11.4). Sample data: nothing is saved; the keep choice
+          and Change navigate to the real merge page.
+        </p>
+        <Sample label="/admin/people row menu · player (Edit, Merge, Moderate) / admin (Edit, Merge)">
+          <PeopleRowMenuSamples />
+        </Sample>
+        <Sample label="PersonCompareCard · kept / merged in">
+          <PersonCompareSamples />
+        </Sample>
+        <Sample label="MergePeopleForm · picking the second / ready / blocked">
+          <MergeFormSamples />
+        </Sample>
+        <Sample label="EditPersonForm · with a football ID / without">
+          <EditPersonSamples />
         </Sample>
       </Section>
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emailSchema, personIdSchema, reasonSchema, reportSchema } from "./moderation";
+import { adminPersonSchema } from "./profile";
 
 describe("reasonSchema (schema.md 6)", () => {
   it("trims and accepts 3–500 characters", () => {
@@ -66,5 +67,44 @@ describe("reportSchema (schema.md 6 report_profile)", () => {
     expect(reportSchema.safeParse({ personId: "x", reason: "other", note: "" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("adminPersonSchema (schema.md 6 admin_update_person, step 5.2)", () => {
+  const values = {
+    fullName: "  Rahim Chowdhury ",
+    nickname: " ",
+    batchYear: "2012",
+    position: "DEF",
+    bio: "",
+    phone: "",
+    reason: "  Name spelt wrong ",
+  };
+
+  it("trims, clears empty fields and needs a reason", () => {
+    expect(adminPersonSchema(true).parse(values)).toEqual({
+      fullName: "Rahim Chowdhury",
+      nickname: null,
+      batchYear: 2012,
+      position: "DEF",
+      bio: null,
+      phone: null,
+      reason: "Name spelt wrong",
+    });
+    expect(
+      adminPersonSchema(true).safeParse({ ...values, reason: "x" }).error?.issues[0]?.path,
+    ).toEqual(["reason"]);
+  });
+
+  it("needs a position with a football ID and drops it without one", () => {
+    expect(adminPersonSchema(true).safeParse({ ...values, position: "" }).success).toBe(false);
+    const owner = adminPersonSchema(false).parse({ ...values, position: "", bio: "ignored" });
+    expect(owner.position).toBe(null);
+    expect(owner.bio).toBe(null);
+  });
+
+  it("checks batch and phone like /me", () => {
+    expect(adminPersonSchema(true).safeParse({ ...values, batchYear: "1950" }).success).toBe(false);
+    expect(adminPersonSchema(true).safeParse({ ...values, phone: "call me" }).success).toBe(false);
   });
 });

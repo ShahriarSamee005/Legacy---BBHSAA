@@ -48,6 +48,8 @@ ADMIN
 /admin                             Approvals queue (teams, claims) + today's matches
 /admin/teams                       All teams incl. pending; create a team for an owner
 /admin/people                      Search, edit, merge people
+/admin/people/[id]/edit            Edit a person's details (step 5.2)
+/admin/people/merge?drop=[id]      Merge a duplicate into another person (step 5.2)
 /admin/tournaments                 List + create
 /admin/tournaments/[id]            Builder: settings, teams, stages, groups, fixtures, awards
 /admin/matches/[id]                Match console: team sheets → live → full time
@@ -467,3 +469,8 @@ flowchart TD
 
 ### 13d. Unblock `/admin/blocked`
 - A list of blocked emails with reason, date and admin. **Unblock** (with a reason) lets the email sign in again. A deleted profile doesn't come back; they start fresh (unblocking detaches the deleted profile from their account, so onboarding lets them create a new football ID).
+
+### 13e. Edit and merge people (step 5.2, decided 2026-12-07) [A6]
+- **Edit** (`/admin/people` row menu → `/admin/people/[id]/edit`): full name, nickname, batch, position and bio (when the person has a football ID), phone (admins see it), and a **reason**; **Save** returns to `/admin/people` with "Saved". Not on the admin's own row (he uses `/me`). Photos stay a moderation action.
+- **Merge** (row menu → `/admin/people/merge?drop={id}`): the person from the row is one side; the admin searches for the other (`PersonSearch`, deleted people never shown). The two show side by side (photo, name, batch, position, claimed by, current team, apps); the admin picks **which one to keep** (the claimed one is suggested; with neither claimed, the one with more match history). Below: **what moves** (sheet lines, events, awards, teams, reports …; "his login moves to the kept profile" when it does) and **what is kept** (the kept profile's details; empty nickname, batch or phone filled from the other; the other's photo is deleted). Blockers show in red and disable the button: both claimed ("unlink one first"), on a sheet of the same match, or in two different squads right now ("remove one from his team first"). **Merge** needs a reason and typing `MERGE`; afterwards the kept profile opens (`/players/{id}`, or `/admin/people` for a person without a football ID) and the dropped one is gone everywhere.
+- Merging is how a player who created a second ID while his claim was pending ends up with one profile (section 2).

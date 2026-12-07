@@ -1090,6 +1090,9 @@ isOneToOne: false
 "admin_unlink_and_block":
 { Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
                            },
+"admin_update_person":
+{ Args: { "p_batch_year": number,"p_bio": string,"p_full_name": string,"p_nickname": string,"p_person_id": string,"p_phone": string,"p_position": Database["public"]['Enums']["football_position"],"p_reason": string }; Returns: undefined
+                           },
 "app_timezone":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1154,6 +1157,12 @@ isOneToOne: false
                            },
 "match_visible":
 { Args: { "p_match_id": string }; Returns: boolean
+                           },
+"merge_people":
+{ Args: { "p_drop_id": string,"p_keep_id": string,"p_reason": string }; Returns: Json
+                           },
+"merge_people_preview":
+{ Args: { "p_drop_id": string,"p_keep_id": string }; Returns: Json
                            },
 "my_person_id":
 { Args: Record<PropertyKey, never>; Returns: string

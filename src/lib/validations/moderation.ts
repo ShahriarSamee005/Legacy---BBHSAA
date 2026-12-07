@@ -51,3 +51,8 @@ export const reportSchema = z.object({
     .max(REPORT_NOTE_MAX, `Keep the note under ${REPORT_NOTE_MAX} characters.`)
     .transform((note) => note || null),
 });
+
+// Merge people (schema.md 6 merge_people, step 5.2)
+
+/** design.md 11.4: merging needs typed confirmation, like delete. */
+export const MERGE_CONFIRM_WORD = "MERGE";

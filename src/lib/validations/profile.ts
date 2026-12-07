@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { reasonSchema } from "./moderation";
+
 // Profile input rules (schema.md 4.1 "Field rules"). The database checks the same rules and has
 // the final word; this gives instant field errors in the form and re-checks in server actions.
 
@@ -78,6 +80,37 @@ export const createFootballIdSchema = z.object({
 export const updateProfileSchema = createFootballIdSchema.extend({
   bio: optionalText(300, "Bio"),
 });
+
+/**
+ * Admin Edit person (schema.md 6 admin_update_person, step 5.2): the /me fields plus a reason.
+ * Position and bio belong to a football ID: required / optional with one, always empty without.
+ */
+export function adminPersonSchema(hasFootballId: boolean) {
+  const none = z
+    .string()
+    .optional()
+    .transform(() => null);
+  return z.object({
+    fullName,
+    nickname: optionalText(30, "Nickname"),
+    batchYear,
+    position: hasFootballId ? position : none,
+    bio: hasFootballId ? optionalText(300, "Bio") : none,
+    phone,
+    reason: reasonSchema,
+  });
+}
+
+/** What the admin Edit form holds (all text, as typed). */
+export type AdminPersonFormValues = {
+  fullName: string;
+  nickname: string;
+  batchYear: string;
+  position: Position | "";
+  bio: string;
+  phone: string;
+  reason: string;
+};
 
 /** What the form fields hold (all text, as typed). */
 export type ProfileFormValues = {
