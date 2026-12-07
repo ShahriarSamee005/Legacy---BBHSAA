@@ -673,9 +673,11 @@ Upload limits: images only (`image/jpeg`, `image/png`, `image/webp`), max 10 MB 
 
 ## 9. Realtime
 
+`matches` and `match_events` are in the `supabase_realtime` publication (migration `20261210100000_realtime_matches.sql`, step 3.6; pgTAP `041`); nothing else is published. Realtime applies each subscriber's RLS (section 7), so draft matches are never broadcast to visitors. Pages use a change only as a signal to refresh from the server.
+
 Supabase Realtime subscriptions:
-- `matches` (score, status) and `match_events` filtered by `match_id`: public match page live updates.
-- `matches` filtered by `status = 'live'`: home dashboard "Live now".
+- `matches` (score, status) filtered by `id`, and `match_events` inserts and updates filtered by `match_id`: public match page live updates. Deletes can't be filtered and carry only the event id, so the page subscribes to all `match_events` deletes and refreshes when the id is one it shows (step 3.6).
+- Home dashboard "Live now": **all `matches` changes** (decided 2026-12-07, step 3.6: a filter on `status = 'live'` would never hear a match finishing), and only while the page shows a live match or one due today.
 - Free plan allows **200 concurrent connections**. If a subscription is refused, the page falls back to polling every ~15 s.
 
 ---

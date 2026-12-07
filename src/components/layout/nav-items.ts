@@ -19,7 +19,7 @@ export type NavItem = {
 
 export const MAIN_NAV: readonly NavItem[] = [
   { href: "/", label: "Home", icon: House },
-  { href: "/tournaments", label: "Tournaments", icon: Trophy, prefetch: false }, // step 3.6
+  { href: "/tournaments", label: "Tournaments", icon: Trophy },
   { href: "/teams", label: "Teams", icon: Shield },
   { href: "/players", label: "Players", icon: Users },
 ];

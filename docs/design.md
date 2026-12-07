@@ -369,7 +369,7 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | `ApprovalItem` | admin queue row: what, who, side-by-side compare (claims), Approve / Reject |
 | `ReportProfileDialog` | RadioGroup (Fake or pretending to be someone · Inappropriate photo · Other) + optional note (500 chars) + Submit |
 | `ModerationActions` | admin: Remove photo · Delete profile + block email · Unlink + block email · Dismiss. Each opens a dialog that lists exactly what will happen and needs a reason. Delete is disabled with a tooltip when the profile has match history |
-| `SaveStatus` | `Saving…` · `Saved ✓` · `Pending sync` (amber, count of queued items) · `Failed — Retry` (red); fixed in the console header |
+| `SaveStatus` | `Saving…` · `Saved ✓` · `Pending sync` (amber, count of queued items) · `Failed — Retry` (red); fixed in the console header. Built in step 3.5: Saving… while anything is being sent, then Failed — Retry if anything was refused or got no answer, then Pending sync, else Saved ✓. Tapping Pending sync tries to send now; tapping Failed — Retry sends the failed writes again |
 
 ### 10.7 Admin match console
 | Component | Notes |
@@ -400,6 +400,12 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
 **Tournament `/tournaments/[slug]`**: hero header; sticky scrollable tabs **Overview · Fixtures · Results · Standings · Leaderboards · Teams**. Fixtures and Results grouped by stage → round; Standings = one table per group, then the bracket; Leaderboards = category chips (Goals · Assists · Saves · Clean sheets · MOM · Best Defender); Overview = format, teams grid, tournament awards (laurel style) when completed.
 
 **Match `/matches/[id]`**: `Scoreboard` hero; tabs **Timeline · Lineups · Info**; live score bump.
+
+Built in step 3.6 (decided 2026-12-07):
+- **Home**: on phones the live-tournament banner comes first, then Live now, Upcoming (day headings), Recent results, then All tournaments and the visitor CTA (no mini card until the card is live, 4.4); from `lg` the banner, All tournaments and the CTA sit in the right column.
+- **`MatchCard`**: short names and 20 px badges on phones, full names from `sm`; penalties as "(4–3 p)" under the score; an optional context line (tournament · round) under the row. **`TabLinks`**: underline tabs as links (`?tab=`), sticky under the top nav, scrolling sideways when they don't fit.
+- **Match page**: the `Scoreboard` badge glow is a soft shadow in the team colour; the score bumps in (tw-animate zoom) when it changes, not on load. The timeline (`MatchTimeline`, the public `EventTimeline`) is latest-first like the console, with FULL TIME / KICK-OFF markers; **an own goal sits on the side of the team it counts for**, named after the player who scored it. `LineupList` stacks the two teams on phones (two columns from `sm`) so names fit at 360 px; a sub who didn't come on is dimmed with "Didn't come on". `AwardRow` uses the MOM star and BDF award icons (no laurel asset yet, 14.2). While Realtime is refused a small muted line says the page refreshes every 15 seconds.
+- **Tournament page**: hero with the banner (30% over the surface) or the stripe pattern, logo, name, status pill, season and dates.
 
 **Teams `/teams`**: search + grid of tiles (badge, name, colour bar, owner, squad count).
 
@@ -440,13 +446,14 @@ Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
   - **Publish**: a checklist (green done, amber missing with **Fix**), then **Publish tournament**; "Delete draft" below with a typed `DELETE` confirmation. Status pill colours: Draft muted, Upcoming primary, Live `--live` with the pulsing dot, Completed quiet.
 - **Match console `/admin/matches/[id]`**: full-screen, no app nav. Header: back · compact `Scoreboard` · `MatchClock` · `SaveStatus`. Body by state: Scheduled (two `JerseySheetInput` panels + Same as last match + photo + Start), Live (`EventPad` + editable events + End), Full time (`FullTimeChecklist`), Finished (summary + Reopen with reason).
   - Built in step 3.4. The header is sticky: back to the fixtures, tournament and round, short names with badges either side of the score (full names from `sm`), the clock while live. Live adds the event timeline, latest minute first (tap an event to edit or delete it in a bottom sheet) and a collapsed **Correct a team sheet**. Finished shows the result, awards, saves, clean sheets and who didn't come on, then **Reopen match** (dialog with a reason; disabled with a note once the next match has started).
+  - Step 3.5: `SaveStatus` sits between the context line and the clock. Queued writes show in the timeline as in "Pending events" below: **Waiting to save** with the clock icon and the amber left border (a queued delete is struck through), or **Not saved: reason** with a red left border; tapping one opens a bottom sheet with Try again / Discard, or Remove it / Cancel it while it hasn't been sent. While offline the amber bar sits on top of the sticky header.
 - **Admins**, **Settings** (rating weights form with a live preview of 3 sample `PlayerCard`s).
 
 ### 11.5 System states (every screen)
 - **Loading**: skeletons shaped like the content (never spinners for lists); the card skeleton is the frame outline with a shimmer.
 - **Empty**: `EmptyState` with one clear action.
 - **Error**: inline message + Retry; full-page errors keep the nav.
-- **Offline**: thin amber bar at the top.
+- **Offline**: thin amber bar at the top (the match console's says "Offline. Events wait on this phone and send when you're back."; step 3.5).
 - **Filters** (URL-based: chips, selects, search; decided 2026-12-02, step 2.8): the tapped choice shows as active on the same frame, and the results dim (50% opacity) until the new list arrives; no skeleton swap. Built with `useOptimistic` + a transition around the navigation (Next 16 guide "Interactive apps", step 3).
 - **Header actions** wrap onto more rows instead of widening the page; no page may scroll sideways at 360 px.
 

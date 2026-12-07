@@ -36,7 +36,7 @@ import type { ConsoleMatch, ConsoleTeam, LineupLine } from "./queries";
 type Row = { line: LineupLine; team: ConsoleTeam };
 
 export function FinishedSummary({ match }: { match: ConsoleMatch }) {
-  const { pending, error, setError, run } = useConsoleAction();
+  const { pending, error, setError, retry, run } = useConsoleAction();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const home = match.home;
@@ -173,7 +173,7 @@ export function FinishedSummary({ match }: { match: ConsoleMatch }) {
             Found a mistake? Reopen the match, correct it, and confirm full time again.
           </p>
         )}
-        <ConsoleError error={open ? null : error} />
+        <ConsoleError error={open ? null : error} onRetry={open ? null : retry} />
         <Button
           type="button"
           size="lg"
@@ -213,7 +213,7 @@ export function FinishedSummary({ match }: { match: ConsoleMatch }) {
               onChange={(event) => setReason(event.target.value)}
             />
           </div>
-          <ConsoleError error={error} />
+          <ConsoleError error={error} onRetry={retry} />
           <DialogFooter>
             <Button
               type="button"

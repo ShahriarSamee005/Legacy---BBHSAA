@@ -614,3 +614,20 @@ export async function matchState(matchId: string) {
   }[];
   return row!;
 }
+
+/** A match's events, oldest first (to check queued writes landed exactly once, step 3.5). */
+export async function matchEvents(matchId: string) {
+  return (await admin(
+    `/rest/v1/match_events?match_id=eq.${matchId}&select=id,type,team_id,person_id,minute&order=created_at`,
+  )) as { id: string; type: string; team_id: string; person_id: string; minute: number | null }[];
+}
+
+/** A draft tournament made by `creator` (never public; step 3.6). */
+export async function createDraftTournament(creator: TestUser, name: string, slug: string) {
+  const [row] = (await admin("/rest/v1/tournaments", {
+    method: "POST",
+    body: JSON.stringify({ name, slug, season_year: 2026, created_by: creator.id }),
+    headers: { Prefer: "return=representation" },
+  })) as { id: string }[];
+  return row!.id;
+}

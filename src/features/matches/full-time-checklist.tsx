@@ -78,7 +78,7 @@ const SELECT =
 export function FullTimeChecklist({ match, onBack }: { match: ConsoleMatch; onBack: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { pending, error, run } = useConsoleAction();
+  const { pending, error, retry, run } = useConsoleAction();
   const home = match.home!;
   const away = match.away!;
 
@@ -444,7 +444,7 @@ export function FullTimeChecklist({ match, onBack }: { match: ConsoleMatch; onBa
             The winner goes to {match.next.label} as the {match.next.side} team.
           </p>
         )}
-        <ConsoleError error={error} />
+        <ConsoleError error={error} onRetry={retry} />
         <Button type="button" size="lg" disabled={pending || problems.length > 0} onClick={confirm}>
           {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Check aria-hidden />}
           Confirm full time

@@ -14,7 +14,7 @@ import {
 // off screen. Signed in as an admin with a football ID, so /me and /admin render their full
 // headers.
 
-const PAGES = ["/", "/players", "/teams", "/me", "/admin"];
+const PAGES = ["/", "/tournaments", "/players", "/teams", "/me", "/admin"];
 
 let user: TestUser;
 

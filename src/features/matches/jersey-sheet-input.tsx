@@ -64,7 +64,7 @@ function SheetPanel({
   setNotice,
 }: JerseySheetInputProps & { notice: string | null; setNotice: (notice: string | null) => void }) {
   const id = useId();
-  const { pending, error, setError, run } = useConsoleAction();
+  const { pending, error, setError, retry, run } = useConsoleAction();
   const savedNumbers = useMemo(
     () => team.lineup.flatMap((line) => (line.jerseyNumber === null ? [] : [line.jerseyNumber])),
     [team.lineup],
@@ -408,7 +408,7 @@ function SheetPanel({
         )}
       </div>
 
-      <ConsoleError error={error} />
+      <ConsoleError error={error} onRetry={retry} />
       {notice && !error && !dirty && (
         <p role="status" className="text-[15px] font-medium text-success">
           {notice}

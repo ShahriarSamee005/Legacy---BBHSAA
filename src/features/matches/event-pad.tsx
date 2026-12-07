@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Undo2 } from "lucide-react";
+import { Undo2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,10 @@ import { needsOutlineOnNavy, readableTextOn } from "@/lib/utilities/color";
 import { matchMinute, MINUTE_MAX } from "@/lib/utilities/match-clock";
 import { EVENT_LABELS, type EventType } from "@/lib/validations/match";
 
-import { deleteEvent, recordEvent } from "./actions";
 import { useNow } from "./console-header";
 import { describeEvent } from "./event-timeline";
-import { ConsoleError, useConsoleAction } from "./match-console";
+import { discardEntry, enqueue } from "./offline/console-sync";
+import { canWithdraw, lastEvent, type DisplayEvent } from "./offline/operations";
 import { PlayerPicker } from "./player-picker";
 import type { ConsoleMatch, ConsoleTeam } from "./queries";
 
@@ -30,6 +30,10 @@ import type { ConsoleMatch, ConsoleTeam } from "./queries";
 // optional assist), Own goal (the player who put it in his own net; the other team scores),
 // Yellow, Red. The minute comes from the match clock and can be changed before saving. Undo
 // removes the last event after a confirm.
+//
+// Taps are queued on the device (step 3.5, offline/console-sync.ts): the sheet closes at once
+// and the event shows in the timeline as waiting until the server has it. Undo on an event that
+// hasn't been sent yet just takes it off the phone.
 
 type Flow = {
   team: ConsoleTeam;
@@ -52,13 +56,17 @@ type EventPadProps = {
   home: ConsoleTeam;
   away: ConsoleTeam;
   offset: number;
+  /** The timeline with queued writes laid over it (useDisplayEvents). */
+  events: DisplayEvent[];
 };
 
-export function EventPad({ match, home, away, offset }: EventPadProps) {
-  const { pending, error, run } = useConsoleAction();
+export function EventPad({ match, home, away, offset, events }: EventPadProps) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [undoOpen, setUndoOpen] = useState(false);
-  const last = match.events[match.events.length - 1];
+  const last = lastEvent(events);
+  const unsent = last?.sync?.change === "create" ? last.sync : null;
+  // an event already on its way can't be taken back until the server has it
+  const undoable = last !== null && (!unsent || canWithdraw(unsent));
   // the clock's current time (ticks every few seconds), for the minute of a new event
   const now = useNow();
 
@@ -91,22 +99,24 @@ export function EventPad({ match, home, away, offset }: EventPadProps) {
 
   function save() {
     if (!flow?.personId || !minuteOk) return;
-    const current = flow;
-    run(
-      (operationKey) =>
-        recordEvent(
-          match.id,
-          current.team.id,
-          {
-            type: current.type,
-            personId: current.personId!,
-            assistPersonId: current.assistId,
-            minute: current.minute.trim() === "" ? null : Number(current.minute),
-          },
-          operationKey,
-        ),
-      () => setFlow(null),
-    );
+    void enqueue(match.id, {
+      kind: "record_event",
+      teamId: flow.team.id,
+      event: {
+        type: flow.type,
+        personId: flow.personId,
+        assistPersonId: flow.assistId,
+        minute: flow.minute.trim() === "" ? null : Number(flow.minute),
+      },
+    });
+    setFlow(null);
+  }
+
+  function undo() {
+    if (!last || !undoable) return;
+    if (unsent) void discardEntry(unsent.key);
+    else void enqueue(match.id, { kind: "delete_event", eventId: last.id });
+    setUndoOpen(false);
   }
 
   const nameOf = (personId: string | null) =>
@@ -127,7 +137,6 @@ export function EventPad({ match, home, away, offset }: EventPadProps) {
                 <button
                   key={button.type}
                   type="button"
-                  disabled={pending}
                   onClick={() => begin(team, button.type)}
                   aria-label={`${button.label}, ${team.name}`}
                   className="flex min-h-14 items-center justify-center gap-2 rounded-md px-2 font-display text-lg font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:translate-y-px disabled:opacity-50"
@@ -151,21 +160,20 @@ export function EventPad({ match, home, away, offset }: EventPadProps) {
         })}
       </div>
 
-      <ConsoleError error={error} />
       <Button
         type="button"
         variant="outline"
         size="lg"
-        disabled={pending || !last}
+        disabled={!undoable}
         onClick={() => setUndoOpen(true)}
       >
-        {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Undo2 aria-hidden />}
+        <Undo2 aria-hidden />
         Undo last event
       </Button>
 
       <PlayerPicker
         open={flow !== null}
-        onOpenChange={(open) => !open && !pending && setFlow(null)}
+        onOpenChange={(open) => !open && setFlow(null)}
         title={
           flow
             ? flow.step === "assist"
@@ -216,17 +224,14 @@ export function EventPad({ match, home, away, offset }: EventPadProps) {
                 From the match clock. Leave empty if you don&apos;t know.
               </p>
             </div>
-            <ConsoleError error={error} />
             <div className="flex flex-wrap gap-3">
-              <Button type="button" size="lg" disabled={pending || !minuteOk} onClick={save}>
-                {pending && <Loader2 aria-hidden className="animate-spin" />}
+              <Button type="button" size="lg" disabled={!minuteOk} onClick={save}>
                 Save {EVENT_LABELS[flow.type].toLowerCase()}
               </Button>
               <Button
                 type="button"
                 size="lg"
                 variant="outline"
-                disabled={pending}
                 onClick={() => setFlow({ ...flow, step: "player", personId: null, assistId: null })}
               >
                 Change player
@@ -236,31 +241,20 @@ export function EventPad({ match, home, away, offset }: EventPadProps) {
         ) : undefined}
       </PlayerPicker>
 
-      <Dialog open={undoOpen} onOpenChange={(open) => !pending && setUndoOpen(open)}>
+      <Dialog open={undoOpen} onOpenChange={setUndoOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Undo the last event?</DialogTitle>
             <DialogDescription>
               {last ? describeEvent(last, match) : "There's nothing to undo."}
+              {unsent && " It hasn't reached the server yet, so it's just taken off this phone."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setUndoOpen(false)}>
               Keep it
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={pending || !last}
-              onClick={() =>
-                last &&
-                run(
-                  (operationKey) => deleteEvent(match.id, last.id, operationKey),
-                  () => setUndoOpen(false),
-                )
-              }
-            >
-              {pending && <Loader2 aria-hidden className="animate-spin" />}
+            <Button type="button" variant="destructive" disabled={!undoable} onClick={undo}>
               Undo
             </Button>
           </DialogFooter>

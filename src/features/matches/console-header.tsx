@@ -10,8 +10,10 @@ import { cn } from "@/lib/utils";
 import { clockOffsetKey, formatMinute, matchMinute } from "@/lib/utilities/match-clock";
 
 import type { ConsoleMatch, ConsoleTeam } from "./queries";
+import { ConsoleSaveStatus, OfflineBar } from "./save-status";
 
-// Console header (design.md 11.4): back to the fixtures, a compact scoreboard, the match clock.
+// Console header (design.md 11.4): back to the fixtures, a compact scoreboard, the match clock,
+// the save status (design.md 10.6, step 3.5).
 // The clock (design.md 10.7 MatchClock) shows the minute since kickoff; tapping it opens −1 / +1 /
 // reset. The adjustment stays on this device (decided 2026-12-07): it only pre-fills event minutes,
 // which are always editable.
@@ -100,9 +102,17 @@ type ConsoleHeaderProps = {
   offset: number;
   onOffsetChange: (next: number) => void;
   backHref: string;
+  /** Shows the offline bar on top, so it stays in view while scrolling (design.md 11.5). */
+  offline?: boolean;
 };
 
-export function ConsoleHeader({ match, offset, onOffsetChange, backHref }: ConsoleHeaderProps) {
+export function ConsoleHeader({
+  match,
+  offset,
+  onOffsetChange,
+  backHref,
+  offline = false,
+}: ConsoleHeaderProps) {
   const played = match.status === "live" || match.status === "finished";
   const context = [match.tournament.name, match.roundLabel ?? match.groupName ?? match.stage.name]
     .filter(Boolean)
@@ -110,6 +120,7 @@ export function ConsoleHeader({ match, offset, onOffsetChange, backHref }: Conso
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+      <OfflineBar visible={offline} />
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-2 py-2 sm:px-4">
         <div className="flex items-center gap-1">
           <Button asChild variant="ghost" size="icon" aria-label="Back to the fixtures">
@@ -118,6 +129,7 @@ export function ConsoleHeader({ match, offset, onOffsetChange, backHref }: Conso
             </Link>
           </Button>
           <p className="min-w-0 flex-1 truncate text-[13px] text-text-muted">{context}</p>
+          <ConsoleSaveStatus matchId={match.id} />
           <StatusArea match={match} offset={offset} onOffsetChange={onOffsetChange} />
         </div>
         <div className="flex items-center gap-3 px-2" aria-label="Score">

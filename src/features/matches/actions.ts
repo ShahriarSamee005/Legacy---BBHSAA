@@ -20,9 +20,11 @@ import {
 // Match console writes (appflow.md 8; schema.md 6; step 3.4). Each goes through the 3.2
 // function of the same name, admins only. Every call carries an operation key made on the device
 // for that tap, so a double tap or a retry replays the first result instead of writing twice
-// (schema.md 4.6 operation_keys; the offline queue in step 3.5 builds on it).
+// (schema.md 4.6 operation_keys). Event writes are queued on the device first (step 3.5,
+// offline/console-sync.ts); a failure says the database error code so the queue can tell a
+// refusal from a race with its own earlier try.
 
-export type ConsoleResult = { ok: true } | { ok: false; error: string };
+export type ConsoleResult = { ok: true } | { ok: false; error: string; code?: string };
 
 const id = z.guid();
 const key = z.guid();
@@ -33,8 +35,8 @@ function done(matchId: string): ConsoleResult {
   return { ok: true };
 }
 
-function failed(error: { code?: string; message: string }): ConsoleResult {
-  return { ok: false, error: dbMessage(error) };
+function failed(error: { code?: string; message: string }): ConsoleResult & { ok: false } {
+  return { ok: false, error: dbMessage(error), code: error.code };
 }
 
 const bad: ConsoleResult = { ok: false, error: GENERIC_ERROR };
@@ -151,12 +153,12 @@ export async function recordEvent(
   teamId: string,
   event: EventInput,
   operationKey: string,
-): Promise<ConsoleResult> {
+): Promise<ConsoleResult & { eventId?: string }> {
   const parsed = eventSchema.safeParse(event);
   if (![matchId, teamId].every((value) => id.safeParse(value).success)) return bad;
   if (!parsed.success || !key.safeParse(operationKey).success) return bad;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("record_event", {
+  const { data, error } = await supabase.rpc("record_event", {
     p_match_id: matchId,
     p_team_id: teamId,
     p_type: parsed.data.type,
@@ -166,7 +168,8 @@ export async function recordEvent(
     p_operation_key: operationKey,
   });
   if (error) return failed(error);
-  return done(matchId);
+  const eventId = (data as { event_id?: string } | null)?.event_id;
+  return { ...done(matchId), eventId };
 }
 
 export async function updateEvent(

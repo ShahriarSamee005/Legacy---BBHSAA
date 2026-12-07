@@ -63,7 +63,19 @@ import {
   FinishedSample,
   FullTimeSample,
   JerseySheetSamples,
+  QueuedTimelineSample,
+  SaveStatusSamples,
 } from "./match-samples";
+import {
+  AwardRowSamples,
+  LineupListSample,
+  LiveBadgeSamples,
+  MatchCardSamples,
+  MatchTimelineSample,
+  ScoreboardSamples,
+  TabLinksSample,
+  TournamentTileSamples,
+} from "./public-match-samples";
 import {
   FixturesStepSample,
   PublishStepSamples,
@@ -985,6 +997,37 @@ export default function DesignPage() {
         </Sample>
       </Section>
 
+      <Section title="Public match pages">
+        <p className="text-text-muted">
+          Step 3.6 (design.md 10.5, 11.1): tournaments, match pages and the home dashboard. Sample
+          data: the links lead nowhere.
+        </p>
+        <Sample label="MatchCard · scheduled (with a context line), live, won on penalties, cancelled, TBD without a date">
+          <MatchCardSamples />
+        </Sample>
+        <Sample label="LiveBadge · plain · with the minute">
+          <LiveBadgeSamples />
+        </Sample>
+        <Sample label="Scoreboard · live, won on penalties, scheduled with a TBD side">
+          <ScoreboardSamples />
+        </Sample>
+        <Sample label="MatchTimeline · goal with assist, yellow card, an own goal each way (shown for the team it counts for)">
+          <MatchTimelineSample />
+        </Sample>
+        <Sample label="LineupList · starters, subs, event icons, a sub who didn't come on">
+          <LineupListSample />
+        </Sample>
+        <Sample label="AwardRow · Man of the Match, Best Defender">
+          <AwardRowSamples />
+        </Sample>
+        <Sample label="TabLinks · URL tabs (sticky on the real pages)">
+          <TabLinksSample />
+        </Sample>
+        <Sample label="TournamentTile · live with dates, upcoming without">
+          <TournamentTileSamples />
+        </Sample>
+      </Section>
+
       <Section title="Match console">
         <p className="text-text-muted">
           Step 3.4 (appflow.md 8, design.md 10.7): the admin match console. Sample data: saving
@@ -1001,6 +1044,12 @@ export default function DesignPage() {
         </Sample>
         <Sample label="EventTimeline · goal with assist, yellow card, own goal (tap to edit)">
           <EventTimelineSample />
+        </Sample>
+        <Sample label="SaveStatus · Saving… · Saved ✓ · Pending sync (count) · Failed — Retry · OfflineBar (step 3.5)">
+          <SaveStatusSamples />
+        </Sample>
+        <Sample label="EventTimeline with queued writes · a goal waiting to save, a refused red card, a delete waiting to save (step 3.5)">
+          <QueuedTimelineSample />
         </Sample>
         <Sample label="FullTimeChecklist · a level knockout match: needs penalties and both awards">
           <FullTimeSample />

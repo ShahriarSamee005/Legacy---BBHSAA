@@ -6,7 +6,9 @@ import { EventTimeline } from "@/features/matches/event-timeline";
 import { FinishedSummary } from "@/features/matches/finished-summary";
 import { FullTimeChecklist } from "@/features/matches/full-time-checklist";
 import { JerseySheetInput } from "@/features/matches/jersey-sheet-input";
+import { applyPending, type QueueEntry } from "@/features/matches/offline/operations";
 import type { ConsoleMatch, ConsoleTeam, LineupLine } from "@/features/matches/queries";
+import { OfflineBar, SaveStatus } from "@/features/matches/save-status";
 import type { SquadPlayer } from "@/lib/validations/match";
 
 // Match console samples for /dev/design (step 3.4). Sample data only: saving fails here (you
@@ -193,11 +195,68 @@ export function JerseySheetSamples() {
 }
 
 export function EventPadSample() {
-  return <EventPad match={LIVE} home={home} away={away} offset={0} />;
+  return (
+    <EventPad
+      match={LIVE}
+      home={home}
+      away={away}
+      offset={0}
+      events={applyPending(LIVE.events, [])}
+    />
+  );
 }
 
 export function EventTimelineSample() {
   return <EventTimeline match={LIVE} editable />;
+}
+
+const entry = (n: number, fields: Partial<QueueEntry> & Pick<QueueEntry, "kind">): QueueEntry =>
+  ({
+    key: id(400 + n),
+    matchId: LIVE.id,
+    createdAt: `2026-12-20T09:3${n}:00.000Z`,
+    attempts: 0,
+    status: "pending",
+    error: null,
+    createdEventId: null,
+    savedAt: null,
+    ...fields,
+  }) as QueueEntry;
+
+/** Queued writes (step 3.5): a goal waiting to save, a refused card, a delete waiting to save. */
+const QUEUED = applyPending(LIVE.events, [
+  entry(1, {
+    kind: "record_event",
+    teamId: away.id,
+    event: { type: "goal", personId: owlsSquad[2]!.personId, assistPersonId: null, minute: 26 },
+  }),
+  entry(2, {
+    kind: "record_event",
+    teamId: home.id,
+    status: "failed",
+    attempts: 1,
+    error: "The match isn't live.",
+    event: { type: "red_card", personId: bbuSquad[1]!.personId, assistPersonId: null, minute: 28 },
+  }),
+  entry(3, { kind: "delete_event", eventId: id(302) }),
+]);
+
+export function QueuedTimelineSample() {
+  return <EventTimeline match={LIVE} editable events={QUEUED} />;
+}
+
+export function SaveStatusSamples() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <SaveStatus state={{ kind: "saving" }} />
+        <SaveStatus state={{ kind: "saved" }} />
+        <SaveStatus state={{ kind: "pending", count: 3 }} onSendNow={noop} />
+        <SaveStatus state={{ kind: "failed", count: 1 }} onRetry={noop} />
+      </div>
+      <OfflineBar visible />
+    </div>
+  );
 }
 
 export function FullTimeSample() {

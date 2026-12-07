@@ -1,9 +1,9 @@
 "use client";
 
-import { Flag, Info, Loader2, Play } from "lucide-react";
+import { Flag, Info, Loader2, Play, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { stepHref } from "@/lib/validations/tournament";
@@ -15,38 +15,73 @@ import { EventTimeline } from "./event-timeline";
 import { FinishedSummary } from "./finished-summary";
 import { FullTimeChecklist } from "./full-time-checklist";
 import { JerseySheetInput } from "./jersey-sheet-input";
+import {
+  directWrites,
+  pruneSaved,
+  startConsoleSync,
+  useConsoleSync,
+  useDisplayEvents,
+} from "./offline/console-sync";
 import type { ConsoleMatch, ConsoleTeam } from "./queries";
 
 // The admin match console (appflow.md 8; design.md 10.7, 11.4; step 3.4). Full-screen, one body
 // per state: Scheduled (the two team sheets, then Start), Live (event pad and timeline, then End
 // match), Full time (the checklist; a screen, not a stored status: the match stays live until
 // it's confirmed), Finished (summary and Reopen). The full-time screen is kept in the URL
-// (?view=fulltime) so a refresh doesn't lose it.
+// (?view=fulltime) so a refresh doesn't lose it. Event writes go through the device queue
+// (offline/console-sync.ts, step 3.5); the header shows the save status.
+
+export const NO_ANSWER =
+  "No answer from the server (check the signal). Your entries are still here: tap Retry.";
 
 /**
- * Runs a console action with a fresh operation key for this tap (schema.md 4.6), shows its error,
- * and refreshes the page from the server afterwards.
+ * Runs an unqueued console action (team sheets, kickoff, full time, reopen) with a fresh
+ * operation key for this tap (schema.md 4.6), shows its error, and refreshes the page from the
+ * server afterwards. When the call gets no answer (offline, a dropped connection) `retry` sends
+ * it again with the same key, so it can't happen twice; the header's Failed — Retry does the
+ * same (step 3.5). The page is refreshed only after the server answered: a refresh with no
+ * connection would replace the console with the browser's offline page.
  */
 export function useConsoleAction() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState<(() => void) | null>(null);
 
-  function run<T extends ConsoleResult>(
+  function attempt<T extends ConsoleResult>(
     action: (operationKey: string) => Promise<T>,
+    operationKey: string,
     onOk?: (result: T & { ok: true }) => void,
   ) {
     setError(null);
-    const operationKey = crypto.randomUUID();
+    setRetry(null);
+    const again = () => attempt(action, operationKey, onOk);
     startTransition(async () => {
-      const result = await action(operationKey);
+      directWrites.begin();
+      let result: T;
+      try {
+        result = await action(operationKey);
+      } catch {
+        directWrites.end(again);
+        setError(NO_ANSWER);
+        setRetry(() => again);
+        return;
+      }
+      directWrites.end(null);
       if (!result.ok) setError(result.error);
       else onOk?.(result as T & { ok: true });
       router.refresh();
     });
   }
 
-  return { pending, error, setError, run };
+  function run<T extends ConsoleResult>(
+    action: (operationKey: string) => Promise<T>,
+    onOk?: (result: T & { ok: true }) => void,
+  ) {
+    attempt(action, crypto.randomUUID(), onOk);
+  }
+
+  return { pending, error, setError, retry, run };
 }
 
 /** A grey line of guidance in the console body. */
@@ -59,13 +94,43 @@ export function ConsoleNote({ children }: { children: ReactNode }) {
   );
 }
 
-export function ConsoleError({ error }: { error: string | null }) {
+export function ConsoleError({
+  error,
+  onRetry,
+}: {
+  error: string | null;
+  /** Shown as a Retry button when the last call got no answer (useConsoleAction's `retry`). */
+  onRetry?: (() => void) | null;
+}) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md border border-loss/40 bg-loss/10 px-4 py-3 text-[15px]">
-      {error}
-    </p>
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-md border border-loss/40 bg-loss/10 px-4 py-3 text-[15px]"
+    >
+      <p className="min-w-0 flex-1">{error}</p>
+      {onRetry && (
+        <Button type="button" variant="outline" onClick={onRetry}>
+          <RotateCcw aria-hidden />
+          Retry
+        </Button>
+      )}
+    </div>
   );
+}
+
+/**
+ * Runs the sync engine while the console is open (step 3.5): sends queued writes, refreshes the
+ * page after they land, and forgets saved entries once the page shows them.
+ */
+function useConsoleQueue(match: ConsoleMatch) {
+  const router = useRouter();
+  useEffect(() => startConsoleSync(() => router.refresh()), [router]);
+  const entries = useConsoleSync((sync) => sync.entries);
+  useEffect(() => {
+    if (entries.some((entry) => entry.status === "saved")) void pruneSaved(match.id, match.events);
+  }, [entries, match.id, match.events]);
+  return useConsoleSync((sync) => sync.online);
 }
 
 export function MatchConsole({ match }: { match: ConsoleMatch }) {
@@ -74,6 +139,7 @@ export function MatchConsole({ match }: { match: ConsoleMatch }) {
   const searchParams = useSearchParams();
   const [offset, setOffset] = useClockOffset(match.id);
   const fullTime = match.status === "live" && searchParams.get("view") === "fulltime";
+  const online = useConsoleQueue(match);
 
   const setView = (view: "fulltime" | null) =>
     router.replace(view ? `${pathname}?view=${view}` : pathname, { scroll: true });
@@ -85,6 +151,7 @@ export function MatchConsole({ match }: { match: ConsoleMatch }) {
         offset={offset}
         onOffsetChange={setOffset}
         backHref={stepHref(match.tournament.id, "fixtures")}
+        offline={!online}
       />
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-5 pb-16 sm:px-6">
         {match.status === "scheduled" && <ScheduledView match={match} />}
@@ -136,7 +203,7 @@ function SheetPanels({ match, teams }: { match: ConsoleMatch; teams: (ConsoleTea
 }
 
 function ScheduledView({ match }: { match: ConsoleMatch }) {
-  const { pending, error, run } = useConsoleAction();
+  const { pending, error, retry, run } = useConsoleAction();
   const draft = match.tournament.status === "draft";
   const ready = !draft && match.home?.sheetSaved === true && match.away?.sheetSaved === true;
 
@@ -158,7 +225,7 @@ function ScheduledView({ match }: { match: ConsoleMatch }) {
             ? "Both sheets are in. Start the match at kickoff."
             : "Start becomes available once both team sheets are saved."}
         </p>
-        <ConsoleError error={error} />
+        <ConsoleError error={error} onRetry={retry} />
         <Button
           type="button"
           size="lg"
@@ -182,11 +249,14 @@ function LiveView({
   offset: number;
   onEnd: () => void;
 }) {
+  const notice = useConsoleSync((sync) => sync.notice);
+  const events = useDisplayEvents(match.id, match.events);
   if (!match.home || !match.away) return null;
   return (
     <>
-      <EventPad match={match} home={match.home} away={match.away} offset={offset} />
-      <EventTimeline match={match} editable />
+      <ConsoleError error={notice} />
+      <EventPad match={match} home={match.home} away={match.away} offset={offset} events={events} />
+      <EventTimeline match={match} editable events={events} />
       <section className="flex flex-col gap-3 border-t border-border pt-5">
         <Button type="button" size="lg" variant="secondary" onClick={onEnd}>
           <Flag aria-hidden />

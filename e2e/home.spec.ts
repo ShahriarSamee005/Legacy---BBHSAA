@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("home (placeholder)", () => {
+test.describe("home dashboard", () => {
   test("loads with no console errors and no horizontal scroll at 360 px", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {
@@ -10,6 +10,10 @@ test.describe("home (placeholder)", () => {
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Legacy" })).toBeVisible();
+    // the dashboard sections (step 3.6); their content depends on the local data
+    await expect(
+      page.getByRole("region", { name: "Upcoming" }).or(page.getByText("No tournaments yet.")),
+    ).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

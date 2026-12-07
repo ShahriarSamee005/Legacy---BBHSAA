@@ -297,7 +297,7 @@ stateDiagram-v2
 - **Cancelled**: admin cancels a scheduled match (`cancel_match`, reason required).
 - **Reopen** is refused for a knockout match once the match its winner went to has left `scheduled`.
 
-**Built in step 3.4 (decided 2026-12-07).** The console opens from **Open console** on each fixture in the builder (Result once finished) and from **Today's matches** on `/admin`. It's full-screen at `/admin/matches/[id]`, outside the admin app shell. Every tap that writes sends a fresh **operation key** made on the device, so a double tap or a retry can't record anything twice (the offline queue is step 3.5). The full-time screen is kept in the URL (`?view=fulltime`), so a refresh doesn't lose it.
+**Built in step 3.4 (decided 2026-12-07).** The console opens from **Open console** on each fixture in the builder (Result once finished) and from **Today's matches** on `/admin`. It's full-screen at `/admin/matches/[id]`, outside the admin app shell. Every tap that writes sends a fresh **operation key** made on the device, so a double tap or a retry can't record anything twice. The full-time screen is kept in the URL (`?view=fulltime`), so a refresh doesn't lose it.
 
 ### 8b. Before kickoff: team sheets
 For **each team**:
@@ -328,7 +328,9 @@ Layout: score at the top, two team columns, big buttons.
 - The public match page updates live [M7].
 - Each column of the pad acts on **that team's players**: **Own goal** in a team's column means one of its players put it in his own net, so the other team scores.
 - The **match clock** pre-fills the minute (editable before saving, or left empty). Tapping the clock moves it by whole minutes on **this device only** (decided 2026-12-07); there's no extra time.
-- Save status is always visible (**Saved ✓ / Saving… / Offline, retrying**); built in step 3.5.
+- Save status is always visible in the header (`SaveStatus`, design.md 10.6: **Saving… / Saved ✓ / Pending sync / Failed — Retry**; step 3.5).
+- **Weak connection (step 3.5, decided 2026-12-07).** Goal, own goal, cards, Undo and event edits/deletes are **queued on the phone** (IndexedDB) and the sheet closes at once; the event shows in the timeline marked **Waiting to save** until the server has it. Queued writes are sent one at a time, oldest first, each with its own operation key, so a retry never records twice. With no answer they're tried again after 2, 4, 8, 16 s, then every 30 s, and at once when the phone comes back online, the console comes back into view or the admin taps **Pending sync**. A write the server refuses turns red (**Not saved** + the reason): tap it to **Try again** or **Discard**. A write that hasn't been sent yet can be taken back (Undo, or tap it → **Remove it** / **Cancel it**); one already on its way can't. The queue survives a refresh or a closed tab and is sent next time the console is open (any match's console sends the whole queue). The score in the header is always the server's. Opening or refreshing the console still needs a connection (no offline page cache).
+- **Other console writes** (team sheets, Same as last match, Start match, Confirm full time, Reopen) need the server's answer before the screen moves on, so they aren't queued: they show **Saving…**, and when one gets no answer the header shows **Failed — Retry** and the form keeps its entries; **Retry** (in the header or next to the message) sends it again with the **same** key.
 
 ### 8d. Full time
 1. **Score check**: shows the score calculated from events. If it doesn't match the paper, fix the events (the score can't be typed directly).
@@ -390,6 +392,13 @@ flowchart LR
 4. **Recent results**.
 5. **Top scorers** of the current or last tournament.
 6. Empty state (no tournaments yet): explain the app plus **Create your football ID**.
+
+**Built in step 3.6 (decided 2026-12-07)**, except Top scorers (step 4.3, with the leaderboards). Upcoming is the next 5 scheduled matches with a kickoff, grouped by Bangladesh day ("Today" for today); Recent results are the last 5 finished; each row says the tournament and round. Visitors also get **Create your football ID** (to `/login`) below the banner. The page listens for match changes only while a match is live or due today (Realtime, else polling; schema.md 9) and refreshes itself.
+
+**Public tournament and match pages (step 3.6, decided 2026-12-07).**
+- `/tournaments`: Live · Upcoming · Completed chips with counts (`?status=`), opening on the first that has a tournament; drafts never appear (not even for admins).
+- `/tournaments/[slug]`: tabs **Overview · Fixtures · Results · Teams** for now; **Standings** and **Leaderboards** join in step 4.3. Overview: Live now (if any), tournament awards (completed), the format (players a side, match length, squad size, points; each stage with its groups and teams), the teams. Fixtures = scheduled, live and cancelled matches; Results = finished ones, newest first. A draft's slug shows "We couldn't find this tournament."
+- `/matches/[id]`: Scoreboard, then tabs **Timeline · Lineups · Info** (`?tab=`). Info has the awards (finished), tournament, stage and round, kickoff, venue, match number and "Winner goes to". While the match is scheduled or live the page updates itself within seconds (Realtime); if Realtime is refused it says "this page refreshes every 15 seconds" and polls.
 
 ---
 
