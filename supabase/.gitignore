@@ -13,3 +13,5 @@ snippets/*
 !snippets/make-admin.sql
 !snippets/gate-3-setup.sql
 !snippets/gate-3-cleanup.sql
+!snippets/standings-sample-setup.sql
+!snippets/standings-sample-cleanup.sql

@@ -346,8 +346,13 @@ Built on **shadcn/ui** primitives (Button, Card, Tabs, Dialog, Sheet, DropdownMe
 | `FormGuide` | last 5 results as W/D/L pills |
 | `StandingsTable` | sticky team column; `# · Team · P · W · D · L · GD · Pts` (GF/GA hidden on mobile); team colour bar beside each name |
 | `Bracket` | custom SVG/CSS; horizontal scroll on mobile, rounds as columns, connectors in `--border`, winner path in `--primary` |
-| `LeaderboardList` | rank, avatar, name, team badge, value; top 3 as mini cards on desktop |
+| `LeaderboardList` | rank, avatar, name, team badge, value; top 3 as mini cards on desktop. Step 4.3: the top 3 are larger podium tiles from `lg` (rank, avatar 56, name, team, value) until the card is live; mini cards replace them in 4.4 (decided 2026-12-07). One list either way |
 | `EmptyState` | bird mark + one line + one action |
+
+Built in step 4.3 (decided 2026-12-07):
+- **`StandingsTable`**: rank and team columns stick while the numbers scroll; short names on phones, full names from `sm`; GD signed (+2); Pts in display type. Shared ranks shown as given (1, 1). Under each league stage, a muted line explains the tournament's tiebreaker order (`lib/utilities/standings.ts`).
+- **`Bracket`**: boxes of 188 × 80 px (status line, then home and away rows with badge, name and score, penalties in brackets); the winner bold, the loser muted. Each match sits next to the match its winner goes to (`lib/utilities/bracket.ts`); rounds are columns by `round_no` (missing: one after its latest feeder), titled by their shared label ("Semi-final 1/2" → "Semi-final") or "Round n". An empty slot reads "Winner of Semi-final 1" (from the link) or "TBD". Links are 1.5 px `--border`, 2 px `--primary` once the feeding match has a winner. The bracket scrolls sideways inside its own region; screen readers get each round as a headed list of match links.
+- Each tab has its own skeleton (`StandingsTableSkeleton`, `BracketSkeleton`, `LeaderboardSkeleton`).
 
 ### 10.5 Matches
 | Component | Notes |

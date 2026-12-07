@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, type ReactNode } from "react";
+import { cache, Suspense, type ReactNode } from "react";
 
 import { StripePattern } from "@/components/brand/stripe-pattern";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -9,18 +9,22 @@ import { TabLinks } from "@/components/shared/tab-links";
 import { TeamBadge } from "@/components/shared/team-badge";
 import { TeamColorBar } from "@/components/shared/team-color-bar";
 import { AwardIcon } from "@/components/brand/icons/football-icons";
+import { parseCategory } from "@/features/leaderboards/categories";
+import { LeaderboardsTab, LeaderboardsTabSkeleton } from "@/features/leaderboards/leaderboards-tab";
 import { MatchCard } from "@/features/matches/match-card";
 import type { MatchCardData } from "@/features/matches/public-queries";
 import { getPublicTournament, type PublicTournament } from "@/features/tournaments/public-queries";
+import { StandingsTab, StandingsTabSkeleton } from "@/features/tournaments/standings-tab";
 import { formatDateRange } from "@/features/tournaments/tournament-list-item";
 import { TournamentStatusBadge } from "@/features/tournaments/tournament-status-badge";
 import { TournamentLogo } from "@/features/tournaments/tournament-tile";
 import { groupByStage, type StageSection } from "@/lib/utilities/match-format";
 
-// /tournaments/[slug] (appflow.md 1; design.md 11.1; prd.md R10; step 3.6): hero header, then
-// sticky tabs Overview · Fixtures · Results · Teams (?tab=). Standings and Leaderboards join the
-// tabs in step 4.3, when the stats exist. Fixtures (scheduled, live and cancelled) and Results
-// (finished) are grouped by stage, then group or round. Drafts are a 404.
+// /tournaments/[slug] (appflow.md 1; design.md 11.1; prd.md R10; steps 3.6, 4.3): hero header,
+// then sticky tabs Overview · Fixtures · Results · Standings · Leaderboards · Teams (?tab=).
+// Fixtures (scheduled, live and cancelled) and Results (finished) are grouped by stage, then group
+// or round. Standings and Leaderboards read the stats views and stream in behind a skeleton; the
+// leaderboard category is ?category=. Drafts are a 404.
 
 const loadTournament = cache(getPublicTournament);
 
@@ -28,6 +32,8 @@ const TABS = [
   { value: "overview", label: "Overview" },
   { value: "fixtures", label: "Fixtures" },
   { value: "results", label: "Results" },
+  { value: "standings", label: "Standings" },
+  { value: "leaderboards", label: "Leaderboards" },
   { value: "teams", label: "Teams" },
 ] as const;
 type Tab = (typeof TABS)[number]["value"];
@@ -265,6 +271,7 @@ export default async function TournamentPage({
   const tournament = await loadTournament(slug);
   if (!tournament) notFound();
   const tab: Tab = TABS.find((candidate) => candidate.value === query.tab)?.value ?? "overview";
+  const category = parseCategory(query.category);
 
   const fixtures = tournament.matches.filter((match) => match.status !== "finished");
   const results = tournament.matches.filter((match) => match.status === "finished");
@@ -305,6 +312,16 @@ export default async function TournamentPage({
           ) : (
             <StageSections sections={groupByStage(results, { newestFirst: true })} />
           ))}
+        {tab === "standings" && (
+          <Suspense key="standings" fallback={<StandingsTabSkeleton />}>
+            <StandingsTab tournament={tournament} />
+          </Suspense>
+        )}
+        {tab === "leaderboards" && (
+          <Suspense key="leaderboards" fallback={<LeaderboardsTabSkeleton category={category} />}>
+            <LeaderboardsTab tournamentId={tournament.id} category={category} />
+          </Suspense>
+        )}
         {tab === "teams" && <TeamGrid tournament={tournament} />}
       </div>
     </div>

@@ -122,10 +122,14 @@ export type PublicTournament = PublicTournamentSummary & {
   squadSize: number;
   matchMinutes: number;
   points: { win: number; draw: number; loss: number };
+  /** The tournament's tiebreaker order (schema.md 4.3), as stored; only explained, never applied. */
+  tiebreakers: unknown;
   stages: PublicStage[];
   /** Entered teams, by name. */
   teams: MatchTeam[];
   matches: MatchCardData[];
+  /** Knockout links by match id: where each winner goes (the bracket, step 4.3). */
+  nextMatches: Record<string, { matchId: string; side: "home" | "away" }>;
   awards: TournamentAward[];
 };
 
@@ -160,7 +164,7 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
   const { data: row, error } = await supabase
     .from("tournaments")
     .select(
-      `${SUMMARY_SELECT}, players_on_field, squad_size, match_minutes, points_win, points_draw, points_loss`,
+      `${SUMMARY_SELECT}, players_on_field, squad_size, match_minutes, points_win, points_draw, points_loss, tiebreakers`,
     )
     .eq("slug", slug)
     .neq("status", "draft")
@@ -172,6 +176,7 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
         points_win: number;
         points_draw: number;
         points_loss: number;
+        tiebreakers: unknown;
       })[]
     >()
     .maybeSingle();
@@ -201,10 +206,15 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
       >(),
     supabase
       .from("matches")
-      .select(MATCH_CARD_SELECT)
+      .select(`${MATCH_CARD_SELECT}, next_match_id, next_match_side`)
       .eq("tournament_id", row.id)
       .order("kickoff_at", { nullsFirst: false })
-      .returns<MatchCardRow[]>(),
+      .returns<
+        (MatchCardRow & {
+          next_match_id: string | null;
+          next_match_side: "home" | "away" | null;
+        })[]
+      >(),
     supabase
       .from("tournament_awards")
       .select("award, person_id, note, person:people(full_name)")
@@ -229,6 +239,7 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
     squadSize: row.squad_size,
     matchMinutes: row.match_minutes,
     points: { win: row.points_win, draw: row.points_draw, loss: row.points_loss },
+    tiebreakers: row.tiebreakers,
     stages: (stages.data ?? []).map((stage) => ({
       id: stage.id,
       name: stage.name,
@@ -249,6 +260,13 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
       const card = toMatchCard(match);
       return card ? [card] : [];
     }),
+    nextMatches: Object.fromEntries(
+      (matches.data ?? []).flatMap((match) =>
+        match.next_match_id && match.next_match_side
+          ? [[match.id, { matchId: match.next_match_id, side: match.next_match_side }]]
+          : [],
+      ),
+    ),
     awards: (awards.data ?? [])
       .map((award) => ({
         award: award.award,
@@ -259,4 +277,57 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
       }))
       .sort((a, b) => a.label.localeCompare(b.label)),
   };
+}
+
+export type StandingsRow = {
+  groupId: string;
+  teamId: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDiff: number;
+  points: number;
+  /** Shared by teams still level after every tiebreaker (1, 2, 2, 4). */
+  rank: number;
+};
+
+/**
+ * Every group table of a tournament (prd.md R6; schema.md 5 `v_standings`; step 4.3), by group,
+ * each in the database's order (`sort_order`). Ranking and every tiebreaker, head-to-head
+ * included, happen in the database; the app never re-sorts.
+ */
+export async function getStandings(tournamentId: string): Promise<Map<string, StandingsRow[]>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("v_standings")
+    .select(
+      "group_id, team_id, played, won, drawn, lost, goals_for, goals_against, goal_diff, points, rank, sort_order",
+    )
+    .eq("tournament_id", tournamentId)
+    .order("group_id")
+    .order("sort_order");
+  if (error) throw new Error(`Couldn't load the standings: ${error.message}`);
+  const groups = new Map<string, StandingsRow[]>();
+  for (const row of data ?? []) {
+    if (!row.team_id) continue;
+    const list = groups.get(row.group_id) ?? [];
+    list.push({
+      groupId: row.group_id,
+      teamId: row.team_id,
+      played: row.played ?? 0,
+      won: row.won ?? 0,
+      drawn: row.drawn ?? 0,
+      lost: row.lost ?? 0,
+      goalsFor: row.goals_for ?? 0,
+      goalsAgainst: row.goals_against ?? 0,
+      goalDiff: row.goal_diff ?? 0,
+      points: row.points ?? 0,
+      rank: row.rank ?? list.length + 1,
+    });
+    groups.set(row.group_id, list);
+  }
+  return groups;
 }

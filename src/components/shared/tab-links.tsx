@@ -1,10 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
 // Underline tabs kept in the URL (?tab=), as on the tournament and match pages (design.md 11.1
 // "sticky scrollable tabs"; step 3.6). They stick under the top nav (64 px from `md`) and scroll
 // sideways when they don't fit. Links, so each tab is shareable and works without JavaScript.
+// When the active tab is off-screen in the strip (e.g. "Leaderboards" at 360 px), the strip
+// scrolls sideways to show it. Only the strip moves, never the page (step 4.3).
 
 export type TabLink = { value: string; label: string; href: string };
 
@@ -19,6 +24,19 @@ export function TabLinks({
   active: string;
   className?: string;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = strip.current;
+    const tab = container?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!container || !tab) return;
+    const box = container.getBoundingClientRect();
+    const rect = tab.getBoundingClientRect();
+    if (rect.left >= box.left && rect.right <= box.right) return;
+    const centre = rect.left - box.left + container.scrollLeft - (box.width - rect.width) / 2;
+    container.scrollLeft = Math.max(0, centre);
+  }, [active]);
+
   return (
     <nav
       aria-label={label}
@@ -27,7 +45,7 @@ export function TabLinks({
         className,
       )}
     >
-      <div className="page-container flex [scrollbar-width:none] gap-1 overflow-x-auto">
+      <div ref={strip} className="page-container flex [scrollbar-width:none] gap-1 overflow-x-auto">
         {tabs.map((tab) => {
           const current = tab.value === active;
           return (
