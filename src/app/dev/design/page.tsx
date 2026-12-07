@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { BirdMark } from "@/components/brand/bird-mark";
 import { Crest } from "@/components/brand/crest";
@@ -92,6 +92,11 @@ import {
   TablesSkeletonSamples,
   TopScorersSample,
 } from "./standings-samples";
+import {
+  RatingPreviewSample,
+  RatingSettingsEmptySample,
+  RatingSettingsFormSample,
+} from "./settings-samples";
 import {
   FixturesStepSample,
   PublishStepSamples,
@@ -514,26 +519,32 @@ export default function DesignPage() {
           design.md 11.5 (step 2.8). A tapped chip turns active at once while the URL changes; this
           gallery doesn&apos;t read the URL, so the chip goes back once the page has reloaded.
         </p>
+        {/* FilterChips reads the URL (useSearchParams): a static page needs a Suspense boundary
+            around it, or the production build stops (ENABLE_DEV_DESIGN=1, as CI's e2e job builds) */}
         <Sample label="FilterChips with toggle (positions on /players)">
-          <FilterChips
-            name="sample-position"
-            label="Sample position"
-            toggle
-            value={null}
-            options={["GK", "DEF", "MID", "FWD"].map((p) => ({ value: p, label: p }))}
-          />
+          <Suspense fallback={null}>
+            <FilterChips
+              name="sample-position"
+              label="Sample position"
+              toggle
+              value={null}
+              options={["GK", "DEF", "MID", "FWD"].map((p) => ({ value: p, label: p }))}
+            />
+          </Suspense>
         </Sample>
         <Sample label="FilterChips with an All option (status on /admin/teams)">
-          <FilterChips
-            name="sample-status"
-            label="Sample status"
-            value={null}
-            options={[
-              { value: null, label: "All" },
-              { value: "pending", label: "Pending" },
-              { value: "active", label: "Active" },
-            ]}
-          />
+          <Suspense fallback={null}>
+            <FilterChips
+              name="sample-status"
+              label="Sample status"
+              value={null}
+              options={[
+                { value: null, label: "All" },
+                { value: "pending", label: "Pending" },
+                { value: "active", label: "Active" },
+              ]}
+            />
+          </Suspense>
         </Sample>
         <Sample label="PageHeader with six actions wraps at 360 px (like /me)">
           <PageHeader
@@ -771,6 +782,22 @@ export default function DesignPage() {
         </Sample>
         <Sample label="No matches yet">
           <StatsEmptySample />
+        </Sample>
+      </Section>
+
+      <Section title="Rating settings">
+        <p className="text-text-muted">
+          design.md 11.4 (step 4.6): the /admin/settings form and its live preview. Sample players;
+          saving from here is refused (not an admin).
+        </p>
+        <Sample label="RatingPreview: the stored rating as 'was …', a NEW player">
+          <RatingPreviewSample />
+        </Sample>
+        <Sample label="RatingSettingsForm: change a weight to see the preview move; an invalid value shows its reason">
+          <RatingSettingsFormSample />
+        </Sample>
+        <Sample label="No rated players yet">
+          <RatingSettingsEmptySample />
         </Sample>
       </Section>
 

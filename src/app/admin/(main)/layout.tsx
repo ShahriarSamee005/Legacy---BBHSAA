@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin/tournaments", label: "Tournaments" },
   { href: "/admin/people", label: "People" },
   { href: "/admin/blocked", label: "Blocked emails" },
+  { href: "/admin/settings", label: "Settings" },
 ] as const;
 
 // The admin pages with the app shell and the admin tabs (design.md 11.4). The admin check runs in

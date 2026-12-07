@@ -54,7 +54,7 @@ ADMIN
 /admin/reports                     Profile reports + moderation actions
 /admin/blocked                     Blocked emails (view, unblock)
 /admin/admins                      Grant / remove admin
-/admin/settings                    Rating weights
+/admin/settings                    Rating weights (step 4.6: save → every rating recalculated)
 
 LEGAL (public, static; needed by the Facebook app before going live)
 /privacy                           Privacy policy

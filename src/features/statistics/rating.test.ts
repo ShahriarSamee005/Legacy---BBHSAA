@@ -4,9 +4,12 @@ import {
   DEFAULT_RATING_WEIGHTS,
   type MatchLine,
   matchPoints,
+  parseWeightFields,
   ratePlayer,
   ratingFromTotals,
   roundHalfAwayFromZero,
+  weightsFromJson,
+  weightsToFields,
 } from "./rating";
 
 /** A starter who did nothing else: 2 points. */
@@ -132,5 +135,53 @@ describe("ratePlayer: the pgTAP 053 hand sheet", () => {
     expect(ratePlayer(hm)).toEqual({ appearances: 2, totalPoints: 5, rating: null });
     expect(ratePlayer(ad)).toEqual({ appearances: 3, totalPoints: 25, rating: 63 });
     expect(ratePlayer(am)).toEqual({ appearances: 3, totalPoints: 12, rating: 56 });
+  });
+});
+
+describe("editing the weights (step 4.6)", () => {
+  it("round-trips the starting weights through the form", () => {
+    const parsed = parseWeightFields(weightsToFields(DEFAULT_RATING_WEIGHTS));
+    expect(parsed).toEqual({ ok: true, weights: DEFAULT_RATING_WEIGHTS });
+  });
+
+  it("reads the stored jsonb, and refuses an incomplete set", () => {
+    expect(weightsFromJson(JSON.parse(JSON.stringify(DEFAULT_RATING_WEIGHTS)))).toEqual(
+      DEFAULT_RATING_WEIGHTS,
+    );
+    const missing: Partial<typeof DEFAULT_RATING_WEIGHTS> = { ...DEFAULT_RATING_WEIGHTS };
+    delete missing.red;
+    expect(weightsFromJson(missing)).toBeNull();
+    expect(weightsFromJson(null)).toBeNull();
+  });
+
+  it("gives the same reasons as the database check", () => {
+    const fields = weightsToFields(DEFAULT_RATING_WEIGHTS);
+    const result = parseWeightFields({
+      ...fields,
+      "goal.MID": "five",
+      saves_per_point: "0",
+      min_apps: "2.5",
+      confidence_k: "-1",
+      floor: "100",
+      start: "",
+    });
+    expect(result).toEqual({
+      ok: false,
+      errors: {
+        start: "Enter a number.",
+        "goal.MID": "Enter a number.",
+        saves_per_point: "A whole number, 1 or more.",
+        min_apps: "A whole number, 1 or more.",
+        confidence_k: "0 or more.",
+        floor: "The floor can't be above the cap.",
+      },
+    });
+  });
+
+  it("accepts negative card weights and decimals where allowed", () => {
+    const fields = weightsToFields(DEFAULT_RATING_WEIGHTS);
+    const result = parseWeightFields({ ...fields, yellow: "-1.5", scale: "3.5" });
+    expect(result.ok && result.weights.yellow).toBe(-1.5);
+    expect(result.ok && result.weights.scale).toBe(3.5);
   });
 });
