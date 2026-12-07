@@ -100,6 +100,7 @@ export default async function AdminPeoplePage({ searchParams }: PageProps<"/admi
                       person.id === myPersonId ? undefined : `/admin/people/${person.id}/edit`
                     }
                     mergeHref={`/admin/people/merge?drop=${person.id}`}
+                    historyHref={`/admin/audit?person=${person.id}`}
                   />
                 </li>
               ))}

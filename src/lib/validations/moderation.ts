@@ -57,3 +57,8 @@ export const reportSchema = z.object({
 
 /** design.md 11.4: merging needs typed confirmation, like delete. */
 export const MERGE_CONFIRM_WORD = "MERGE";
+
+// Admins (schema.md 6 admin_set_admin, step 5.4)
+
+/** An accounts.id (auth user id); any 8-4-4-4-12 id, like personIdSchema. */
+export const accountIdSchema = z.guid();

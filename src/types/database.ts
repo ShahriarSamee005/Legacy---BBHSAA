@@ -1064,6 +1064,11 @@ isOneToOne: false
             "add_unclaimed_player":
 { Args: { "p_batch_year": number,"p_full_name": string,"p_jersey_number": number,"p_position": Database["public"]['Enums']["football_position"],"p_team_id": string }; Returns: string
                            },
+"admin_audit_entries":
+{ Args: { "p_actor_id"?: string,"p_before_id"?: number,"p_match_id"?: string,"p_page_size"?: number,"p_person_id"?: string }; Returns: {
+              "action": string,"actor": string,"actor_email": string,"actor_name": string,"after": Json,"before": Json,"created_at": string,"id": number,"reason": string,"row_id": string,"table_name": string
+            }[]
+                           },
 "admin_blocked_list":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_at": string,"blocked_by_name": string,"email": string,"person_deleted": boolean,"person_id": string,"person_name": string,"reason": string
@@ -1083,6 +1088,9 @@ isOneToOne: false
                            },
 "admin_remove_photo":
 { Args: { "p_person_id": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_set_admin":
+{ Args: { "p_account_id": string,"p_is_admin": boolean,"p_reason": string }; Returns: undefined
                            },
 "admin_unblock_email":
 { Args: { "p_email": string,"p_reason": string }; Returns: undefined

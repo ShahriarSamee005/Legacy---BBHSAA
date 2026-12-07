@@ -49,6 +49,7 @@ import { TournamentStatusBadge } from "@/features/tournaments/tournament-status-
 import { TournamentStepper } from "@/features/tournaments/tournament-stepper";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
+import { AdminListSamples, AuditLogSamples } from "./audit-samples";
 import { ClaimReviewSamples, ClaimSearchSample, ClaimStatusCardSamples } from "./claim-samples";
 import { CompletionStepSamples, PlayerAwardsSamples } from "./completion-samples";
 import {
@@ -1019,6 +1020,19 @@ export default function DesignPage() {
           <div>
             <UnblockButton email="fake@example.com" hadDeletedProfile />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Admins and the log">
+        <p className="text-text-muted">
+          Step 5.4 (appflow.md 13f, design.md 11.4). Sample data: Remove and Grant answer &ldquo;Not
+          available here&rdquo;; the filters open the real log.
+        </p>
+        <Sample label="AdminList · you, another admin, a blocked admin; Grant admin">
+          <AdminListSamples />
+        </Sample>
+        <Sample label="AuditLog · person filter, reopen, merge, admin grant, a system write">
+          <AuditLogSamples />
         </Sample>
       </Section>
 

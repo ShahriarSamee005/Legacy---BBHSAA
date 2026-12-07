@@ -55,7 +55,8 @@ ADMIN
 /admin/matches/[id]                Match console: team sheets → live → full time
 /admin/reports                     Profile reports + moderation actions
 /admin/blocked                     Blocked emails (view, unblock)
-/admin/admins                      Grant / remove admin
+/admin/admins                      Grant / remove admin (step 5.4)
+/admin/audit                       The audit log: filter by admin, match or person (step 5.4)
 /admin/settings                    Rating weights (step 4.6: save → every rating recalculated)
 
 LEGAL (public, static; needed by the Facebook app before going live)
@@ -477,3 +478,7 @@ flowchart TD
 - **Edit** (`/admin/people` row menu → `/admin/people/[id]/edit`): full name, nickname, batch, position and bio (when the person has a football ID), phone (admins see it), and a **reason**; **Save** returns to `/admin/people` with "Saved". Not on the admin's own row (he uses `/me`). Photos stay a moderation action.
 - **Merge** (row menu → `/admin/people/merge?drop={id}`): the person from the row is one side; the admin searches for the other (`PersonSearch`, deleted people never shown). The two show side by side (photo, name, batch, position, claimed by, current team, apps); the admin picks **which one to keep** (the claimed one is suggested; with neither claimed, the one with more match history). Below: **what moves** (sheet lines, events, awards, teams, reports …; "his login moves to the kept profile" when it does) and **what is kept** (the kept profile's details; empty nickname, batch or phone filled from the other; the other's photo is deleted). Blockers show in red and disable the button: both claimed ("unlink one first"), on a sheet of the same match, or in two different squads right now ("remove one from his team first"). **Merge** needs a reason and typing `MERGE`; afterwards the kept profile opens (`/players/{id}`, or `/admin/people` for a person without a football ID) and the dropped one is gone everywhere.
 - Merging is how a player who created a second ID while his claim was pending ends up with one profile (section 2).
+
+### 13f. Admins and the audit log (step 5.4, decided 2026-12-07)
+- **Admins** (`/admin/admins`): the current admins (name, login email, "Blocked" when the account is) with **Remove admin**; **Grant admin** searches claimed profiles by name (`PersonSearch`, claimed only) and shows the login email before confirming. Both need a **reason**. Removing the last active admin is refused; removing yourself warns that you lose access right away, then sends you to `/me`. A new admin sees Admin in the menu on his next page load.
+- **Log** (`/admin/audit`): newest first, 50 at a time with **Older entries**. Each entry: a readable action ("Reopened match"), the admin (or player) who did it, the time (Bangladesh), the reason, a link to what it's about (a match opens its console, a person his profile, a team its page, a tournament its builder) and the before/after details folded away. Filters in the URL: **Admin** (a select of today's admins, plus the chosen account if it no longer is one), and **Match** / **Person**, reached from **History** in the `/admin/people` row menu and on the match console's finished summary; an active match or person filter shows its name with **Clear**.

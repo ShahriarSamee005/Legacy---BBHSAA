@@ -1,5 +1,6 @@
 -- Make an account an admin (plan.md 0.7 / 1.8: the first admins are seeded by hand).
--- Granting and removing admin from the app arrives in step 5.4 (/admin/admins, admin_set_admin).
+-- After the first admin exists, grant and remove admin in the app instead: /admin/admins (step 5.4,
+-- admin_set_admin, with a reason in the audit log). This snippet is for the very first one.
 --
 -- 1. The person signs in to the app once (so their accounts row exists).
 -- 2. Replace the email below with theirs. Don't commit real emails.
@@ -14,7 +15,7 @@
 
 update public.accounts
 set is_admin = true
-where lower(email) = lower('ahmedjarif468@gmail.com')
+where lower(email) = lower('first.admin@example.com')
 returning id, email, is_admin;
 
 -- Check who is an admin:

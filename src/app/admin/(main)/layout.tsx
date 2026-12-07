@@ -11,6 +11,8 @@ const TABS = [
   { href: "/admin/people", label: "People" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/blocked", label: "Blocked emails" },
+  { href: "/admin/admins", label: "Admins" },
+  { href: "/admin/audit", label: "Log" },
   { href: "/admin/settings", label: "Settings" },
 ] as const;
 

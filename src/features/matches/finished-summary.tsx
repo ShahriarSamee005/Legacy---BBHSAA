@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, RotateCcw, Trophy } from "lucide-react";
+import { History, Loader2, RotateCcw, Trophy } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -177,6 +178,13 @@ export function FinishedSummary({ match }: { match: ConsoleMatch }) {
             Found a mistake? Reopen the match, correct it, and confirm full time again.
           </p>
         )}
+        <Link
+          href={`/admin/audit?match=${match.id}`}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-medium text-primary hover:underline"
+        >
+          <History aria-hidden className="size-4" strokeWidth={1.75} />
+          History
+        </Link>
         <ConsoleError error={open ? null : error} onRetry={open ? null : retry} />
         <Button
           type="button"

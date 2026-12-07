@@ -3,6 +3,7 @@
 import {
   CircleCheck,
   GitMerge,
+  History,
   ImageOff,
   Link2Off,
   MoreVertical,
@@ -61,6 +62,7 @@ export function ModerationActions({
   layout = "menu",
   editHref,
   mergeHref,
+  historyHref,
 }: {
   person: ModeratedPerson;
   layout?: "menu" | "buttons";
@@ -68,6 +70,8 @@ export function ModerationActions({
   editHref?: string;
   /** Row menu only: /admin/people/merge?drop=[id]. */
   mergeHref?: string;
+  /** Row menu only: /admin/audit?person=[id] (step 5.4). */
+  historyHref?: string;
 }) {
   const [action, setAction] = useState<Action | null>(null);
   const router = useRouter();
@@ -271,9 +275,17 @@ export function ModerationActions({
               </Link>
             </DropdownMenuItem>
           )}
+          {historyHref && (
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href={historyHref}>
+                <History aria-hidden strokeWidth={1.75} />
+                History
+              </Link>
+            </DropdownMenuItem>
+          )}
           {items.length > 0 && (
             <>
-              {(editHref || mergeHref) && <DropdownMenuSeparator />}
+              {(editHref || mergeHref || historyHref) && <DropdownMenuSeparator />}
               <DropdownMenuLabel>Moderate</DropdownMenuLabel>
               <DropdownMenuSeparator />
             </>
