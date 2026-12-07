@@ -419,6 +419,13 @@ Built in step 3.6 (decided 2026-12-07):
 - Own profile overflow: **Edit**, **Change card photo**, **Leave team**. Others (logged in): **Report profile**.
 - Desktop: two columns, card always visible on the right.
 
+Built in step 4.2 (decided 2026-12-07; flow in appflow.md 9 and 10):
+- **`FormGuide`**: up to 5 square pills, **latest first** (left), each with its letter. W and L are filled `--win` / `--loss` (navy letter in dark mode, white in light, both ≥ 4.5:1); D is a `--draw` outline on a 15% `--draw` tint (neither white nor navy reaches 4.5:1 on light `--draw`). The group's label reads "Form, latest first: Win, Draw, …".
+- **`StatGrid`**: `StatTile`s for the `prd.md` P2 stats in its order (appearances, starts, goals, assists, clean sheets, saves, MOM, Best Defender, yellow cards, red cards); 2 columns on phones, 4 from `lg`. Icons from section 6 (shirt, ball, boot, shield, glove, star, award; starts use lucide `CirclePlay`; cards are the yellow/red rectangles).
+- **By tournament**: native `<details>` rows (name, season, "N apps · G goals · A assists" in the summary); open, the same stats as a compact list (one column on phones, two from `sm`) and a **Tournament page** link. A name that already contains the season ("Alumni Cup 2026") doesn't repeat it.
+- **Recent matches**: rows with the result pill, "v" + opponent badge and name (short name on phones), the score from the player's team's side, a line with tournament · round · date, and what he did as small chips (goals, assists, own goal, cards, clean sheet, saves, MOM, Best Defender; "Started" / "Came on" when nothing else).
+- **Team page Record**: `StatTile`s for Tournaments and Played (two per row on phones), then Won, Drawn and Lost (three per row, each with its result pill as the icon; all five in one row from `sm`), the `FormGuide`, then the last 5 `MatchCard`s.
+
 **Owner `/owners/[id]`**: avatar, name, "Owner of N teams"; a section per team (badge, name, squad avatars); link to his player profile if he plays.
 
 ### 11.2 Auth and account

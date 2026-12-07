@@ -77,6 +77,14 @@ import {
   TournamentTileSamples,
 } from "./public-match-samples";
 import {
+  FormGuideSamples,
+  RecentMatchesSample,
+  StatGridSample,
+  StatsEmptySample,
+  StatTileSamples,
+  TournamentStatsSample,
+} from "./stats-samples";
+import {
   FixturesStepSample,
   PublishStepSamples,
   StagesStepSample,
@@ -730,6 +738,31 @@ export default function DesignPage() {
         </Sample>
         <Sample label="Free agent with no history">
           <PlayerTeams headingId="sample-teams-2" headingLevel={3} current={null} previous={[]} />
+        </Sample>
+      </Section>
+
+      <Section title="Player stats">
+        <p className="text-text-muted">
+          design.md 10.4, 11.1 (step 4.2): the profile&apos;s stats and the team page Record. Sample
+          data; links lead nowhere.
+        </p>
+        <Sample label="StatTile: stat icon, card rectangle, result pill, trophy">
+          <StatTileSamples />
+        </Sample>
+        <Sample label="StatGrid: career stats (prd.md P2), 2 columns on phones, 4 from lg">
+          <StatGridSample />
+        </Sample>
+        <Sample label="FormGuide: five results, latest first / two results">
+          <FormGuideSamples />
+        </Sample>
+        <Sample label="By tournament: closed rows; open one to see the list and the link">
+          <TournamentStatsSample />
+        </Sample>
+        <Sample label="Recent matches: a final won on penalties (D), a win with a long opponent name, a loss off the bench">
+          <RecentMatchesSample />
+        </Sample>
+        <Sample label="No matches yet">
+          <StatsEmptySample />
         </Sample>
       </Section>
 

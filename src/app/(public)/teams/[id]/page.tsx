@@ -8,14 +8,19 @@ import { cache } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TeamBadge } from "@/components/shared/team-badge";
 import { Button } from "@/components/ui/button";
+import { MatchCard } from "@/features/matches/match-card";
+import { FormGuide, ResultPill } from "@/features/statistics/form-guide";
+import { getTeamRecord } from "@/features/statistics/queries";
+import { StatIcon, StatTile } from "@/features/statistics/stat-tile";
 import { canManageTeam, getTeam, type PersonLink } from "@/features/teams/queries";
 import { SquadList } from "@/features/teams/squad-list";
 import { NAVY_OUTLINE, needsOutlineOnNavy } from "@/lib/utilities/color";
+import { roundName } from "@/lib/utilities/match-format";
 import { cn } from "@/lib/utils";
 
 // Team page (appflow.md 10, design.md 11.1, prd.md T9). Active teams only (plan.md 2.4).
-// The Record section is an empty state until matches exist (Phase 3/4); Manage leads to
-// /teams/[id]/manage, built in 2.5.
+// Record (4.2): tournaments, played · W · D · L (normal time), form and the last 5 results; an
+// empty state until the team has a finished match. Manage leads to /teams/[id]/manage (2.5).
 const loadTeam = cache(getTeam);
 
 export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Promise<Metadata> {
@@ -54,7 +59,11 @@ function PersonLine({
 export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
   const { id } = await params;
   // independent reads run together (teckstack.md 11 "Function region")
-  const [team, canManage] = await Promise.all([loadTeam(id), canManageTeam(id)]);
+  const [team, canManage, record] = await Promise.all([
+    loadTeam(id),
+    canManageTeam(id),
+    getTeamRecord(id),
+  ]);
   if (!team) notFound();
   const outline = needsOutlineOnNavy(team.color);
 
@@ -138,7 +147,67 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
         <h2 id="record" className="text-lg font-semibold">
           Record
         </h2>
-        <EmptyState message="No matches yet. Wins, draws, losses and recent results show here once this team plays." />
+        {record && record.played > 0 ? (
+          <>
+            {/* phones: Tournaments + Played, then W · D · L in one row */}
+            <ul className="grid grid-cols-6 gap-2 sm:grid-cols-5">
+              <li className="col-span-3 sm:col-span-1">
+                <StatTile
+                  icon={<StatIcon kind="tournaments" />}
+                  value={record.tournaments}
+                  label={record.tournaments === 1 ? "Tournament" : "Tournaments"}
+                />
+              </li>
+              <li className="col-span-3 sm:col-span-1">
+                <StatTile icon={<StatIcon kind="played" />} value={record.played} label="Played" />
+              </li>
+              <li className="col-span-2 sm:col-span-1">
+                <StatTile
+                  icon={<ResultPill result="W" className="size-6 text-[12px]" />}
+                  value={record.won}
+                  label="Won"
+                />
+              </li>
+              <li className="col-span-2 sm:col-span-1">
+                <StatTile
+                  icon={<ResultPill result="D" className="size-6 text-[12px]" />}
+                  value={record.drawn}
+                  label="Drawn"
+                />
+              </li>
+              <li className="col-span-2 sm:col-span-1">
+                <StatTile
+                  icon={<ResultPill result="L" className="size-6 text-[12px]" />}
+                  value={record.lost}
+                  label="Lost"
+                />
+              </li>
+            </ul>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-[13px] font-medium tracking-[0.04em] text-text-muted uppercase">
+                Form
+              </h3>
+              <FormGuide results={record.form} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h3 className="text-[13px] font-medium tracking-[0.04em] text-text-muted uppercase">
+                Recent results
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {record.recent.map((match) => (
+                  <li key={match.id}>
+                    <MatchCard
+                      match={match}
+                      context={`${match.tournament.name} · ${roundName(match)}`}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        ) : (
+          <EmptyState message="No matches yet. Wins, draws, losses and recent results show here once this team plays." />
+        )}
       </section>
     </div>
   );

@@ -72,9 +72,7 @@ test.describe("teams list", () => {
 
 test.describe("team page", () => {
   for (const theme of ["dark", "light"] as const) {
-    test(`shows header, squad by position and the record empty state in ${theme}`, async ({
-      page,
-    }) => {
+    test(`shows header, squad by position and the record in ${theme}`, async ({ page }) => {
       const errors = collectErrors(page);
       await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
       await page.goto(`/teams/${BLUE_BIRDS}`);
@@ -95,7 +93,11 @@ test.describe("team page", () => {
       // the crown is in the phone row and in the (hidden) desktop mini card
       await expect(page.getByText("(Captain)").first()).toBeVisible();
       await expect(page.getByText("Mushfiq Rahim")).toHaveCount(0); // left the team
-      await expect(page.getByText(/No matches yet/)).toBeVisible();
+      // Record (step 4.2): the seed's Founders Cup 2025 gives the team finished matches
+      const record = page.getByRole("region", { name: "Record" });
+      await expect(record.getByText("Played", { exact: true })).toBeVisible();
+      await expect(record.getByRole("group", { name: /^Form, latest first: / })).toBeVisible();
+      await expect(record.locator('a[href^="/matches/"]').first()).toBeVisible();
       await expect(page.getByRole("link", { name: "Manage" })).toHaveCount(0); // visitor
       expect(await page.content()).not.toContain("1700-000001"); // phones stay private
       await expectNoSidewaysScroll(page);
