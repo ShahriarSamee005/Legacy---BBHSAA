@@ -497,7 +497,7 @@ Built in step 4.4 (decided 2026-12-07; flow in appflow.md 9):
 - Touch targets ≥ 44 px (56 px in the console).
 - `prefers-reduced-motion` honoured (section 7).
 - Alt text: avatar = player name; team logo = team name; the card has `aria-label="Player card: {name}, {position}, rating {rating}"` and its stats are also readable as text (visually hidden list).
-- **Links are named by what's on them** (WCAG 2.5.3, step 5.5): match rows, bracket boxes and recent-match rows carry no `aria-label` override; hidden words fill in what the screen alone says too tersely ("Kickoff" before a time, "(cancelled)" after "Off"); a team badge beside its written name is decorative. An initials avatar hides the initials and gives the name as hidden text.
+- **Links are named by what's on them** (WCAG 2.5.3, step 5.5): match rows, bracket boxes and recent-match rows carry no `aria-label` override; hidden words fill in what the screen alone says too tersely ("Kickoff" before a time, "(cancelled)" after "Off"); a team badge beside its written name is decorative. An initials avatar is an image named by the person (`role="img"`, `aria-label`), with the initials hidden from screen readers (step 5.6 settled this form: hidden name text made every name appear twice on the page).
 - **Checked automatically** (step 5.5): `e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A/AA) on the main public, account and admin pages at 360 px in dark and light; `pnpm lighthouse` scores the public pages (90+ in every category). Focus order and screen-reader wording stay manual checks.
 
 ---

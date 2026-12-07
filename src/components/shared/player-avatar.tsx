@@ -52,16 +52,18 @@ export function PlayerAvatar({
           className="size-full rounded-full bg-navy-700 object-cover"
         />
       ) : (
-        // The initials are decoration; the name is the hidden text (an aria-label that doesn't
-        // contain the visible "RC" fails WCAG 2.5.3, step 5.5)
+        // An image named by the person; the initials inside are hidden from screen readers (they
+        // read the name instead), and an img role isn't named from its content, so the visible
+        // "RC" doesn't have to appear in the name (step 5.5; WCAG 2.5.3 covers controls, not images)
         <span
+          role="img"
+          aria-label={name}
           className={cn(
             "flex size-full items-center justify-center rounded-full bg-navy-700 font-semibold text-white",
             SIZES[size],
           )}
         >
           <span aria-hidden>{initialsOf(name)}</span>
-          <span className="sr-only">{name}</span>
         </span>
       )}
       {jerseyNumber != null && (

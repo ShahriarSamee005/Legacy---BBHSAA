@@ -67,6 +67,19 @@ function fileFrom(formData: FormData, key: string): File | null {
   return value instanceof File && value.size > 0 ? value : null;
 }
 
+/**
+ * A Storage upload refused by the insert policy: in your own folder that's the step 5.6 limit
+ * (10 files an hour per folder), so it gets a sentence of its own.
+ */
+class UploadLimitError extends Error {}
+function uploadError(message: string) {
+  return /row-level security/i.test(message)
+    ? new UploadLimitError(
+        "You've added a lot of images in the last hour. Try again in a little while.",
+      )
+    : new Error(`Upload failed: ${message}`);
+}
+
 export async function registerTeam(formData: FormData): Promise<RegisterTeamResult> {
   const parsed = parseTeamFields(formData);
   if (!parsed.success) {
@@ -139,10 +152,10 @@ async function attachTeamImages(
       if (!file) continue;
       const body = await reencodeTeamImage(kind, Buffer.from(await file.arrayBuffer()));
       const path = teamImagePath(teamId);
-      const { error: uploadError } = await supabase.storage
+      const { error: storageError } = await supabase.storage
         .from(TEAM_IMAGE_BUCKETS[kind])
         .upload(path, body, { contentType: "image/webp", upsert: false });
-      if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+      if (storageError) throw uploadError(storageError.message);
       uploaded.push({ kind, path });
     }
 
@@ -164,7 +177,10 @@ async function attachTeamImages(
     );
     return {
       ok: false,
-      rejected: caught instanceof TeamImageRejectedError ? caught.message : undefined,
+      rejected:
+        caught instanceof TeamImageRejectedError || caught instanceof UploadLimitError
+          ? caught.message
+          : undefined,
     };
   }
 }
@@ -392,12 +408,14 @@ export async function updateTeamDetails(
       const { error } = await supabase.storage
         .from(TEAM_IMAGE_BUCKETS[kind])
         .upload(path, body, { contentType: "image/webp", upsert: false });
-      if (error) throw new Error(`Upload failed: ${error.message}`);
+      if (error) throw uploadError(error.message);
       uploaded.push({ kind, path });
     }
   } catch (caught) {
     await removeUploaded();
-    if (caught instanceof TeamImageRejectedError) return { ok: false, formError: caught.message };
+    if (caught instanceof TeamImageRejectedError || caught instanceof UploadLimitError) {
+      return { ok: false, formError: caught.message };
+    }
     return { ok: false, formError: "The images couldn't be saved. Please try again." };
   }
 

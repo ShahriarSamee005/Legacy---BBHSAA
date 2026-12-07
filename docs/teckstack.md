@@ -654,6 +654,8 @@ Required policy areas:
 -   Deleted profiles (`people.deleted_at` set) are excluded from every
     public read.
 
+**Abuse limits** (step 5.6, Free plan, so in the database rather than a separate service): 10 profile reports per account per day, 10 files per hour into one storage folder (admins exempt); see `schema.md` 6 and 8. **HTTP headers** (`next.config.ts`): no framing by other sites (`X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off microphone and location and keeps the camera to this site (`capture` on the photo inputs), and no `X-Powered-By`. A full Content-Security-Policy is left for step 5.7 (Sentry adds script sources). `supabase/tests/database/064_security_invariants.test.sql` keeps the RLS, grant, function, view and bucket rules from regressing; `docs/security-review.md` is the checklist.
+
 Use private storage for match documents and evidence. Do not place
 private phone numbers or other sensitive information in public profile
 URLs, image metadata, or public API responses.

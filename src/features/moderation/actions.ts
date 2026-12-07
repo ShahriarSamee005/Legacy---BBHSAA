@@ -24,8 +24,8 @@ const GENERIC_ERROR = "Something went wrong. Please try again.";
 function fromDbError(error: { code?: string; message: string }): ModerationResult {
   // The functions' messages for these codes are written for admins (e.g. "You can't moderate
   // your own profile.").
-  // 23505: report_profile's "already reported" (step 5.1).
-  if (["42501", "22023", "P0002", "23505"].includes(error.code ?? "")) {
+  // 23505: report_profile's "already reported" (step 5.1); 54000: its daily limit (step 5.6).
+  if (["42501", "22023", "P0002", "23505", "54000"].includes(error.code ?? "")) {
     return { ok: false, error: error.message };
   }
   return { ok: false, error: GENERIC_ERROR };

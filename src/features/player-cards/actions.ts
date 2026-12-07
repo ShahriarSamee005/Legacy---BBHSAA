@@ -37,6 +37,19 @@ export type SaveCardPhotoResult = { ok: true } | { ok: false; error: string };
 
 const GENERIC_ERROR = "Couldn't save your photo. Please try again.";
 
+/**
+ * A Storage upload refused by the insert policy: in your own folder that's the step 5.6 limit
+ * (10 files an hour per folder), so it gets a sentence of its own.
+ */
+class UploadLimitError extends Error {}
+function uploadError(message: string) {
+  return /row-level security/i.test(message)
+    ? new UploadLimitError(
+        "You've added a lot of images in the last hour. Try again in a little while.",
+      )
+    : new Error(`Upload failed: ${message}`);
+}
+
 export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCardPhotoResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: GENERIC_ERROR };
@@ -80,7 +93,7 @@ export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCard
     };
     const upload = async (path: string, body: Buffer, contentType: string) => {
       const { error } = await storage.upload(path, body, { contentType, upsert: true });
-      if (error) throw new Error(`Upload failed: ${error.message}`);
+      if (error) throw uploadError(error.message);
     };
 
     await upload(photoPath, await reencodeOriginal(await download(photoPath)), "image/webp");
@@ -107,7 +120,10 @@ export async function saveCardPhoto(input: SaveCardPhotoInput): Promise<SaveCard
     await removeNew();
     return {
       ok: false,
-      error: error instanceof PhotoRejectedError ? error.message : GENERIC_ERROR,
+      error:
+        error instanceof PhotoRejectedError || error instanceof UploadLimitError
+          ? error.message
+          : GENERIC_ERROR,
     };
   }
 

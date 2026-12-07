@@ -1,6 +1,25 @@
 import type { NextConfig } from "next";
 
+// Security headers on every response (step 5.6, teckstack.md 5.6). No framing by other sites
+// (clickjacking), no MIME sniffing, a referrer that keeps paths private to other sites, no
+// microphone or location, and the camera only for this site (the card photo and team sheet inputs
+// use `capture` to open the phone camera). A full
+// Content-Security-Policy waits for step 5.7, when Sentry adds script sources.
+const SECURITY_HEADERS = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
+
   // Cache Components is off on purpose: pages read fresh data per request (sign-in cookies,
   // live scores, stats after corrections). Revisit for public pages in step 5.5 if needed.
 
