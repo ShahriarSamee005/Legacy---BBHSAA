@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import type { BrowserContext } from "@playwright/test";
 
@@ -630,4 +631,9 @@ export async function createDraftTournament(creator: TestUser, name: string, slu
     headers: { Prefer: "return=representation" },
   })) as { id: string }[];
   return row!.id;
+}
+
+/** Runs a SQL file from the repo as postgres in the LOCAL database (Gate 3 setup and cleanup). */
+export function runLocalSqlFile(path: string) {
+  localSql(readFileSync(path, "utf8"));
 }

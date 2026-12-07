@@ -11,3 +11,5 @@
 # snippets are tracked: add a line like the one below for each new one.
 snippets/*
 !snippets/make-admin.sql
+!snippets/gate-3-setup.sql
+!snippets/gate-3-cleanup.sql
