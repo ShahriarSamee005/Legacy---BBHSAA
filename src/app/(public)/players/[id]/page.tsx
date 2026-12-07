@@ -21,7 +21,8 @@ import { PlayerCard, type PlayerCardProps } from "@/features/player-cards/player
 import { ShareCardButton } from "@/features/player-cards/share-card-button";
 import { PlayerTeams } from "@/features/players/player-teams";
 import { FormGuide } from "@/features/statistics/form-guide";
-import { getPlayerStats } from "@/features/statistics/queries";
+import { PlayerAwards } from "@/features/statistics/player-awards";
+import { getPlayerAwards, getPlayerStats } from "@/features/statistics/queries";
 import { RecentMatches } from "@/features/statistics/recent-matches";
 import { StatGrid } from "@/features/statistics/stat-grid";
 import { TournamentStats } from "@/features/statistics/tournament-stats";
@@ -35,6 +36,7 @@ import { cn } from "@/lib/utils";
 // Profile | Card switch (?view=card), from lg the card beside the profile. ?reveal=1 (after
 // onboarding) plays the card reveal once; Share to story (4.5) sits under the card, and profile links
 // carry the card as their preview image.
+// End-of-tournament awards (5.3) sit below Teams.
 // Own profile: Edit, and Leave team while he's in one (2.5). Someone else's, signed in: the ⋯ menu
 // with Report profile (5.1).
 const loadPlayer = cache(getPlayer);
@@ -103,7 +105,7 @@ function ViewSwitch({ id, view }: { id: string; view: "profile" | "card" }) {
 
 export default async function PlayerPage({ params, searchParams }: PageProps<"/players/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [player, myPersonId, account, reported, teams, stats, numbers] = await Promise.all([
+  const [player, myPersonId, account, reported, teams, stats, numbers, awards] = await Promise.all([
     loadPlayer(id),
     getMyPersonId(),
     getSignedInAccount(),
@@ -111,6 +113,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
     getPlayerTeams(id),
     getPlayerStats(id),
     getCardNumbersFor(id),
+    getPlayerAwards(id),
   ]);
   if (!player) notFound();
   const isMe = myPersonId === player.id;
@@ -196,6 +199,8 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
           </section>
 
           <PlayerTeams current={teams.current} previous={teams.previous} />
+
+          {awards.length > 0 && <PlayerAwards awards={awards} />}
 
           {stats.career ? (
             <>

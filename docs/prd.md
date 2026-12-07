@@ -323,9 +323,9 @@ Profiles are public, so someone could pretend to be another person or upload an 
 
 ## 10. Open questions
 
-1. **Tournament awards list**: which end-of-tournament awards are standard? (TBD)
-2. **Vector logos**: SVG versions of the alumni crest and the bird mark (PNG crest in `assets/brand/` for now); custom football icons. (Later)
+1. **Vector logos**: SVG versions of the alumni crest and the bird mark (PNG crest in `assets/brand/` for now); custom football icons. (Later)
 ### Decided
+- **Tournament awards list** (2026-12-07, step 5.3): **Best Player**, **Golden Boot** (top scorer), **Best Goalkeeper** and **Best Defender**, one player each, picked by admins [R9]. Golden Boot starts filled in with the goals leaderboard's leader. All are optional: a tournament can be completed without them and they can be added or changed afterwards.
 - **App name** (2026-11-30): **Legacy**, wordmark **LEGACY**. Internal identifiers (package name, Supabase project id, folders, branches) stay `bbhsaaft`. The code rename was done in step `phase-1/1.2a-rename`. The Google consent screen logo can now be added (it triggers Google's brand verification).
 
 **Decided 2026-11-29:**

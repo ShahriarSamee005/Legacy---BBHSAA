@@ -4,10 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { completeTournament, saveTournamentAward } from "@/features/tournaments/completion-actions";
+import { CompletionStep } from "@/features/tournaments/completion-step";
 import { DetailsForm } from "@/features/tournaments/details-form";
 import { FixturesStep } from "@/features/tournaments/fixtures-step";
 import { PublishStep } from "@/features/tournaments/publish-step";
-import { getBuilderTournament } from "@/features/tournaments/queries";
+import { getBuilderTournament, getCompletionData } from "@/features/tournaments/queries";
 import { SettingsForm } from "@/features/tournaments/settings-form";
 import { StagesStep } from "@/features/tournaments/stages-step";
 import { TeamsStep } from "@/features/tournaments/teams-step";
@@ -19,7 +21,8 @@ import { BUILDER_STEPS, stepHref, type BuilderStep } from "@/lib/validations/tou
 // /admin/tournaments/[id]: the builder (appflow.md 7; design.md 11.4; step 3.3). One page, the
 // step in the URL. A draft walks through a numbered stepper; once published, the same sections
 // are tabs (the last one is Status). No loading.tsx here, so an unknown id is a real 404 (the
-// list's skeleton lives in the (list) route group for the same reason).
+// list's skeleton lives in the (list) route group for the same reason). On a live or completed
+// tournament the Status tab holds the awards and Mark complete (step 5.3).
 
 export async function generateMetadata({
   params,
@@ -56,6 +59,9 @@ export default async function TournamentBuilderPage({
   const nextStep = BUILDER_STEPS[BUILDER_STEPS.indexOf(step) + 1];
   const nextHref = draft && nextStep ? stepHref(tournament.id, nextStep) : undefined;
   const dates = formatDateRange(tournament.startDate, tournament.endDate);
+  const finishing =
+    step === "publish" && (tournament.status === "live" || tournament.status === "completed");
+  const completion = finishing ? await getCompletionData(tournament.id) : null;
 
   return (
     <>
@@ -138,7 +144,17 @@ export default async function TournamentBuilderPage({
               matches={tournament.matches}
             />
           )}
-          {step === "publish" && (
+          {completion && (tournament.status === "live" || tournament.status === "completed") && (
+            <CompletionStep
+              status={tournament.status}
+              data={completion}
+              actions={{
+                saveAward: saveTournamentAward.bind(null, tournament.id),
+                complete: completeTournament.bind(null, tournament.id),
+              }}
+            />
+          )}
+          {step === "publish" && !completion && (
             <PublishStep
               tournamentId={tournament.id}
               name={tournament.name}

@@ -6,6 +6,8 @@ import {
   fixtureSchema,
   isoToDhakaLocal,
   nextGroupName,
+  tournamentAwardLabel,
+  tournamentAwardSchema,
   tournamentDetailsSchema,
   tournamentSettingsSchema,
   type FixtureValues,
@@ -195,5 +197,44 @@ describe("fixtureSchema", () => {
     const result = fixtureSchema.safeParse({ ...knockout, ...change });
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.path[0])).toContain(field);
+  });
+});
+
+describe("tournament awards (step 5.3)", () => {
+  const tournamentId = "5eed0000-0000-4000-8000-0000000000d1";
+  const personId = "5eed0000-0000-4000-8000-000000000001";
+
+  it("labels the four awards and reads older keys as words", () => {
+    expect(tournamentAwardLabel("golden_boot")).toBe("Golden Boot");
+    expect(tournamentAwardLabel("best_young_player")).toBe("Best young player");
+  });
+
+  it("takes a player or an empty value (clear), and an optional note", () => {
+    expect(
+      tournamentAwardSchema.parse({
+        tournamentId,
+        award: "best_player",
+        personId,
+        note: "  9 goals ",
+      }),
+    ).toEqual({ tournamentId, award: "best_player", personId, note: "9 goals" });
+    expect(
+      tournamentAwardSchema.parse({ tournamentId, award: "golden_boot", personId: "", note: "" }),
+    ).toMatchObject({ personId: null, note: null });
+  });
+
+  it("refuses an award outside the list and a long note", () => {
+    expect(
+      tournamentAwardSchema.safeParse({ tournamentId, award: "fair_play", personId, note: "" })
+        .success,
+    ).toBe(false);
+    expect(
+      tournamentAwardSchema.safeParse({
+        tournamentId,
+        award: "best_player",
+        personId,
+        note: "x".repeat(201),
+      }).success,
+    ).toBe(false);
   });
 });

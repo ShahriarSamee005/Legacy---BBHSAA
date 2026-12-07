@@ -9,7 +9,11 @@ import {
 } from "@/features/matches/public-queries";
 import { teamImageUrl } from "@/features/teams/queries";
 import { createClient } from "@/lib/supabase/server";
-import type { StageType, TournamentStatus } from "@/lib/validations/tournament";
+import {
+  tournamentAwardLabel,
+  type StageType,
+  type TournamentStatus,
+} from "@/lib/validations/tournament";
 
 import { tournamentMediaUrl } from "./queries";
 
@@ -149,12 +153,6 @@ const toTeam = (row: NonNullable<TeamRow>): MatchTeam => ({
   color: row.primary_color,
 });
 
-/** "best_goalkeeper" → "Best goalkeeper". */
-export function awardLabel(award: string): string {
-  const words = award.replace(/_/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 const TEAM = "id, name, short_name, logo_path, primary_color";
 
 /** The tournament page's data, or null for an unknown slug or a draft. */
@@ -270,7 +268,7 @@ export async function getPublicTournament(slug: string): Promise<PublicTournamen
     awards: (awards.data ?? [])
       .map((award) => ({
         award: award.award,
-        label: awardLabel(award.award),
+        label: tournamentAwardLabel(award.award),
         personId: award.person_id,
         fullName: award.person?.full_name ?? "Player",
         note: award.note,

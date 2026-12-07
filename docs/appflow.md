@@ -272,6 +272,7 @@ flowchart LR
    - After publishing, the builder's steps become tabs (Details · Settings · Teams · Stages · Fixtures · Status) and everything stays editable, except: players on field and squad size once a match has started; a team that has a fixture can't leave its group or the tournament; only scheduled fixtures can be edited, and only scheduled or cancelled ones deleted.
 7. It becomes **LIVE** automatically when its first match starts.
 8. **Complete**: admin marks it completed and picks the end-of-tournament awards [R9].
+   - **Built in step 5.3 (decided 2026-12-07):** the builder's **Status** tab on a **live** tournament has the **Awards** (Best Player, Golden Boot, Best Goalkeeper, Best Defender; each a select of the players who appeared in its finished matches, with an optional note; Golden Boot starts on the goals leader; each saves on its own) and **Mark complete** (a confirm dialog: "Everyone sees it as finished. Its matches can't be reopened after this." plus, when fixtures were never played, "N fixtures were never played; they stay on the fixture list."). Refused while a match is live. Awards are optional and stay editable on a completed tournament; they show on the Overview and on each winner's profile (**Awards**, appflow 9). A completed tournament is final: its matches can't be reopened and it can't go back to live.
 
 **Format examples**
 | Format | Stages |
@@ -374,6 +375,8 @@ flowchart LR
 **Card view (step 4.4, decided 2026-12-07):** on phones the profile has a **Profile | Card** switch (`?view=card`); from `lg` the card sits beside the profile. The card carries the real rating ("NEW" under 3 appearances) and the 6 stats for the player's position (career totals); tap it (or Enter / Space) to flip to the back. After a photo change on `/me`, the card there plays the reveal.
 
 **Share (step 4.5, decided 2026-12-07):** Card view has **Share to story** under the card (on everyone's profile, for anyone, signed in or not). The first share of a `card_version` renders the story and preview images (a few seconds, "Making your card…"); later shares and link previews use the cached files. Profile links carry `og:image` = `/api/card/{id}/og.png` (1200×630).
+
+**Awards on the profile (step 5.3, decided 2026-12-07):** below Teams, before Form: the player's end-of-tournament awards from **completed** tournaments (as on the Overview, awards picked while a tournament is still live stay hidden until it completes), newest season first, each linking to the tournament. Hidden when he has none.
 
 **Stats on the profile (step 4.2, decided 2026-12-07):** below Teams, in this order: **Form** (the last 5 results), **Career stats**, **By tournament** (one closed accordion row per tournament, newest season first), **Recent matches** (the last 10, newest first, each opening its match page). Only finished matches count (`schema.md` 5). Results are **normal time**, as in standings: a knockout match won on penalties is a **D**, and its row adds "Won 4–3 on penalties" (WIN on the card still counts it, `prd.md` 5.2). A player with no finished match sees one empty state in place of the stats.
 

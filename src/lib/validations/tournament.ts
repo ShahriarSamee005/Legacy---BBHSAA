@@ -366,3 +366,44 @@ export type FixtureValues = Record<
   string
 >;
 export type FixtureInput = z.output<typeof fixtureSchema>;
+
+// End-of-tournament awards (prd.md R9 and 10, decided in step 5.3; schema.md 4.4)
+
+export const TOURNAMENT_AWARDS = [
+  "best_player",
+  "golden_boot",
+  "best_goalkeeper",
+  "best_defender",
+] as const;
+export type TournamentAward = (typeof TOURNAMENT_AWARDS)[number];
+
+export const TOURNAMENT_AWARD_LABELS: Record<TournamentAward, string> = {
+  best_player: "Best Player",
+  golden_boot: "Golden Boot",
+  best_goalkeeper: "Best Goalkeeper",
+  best_defender: "Best Defender",
+};
+
+/** An award's label; a key from before the list ("best_young_player") reads as words. */
+export function tournamentAwardLabel(award: string): string {
+  if ((TOURNAMENT_AWARDS as readonly string[]).includes(award)) {
+    return TOURNAMENT_AWARD_LABELS[award as TournamentAward];
+  }
+  const words = award.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export const AWARD_NOTE_MAX = 200;
+
+/** One award row: an empty player clears the award; the note is optional. */
+// z.guid(): any 8-4-4-4-12 id, since the local seed's ids aren't version 4
+export const tournamentAwardSchema = z.object({
+  tournamentId: z.guid(),
+  award: z.enum(TOURNAMENT_AWARDS),
+  personId: z.union([z.guid(), z.literal("").transform(() => null)]),
+  note: z
+    .string()
+    .trim()
+    .max(AWARD_NOTE_MAX, `Keep the note under ${AWARD_NOTE_MAX} characters.`)
+    .transform((note) => note || null),
+});

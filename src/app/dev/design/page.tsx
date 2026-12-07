@@ -50,6 +50,7 @@ import { TournamentStepper } from "@/features/tournaments/tournament-stepper";
 
 import { CardPhotoSamples, CardSamples } from "./card-samples";
 import { ClaimReviewSamples, ClaimSearchSample, ClaimStatusCardSamples } from "./claim-samples";
+import { CompletionStepSamples, PlayerAwardsSamples } from "./completion-samples";
 import {
   ImageUploadSample,
   OwnerPickerSample,
@@ -1018,6 +1019,19 @@ export default function DesignPage() {
           <div>
             <UnblockButton email="fake@example.com" hadDeletedProfile />
           </div>
+        </Sample>
+      </Section>
+
+      <Section title="Tournament completion">
+        <p className="text-text-muted">
+          Step 5.3 (appflow.md 7, design.md 11.1, 11.4). Sample data: Save and Mark complete do
+          nothing here.
+        </p>
+        <Sample label="CompletionStep · live (Golden Boot on the top scorer) / completed">
+          <CompletionStepSamples />
+        </Sample>
+        <Sample label="PlayerAwards · profile section">
+          <PlayerAwardsSamples />
         </Sample>
       </Section>
 

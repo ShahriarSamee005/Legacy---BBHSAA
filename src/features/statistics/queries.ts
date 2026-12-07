@@ -8,6 +8,11 @@ import {
   type MatchTeam,
 } from "@/features/matches/public-queries";
 import { createClient } from "@/lib/supabase/server";
+import {
+  TOURNAMENT_AWARDS,
+  tournamentAwardLabel,
+  type TournamentAward,
+} from "@/lib/validations/tournament";
 
 import {
   recordOf,
@@ -222,4 +227,51 @@ export async function getTeamRecord(teamId: string): Promise<TeamRecord | null> 
     form: results.slice(0, TEAM_RECENT_RESULTS),
     recent: cards.slice(0, TEAM_RECENT_RESULTS),
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// End-of-tournament awards on the profile (step 5.3, appflow.md 9): completed tournaments only,
+// as on the tournament Overview; newest season first.
+
+export type PlayerAward = {
+  award: string;
+  label: string;
+  note: string | null;
+  tournament: { name: string; slug: string; seasonYear: number };
+};
+
+export async function getPlayerAwards(personId: string): Promise<PlayerAward[]> {
+  if (!UUID.test(personId)) return []; // the page shows its 404 for a junk id
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournament_awards")
+    .select("award, note, tournament:tournaments!inner(name, slug, season_year, status)")
+    .eq("person_id", personId)
+    .eq("tournament.status", "completed")
+    .returns<
+      {
+        award: string;
+        note: string | null;
+        tournament: { name: string; slug: string; season_year: number; status: string };
+      }[]
+    >();
+  if (error) throw new Error(`Couldn't load the awards: ${error.message}`);
+  return data
+    .map((row) => ({
+      award: row.award,
+      label: tournamentAwardLabel(row.award),
+      note: row.note,
+      tournament: {
+        name: row.tournament.name,
+        slug: row.tournament.slug,
+        seasonYear: row.tournament.season_year,
+      },
+    }))
+    .sort(
+      (a, b) =>
+        b.tournament.seasonYear - a.tournament.seasonYear ||
+        a.tournament.name.localeCompare(b.tournament.name) ||
+        TOURNAMENT_AWARDS.indexOf(a.award as TournamentAward) -
+          TOURNAMENT_AWARDS.indexOf(b.award as TournamentAward),
+    );
 }

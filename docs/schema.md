@@ -316,7 +316,7 @@ Only for `league` stages. A plain league = one group.
 - RLS helpers `tournament_visible(tournament_id)`, `stage_visible(stage_id)`, `group_visible(group_id)`: true when the tournament isn't a draft or the caller is an admin.
 
 **Builder rules (step 3.3, decided 2026-12-07)**, also triggers:
-- **Status** moves only draft ⇄ upcoming → live → completed. Through the API a tournament is created as a `draft`. **Publishing** (draft → upcoming) needs at least 2 teams, at least one stage, a group in every league stage, at least 2 teams in every group, and at least one fixture; the refusal lists what's missing. **Unpublishing** (upcoming → draft) works until a match has started. Upcoming → live happens when the first match starts (`start_match`); live → completed needs no live match (the completion screen is step 5.3).
+- **Status** moves only draft ⇄ upcoming → live → completed. Through the API a tournament is created as a `draft`. **Publishing** (draft → upcoming) needs at least 2 teams, at least one stage, a group in every league stage, at least 2 teams in every group, and at least one fixture; the refusal lists what's missing. **Unpublishing** (upcoming → draft) works until a match has started. Upcoming → live happens when the first match starts (`start_match`); live → completed needs no live match (the completion screen is step 5.3; scheduled fixtures may be left unplayed, decided 2026-12-07). **Completed is final** (step 5.3): a match of a completed tournament can't go from `finished` back to `live` (a trigger on `matches`, so `reopen_match` refuses), and the status can't move back. Completing writes the audit entry `tournament.complete`.
 - `tournament_publish_problems(tournament_id)` returns that list (null when ready); admins only, for the builder's Publish step.
 - The **slug** is fixed once the tournament is published (shared links keep working).
 - **Players on field** and **squad size** are fixed once a match has started (team sheets depend on them). Points, dates, name and the media can always change.
@@ -429,7 +429,7 @@ Full-time entries that aren't events.
 | Column | Type | Notes |
 |---|---|---|
 | tournament_id | uuid → tournaments.id | PK part |
-| award | text | PK part, e.g. `best_player`, `best_defender`, `best_goalkeeper`, `golden_boot` |
+| award | text | PK part: `best_player`, `golden_boot`, `best_goalkeeper` or `best_defender` (the list decided in step 5.3; a `not valid` check, so only new and changed rows are held to it) |
 | person_id | uuid → people.id | must have appeared in a finished match of the tournament (trigger) |
 | note | text null | max 200 chars |
 
@@ -526,6 +526,8 @@ Written by triggers on `matches`, `match_lineups`, `match_events`, `match_player
 **Rating weights** (step 4.6): `rating_config.update` (row `football`, before / after = the old and new `weights`), written by the trigger that recalculates the ratings.
 
 **Reports** (step 5.1): `report.open` (a report made; after = person, reason, note) and `report.dismissed` / `report.actioned` (its status changed; after = status and `action_taken`, with the admin's reason), written by a trigger on `profile_reports`.
+
+**Tournaments** (step 5.3): `tournament.complete` (live → completed; after = the status and how many fixtures were never played), written by a trigger on `tournaments`.
 
 **People** (step 5.2): `person.merge` and `person.update`, written by `merge_people` and `admin_update_person` (see section 6). A merge also leaves the row-level entries of what it changed (`event.update`, `membership.end`, `team.owner`, `person.unlink` when the account moves, `person.delete` for the dropped person, …).
 

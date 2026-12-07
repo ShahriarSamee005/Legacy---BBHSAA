@@ -92,7 +92,7 @@ update public.matches set status = 'finished', finished_at = now(),
     winner_team_id = 'c5900000-0000-0000-0000-000000000001'
   where id = 'd5900000-0000-0000-0000-000000000001';
 insert into public.tournament_awards (tournament_id, award, person_id) values
-  ('e5900000-0000-0000-0000-000000000001', 'player_of_the_tournament', 'b5900000-0000-0000-0000-000000000002');
+  ('e5900000-0000-0000-0000-000000000001', 'best_player', 'b5900000-0000-0000-0000-000000000002');
 
 -- ---------------------------------------------------------------- O: not an admin
 set local role authenticated;

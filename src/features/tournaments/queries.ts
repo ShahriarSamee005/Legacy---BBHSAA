@@ -3,11 +3,13 @@ import "server-only";
 import { teamImageUrl } from "@/features/teams/queries";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  MatchSide,
-  StageType,
-  TournamentSettingsValues,
-  TournamentStatus,
+import {
+  TOURNAMENT_AWARDS,
+  type MatchSide,
+  type StageType,
+  type TournamentAward,
+  type TournamentSettingsValues,
+  type TournamentStatus,
 } from "@/lib/validations/tournament";
 
 // Builder reads (appflow.md 1 /admin/tournaments, 7; step 3.3). RLS lets admins read drafts;
@@ -274,5 +276,109 @@ export async function getBuilderTournament(id: string): Promise<BuilderTournamen
     hasStartedMatch: matchRows.some(
       (match) => match.status === "live" || match.status === "finished",
     ),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Completion (step 5.3, appflow.md 7 "Complete"): the Status tab of a live or completed tournament
+
+export type AwardCandidate = {
+  personId: string;
+  fullName: string;
+  teamName: string | null;
+  appearances: number;
+  goals: number;
+};
+
+export type CompletionData = {
+  /** Players who appeared in its finished matches, A–Z (the only ones an award can go to). */
+  candidates: AwardCandidate[];
+  /** The awards picked so far, by key. */
+  awards: Partial<Record<TournamentAward, { personId: string; note: string | null }>>;
+  /** Golden Boot's suggestion: the goals leaderboard's leader. */
+  topScorer: { personId: string; fullName: string; goals: number } | null;
+  liveMatches: number;
+  unplayedMatches: number;
+};
+
+export async function getCompletionData(tournamentId: string): Promise<CompletionData> {
+  const supabase = await createClient();
+  const [stats, awards, leader, matches] = await Promise.all([
+    supabase
+      .from("v_player_tournament_stats")
+      .select("person_id, team_id, appearances, goals")
+      .eq("tournament_id", tournamentId),
+    supabase
+      .from("tournament_awards")
+      .select("award, person_id, note")
+      .eq("tournament_id", tournamentId),
+    supabase
+      .from("v_leaderboards")
+      .select("person_id, value")
+      .eq("tournament_id", tournamentId)
+      .eq("category", "goals")
+      .eq("sort_order", 1)
+      .maybeSingle(),
+    supabase.from("matches").select("status").eq("tournament_id", tournamentId),
+  ]);
+  for (const result of [stats, awards, leader, matches]) {
+    if (result.error) throw new Error(`Couldn't load the awards: ${result.error.message}`);
+  }
+
+  const rows = (stats.data ?? []).filter(
+    (row): row is typeof row & { person_id: string } => row.person_id !== null,
+  );
+  const personIds = [...new Set(rows.map((row) => row.person_id))];
+  const teamIds = [...new Set(rows.flatMap((row) => (row.team_id ? [row.team_id] : [])))];
+  const [people, teams] = await Promise.all([
+    personIds.length
+      ? supabase.from("people").select("id, full_name").in("id", personIds)
+      : Promise.resolve({ data: [], error: null }),
+    teamIds.length
+      ? supabase.from("teams").select("id, name").in("id", teamIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (people.error || teams.error) throw new Error("Couldn't load the award candidates.");
+  const nameOf = new Map((people.data ?? []).map((p) => [p.id, p.full_name]));
+  const teamOf = new Map((teams.data ?? []).map((t) => [t.id, t.name]));
+
+  // a player who moved teams mid-tournament has a row per team: one candidate, apps added up
+  const byPerson = new Map<string, AwardCandidate>();
+  for (const row of rows) {
+    const fullName = nameOf.get(row.person_id);
+    if (!fullName) continue; // deleted people stay out
+    const seen = byPerson.get(row.person_id);
+    if (seen) {
+      seen.appearances += row.appearances ?? 0;
+      seen.goals += row.goals ?? 0;
+    } else {
+      byPerson.set(row.person_id, {
+        personId: row.person_id,
+        fullName,
+        teamName: row.team_id ? (teamOf.get(row.team_id) ?? null) : null,
+        appearances: row.appearances ?? 0,
+        goals: row.goals ?? 0,
+      });
+    }
+  }
+
+  const picked: CompletionData["awards"] = {};
+  for (const row of awards.data ?? []) {
+    if ((TOURNAMENT_AWARDS as readonly string[]).includes(row.award)) {
+      picked[row.award as TournamentAward] = { personId: row.person_id, note: row.note };
+    }
+  }
+
+  const leaderName = leader.data?.person_id ? nameOf.get(leader.data.person_id) : undefined;
+  const statuses = (matches.data ?? []).map((match) => match.status);
+  return {
+    candidates: [...byPerson.values()].sort((a, b) => a.fullName.localeCompare(b.fullName)),
+    awards: picked,
+    topScorer:
+      leader.data?.person_id && leaderName
+        ? { personId: leader.data.person_id, fullName: leaderName, goals: leader.data.value ?? 0 }
+        : null,
+    liveMatches: statuses.filter((status) => status === "live").length,
+    unplayedMatches: statuses.filter((status) => status === "scheduled").length,
   };
 }
