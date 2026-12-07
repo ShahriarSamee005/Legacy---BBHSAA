@@ -90,7 +90,7 @@ export default async function OwnerPage({ params }: PageProps<"/owners/[id]">) {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <PlayerAvatar name={owner.fullName} photoUrl={avatarUrl(owner.photoPath)} size={96} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="font-display text-[28px] leading-8 font-bold text-balance sm:text-[32px] sm:leading-9">
+          <h1 className="font-display text-[28px] leading-8 font-bold text-balance break-words sm:text-[32px] sm:leading-9">
             {owner.fullName}
           </h1>
           <p className="text-text-muted">

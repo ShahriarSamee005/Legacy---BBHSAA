@@ -137,7 +137,7 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/p
         <PlayerAvatar name={player.fullName} photoUrl={avatarUrl(player.photoPath)} size={96} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-[28px] leading-8 font-bold text-balance sm:text-[32px] sm:leading-9">
+            <h1 className="min-w-0 font-display text-[28px] leading-8 font-bold text-balance break-words sm:text-[32px] sm:leading-9">
               {player.fullName}
             </h1>
             <ClaimedBadge claimed={player.claimed} />

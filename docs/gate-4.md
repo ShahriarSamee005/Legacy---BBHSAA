@@ -109,6 +109,7 @@ Watch **Kestrel Striker** (`…000000010005`) and **Kestrel Super Sub** (`…000
    - `/players/6a7e4000-0000-4000-8000-000000000002` **Muhammad Abdur Rahman Chowdhury** (GK): first + last name.
    - `/players/6a7e4000-0000-4000-8000-000000000003` **Abdulmuhaiminulislamchowdhurykhan** (MID): cut off with an ellipsis.
    - [ ] Each card says **NEW**, shows the no-photo placeholder, team "**Free agent**" with the bird mark, nothing overflowing, in the card view and in the story PNG (`design.md` 8.8). Seen: ________
+   - [ ] On a phone, each profile page (Profile and Card view) has no sideways scroll; the third name wraps inside the header instead of pushing the "Unclaimed" badge off screen. The rehearsal found this and it was fixed while preparing the gate. Seen: ________
 3. **NEW on a played player:** Falcon Keeper's card says **NEW** (2 appearances) with real stats (APP 2, SAV 8).
 
 ## Line 6 · Share to story on Android Chrome, iPhone Safari and desktop
