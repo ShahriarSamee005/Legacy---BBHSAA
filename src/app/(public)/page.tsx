@@ -1,12 +1,13 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { StripePattern } from "@/components/brand/stripe-pattern";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { getSignedInAccount } from "@/features/authentication/current-account";
+import { TopScorers, TopScorersSkeleton } from "@/features/leaderboards/top-scorers";
 import { LiveBadge } from "@/features/matches/live-badge";
 import { LiveUpdates } from "@/features/matches/live-updates";
 import { MatchCard } from "@/features/matches/match-card";
@@ -19,11 +20,12 @@ import { formatDateRange } from "@/features/tournaments/tournament-list-item";
 import { TournamentLogo } from "@/features/tournaments/tournament-tile";
 import { dhakaDay, groupByDay, roundName, todayInDhaka } from "@/lib/utilities/match-format";
 
-// Home dashboard (appflow.md 11; design.md 11.1; prd.md D1–D2; step 3.6): a banner for each live
-// tournament, Live now (hidden when nothing is live), Upcoming (the next 5, by day), Recent
-// results, and for visitors a "Create your football ID" call to action. Top scorers arrive with
-// the leaderboards in step 4.3. While a match is live or due today, the page listens for match
-// changes (Realtime, else polling) and refreshes itself.
+// Home dashboard (appflow.md 11; design.md 11.1; prd.md D1–D3; steps 3.6, 4.3): a banner for each
+// live tournament, Live now (hidden when nothing is live), Upcoming (the next 5, by day), Recent
+// results, Top scorers of the current or last tournament (right column from `lg`, after the
+// results on phones), and for visitors a "Create your football ID" call to action. While a match
+// is live or due today, the page listens for match changes (Realtime, else polling) and refreshes
+// itself.
 
 function Banner({ tournament }: { tournament: PublicTournamentSummary }) {
   const dates = formatDateRange(tournament.startDate, tournament.endDate);
@@ -182,6 +184,9 @@ export default async function Home() {
                   <Banner tournament={tournament} />
                 </div>
               ))}
+              <Suspense fallback={<TopScorersSkeleton />}>
+                <TopScorers />
+              </Suspense>
               <Button asChild variant="outline">
                 <Link href="/tournaments">All tournaments</Link>
               </Button>

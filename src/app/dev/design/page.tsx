@@ -85,6 +85,14 @@ import {
   TournamentStatsSample,
 } from "./stats-samples";
 import {
+  BracketSamples,
+  LeaderboardListSamples,
+  StandingsTableSamples,
+  TablesEmptySamples,
+  TablesSkeletonSamples,
+  TopScorersSample,
+} from "./standings-samples";
+import {
   FixturesStepSample,
   PublishStepSamples,
   StagesStepSample,
@@ -1058,6 +1066,31 @@ export default function DesignPage() {
         </Sample>
         <Sample label="TournamentTile · live with dates, upcoming without">
           <TournamentTileSamples />
+        </Sample>
+      </Section>
+
+      <Section title="Tables and leaderboards">
+        <p className="text-text-muted">
+          Step 4.3 (design.md 10.4, 11.1): the tournament Standings and Leaderboards tabs and home
+          Top scorers. Sample data: the links lead nowhere.
+        </p>
+        <Sample label="StandingsTable · a shared 3rd place (level after head-to-head) with the tiebreaker line · a group before its first match (GF and GA from sm)">
+          <StandingsTableSamples />
+        </Sample>
+        <Sample label="Bracket · four teams (winner path, won on penalties, live final) · eight teams with a third-place match (Winner of… slots, cancelled) · a final waiting for its teams">
+          <BracketSamples />
+        </Sample>
+        <Sample label="LeaderboardList · podium tiles for the top 3 from lg, a shared 2nd, a long name, a player without a team">
+          <LeaderboardListSamples />
+        </Sample>
+        <Sample label="Top scorers (home) · top 5, compact">
+          <TopScorersSample />
+        </Sample>
+        <Sample label="Empty states · no stages · an empty category">
+          <TablesEmptySamples />
+        </Sample>
+        <Sample label="Skeletons · StandingsTable · Bracket · LeaderboardList">
+          <TablesSkeletonSamples />
         </Sample>
       </Section>
 
