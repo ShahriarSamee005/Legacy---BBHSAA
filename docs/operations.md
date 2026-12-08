@@ -7,13 +7,22 @@ owner in dashboards or on his own machine; the code never touches production by 
 ## 1. Deploying a change
 
 1. **Database first.** If the change adds files to `supabase/migrations/`, push them before the code
-   that needs them is deployed:
+   that needs them is deployed. **Every command needs `--remote`**: this Supabase CLI targets the
+   local database by default, so a plain `db push` changes nothing in production.
    ```
-   pnpm supabase link --project-ref <ref>     # once per machine; asks for the database password
-   pnpm supabase migration list --remote      # what the cloud has vs the repo
-   pnpm supabase db push                      # applies the missing migrations, never the seed
+   pnpm supabase db push --remote --dry-run   # optional: lists what would be applied, applies nothing
+   pnpm supabase db push --remote             # applies the missing migrations, never the seed
    ```
+   `pnpm supabase migration list --remote` (optional, read-only) shows the cloud's migration history
+   next to the repo's. All three may ask for the database password. The machine must be linked to
+   the project, which is **once per machine** (`pnpm supabase link --project-ref <ref>`); this one
+   already is (`supabase/.temp/project-ref`).
    Take a backup first (section 3) when a migration changes existing data.
+
+   **Deployed the code first by mistake?** Pages that use the new tables or functions error until
+   the database catches up; no data is touched (code can't change the schema). Run
+   `pnpm supabase db push --remote` straight away and reload. The migrations are written to be safe
+   under older code too (they add tables, functions and checks, and keep function signatures).
 2. **Then the code**: merge into `main`; Vercel deploys it. Check `x-vercel-id` ends in `::icn1`
    (`teckstack.md` 11 "Function region").
 
@@ -24,8 +33,13 @@ Do these once, in this order. They complete the go-live checklist in `teckstack.
 1. **Migrations**: push everything up to `20261218100000_rate_limits.sql` (section 1). Phase 5
    added `20261214…` (reports), `20261215…` (merge and edit), `20261216…` (completion),
    `20261217…` (admins and log) and `20261218…` (rate limits); Phase 4's must be there too.
-2. **Sentry** (Developer plan, free): sentry.io → new project, platform **Next.js**. Copy the DSN.
-   Settings → Auth Tokens → a token with `project:releases` and `org:read` (for source maps).
+2. **Sentry** (Developer plan, free): sign up at sentry.io; create an organisation (any name; its
+   slug is `SENTRY_ORG`; data storage EU or US, either works) and a project, platform **Next.js**
+   (its slug is `SENTRY_PROJECT`). **Skip the install wizard** (`npx @sentry/wizard`, or a prompt
+   asking an AI to follow Sentry's setup instructions): the setup is already in the code, and the
+   wizard would overwrite it. Copy the DSN (project → Settings → Client Keys (DSN)) and create an
+   **Organization Token** (org Settings → Developer Settings → Organization Tokens) for the
+   source-map upload; it's shown only once.
 3. **Vercel → the project → Settings → Environment Variables**:
    | Name | Value | Environments |
    |---|---|---|
@@ -57,7 +71,7 @@ migration that changes existing data.
 
 **How** (on your PC, with Docker Desktop running: the Supabase CLI runs `pg_dump` in a container):
 ```
-pnpm supabase link --project-ref <ref>   # once
+pnpm supabase link --project-ref <ref>   # once per machine (already done on this one)
 pnpm db:backup                           # writes backups/<date>_<time>/ (UTC time)
 ```
 The folder has `roles.sql`, `schema.sql` and `data.sql`. **It contains players' emails and phone

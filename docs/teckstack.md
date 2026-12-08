@@ -1124,8 +1124,10 @@ Done by hand in the dashboards (the code never touches them). `<app>` = the Verc
 
 1.  **Database.** Apply the migrations to the cloud project from the repo:
     `pnpm supabase login`, `pnpm supabase link --project-ref <ref>` (asks for the database
-    password), `pnpm supabase db push`. This applies `supabase/migrations/` only; it never runs
-    `supabase/seed.sql` (local sample data). Re-run `db push` whenever a step adds a migration,
+    password), `pnpm supabase db push --remote`. **`--remote` is required**: the current CLI targets
+    the local database by default (corrected 2026-12-08). This applies `supabase/migrations/` only;
+    it never runs `supabase/seed.sql` (local sample data). Re-run `db push --remote` whenever a step
+    adds a migration,
     before that code is deployed.
 2.  **Supabase → Authentication → URL configuration.** Site URL `https://<app>`. Redirect URLs:
     `https://<app>/auth/callback` and, for preview deployments, the Vercel preview pattern
