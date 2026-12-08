@@ -53,3 +53,15 @@ test("the login page links to the privacy policy", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Privacy Policy — Legacy" }),
   ).toBeVisible();
 });
+
+test("the home page says what Legacy is and links the privacy pages", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.locator("footer").filter({ hasText: "Legacy is the Blue Bird" });
+  await expect(footer).toBeVisible();
+  await expect(footer.getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
+    "href",
+    "/privacy",
+  );
+  await footer.getByRole("link", { name: "Data deletion" }).click();
+  await expect(page).toHaveURL(/\/data-deletion$/);
+});

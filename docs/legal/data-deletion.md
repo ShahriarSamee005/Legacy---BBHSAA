@@ -5,13 +5,13 @@
 
 **Run by:** Blue Bird High School Alumni Association, Sylhet
 
-**Contact:** [ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)
+**Contact:** [ahmedjarif407@gmail.com](mailto:ahmedjarif407@gmail.com)
 
 You can ask us to delete your Legacy data at any time, whether you signed in with Google or Facebook.
 
 ## How to ask
 
-1. Send an email to **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)** with the subject **"Delete my data"**.
+1. Send an email to **[ahmedjarif407@gmail.com](mailto:ahmedjarif407@gmail.com)** with the subject **"Delete my data"**.
 2. Send it **from the email address you use to sign in** (your Google or Facebook email), so we know the request is really from you.
 3. Optional: include your name and batch, so we find the right profile quickly.
 
@@ -39,4 +39,4 @@ You can also remove Legacy from your Facebook account: Facebook → **Settings &
 
 ## Questions
 
-Email **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)**.
+Email **[ahmedjarif407@gmail.com](mailto:ahmedjarif407@gmail.com)**.

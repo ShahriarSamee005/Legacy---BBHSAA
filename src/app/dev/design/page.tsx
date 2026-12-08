@@ -21,6 +21,7 @@ import { ListSkeleton, PageHeaderSkeleton, TileGridSkeleton } from "@/components
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { BLOCK_REASONS } from "@/features/authentication/account-status";
+import { HomeFooter } from "@/app/(public)/(home)/home-footer";
 import { SignInButtons } from "@/features/authentication/sign-in-buttons";
 import { BlockedScreen } from "@/features/moderation/blocked-screen";
 import { ModerationActions } from "@/features/moderation/moderation-actions";
@@ -404,6 +405,11 @@ export default function DesignPage() {
         <Sample label="SignInButtons">
           <div className="dark max-w-sm rounded-lg bg-background p-4">
             <SignInButtons />
+          </div>
+        </Sample>
+        <Sample label="HomeFooter">
+          <div className="max-w-md rounded-lg bg-background p-4">
+            <HomeFooter />
           </div>
         </Sample>
         {BLOCK_REASONS.map((reason) => (

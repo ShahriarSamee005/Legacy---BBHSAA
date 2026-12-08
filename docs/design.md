@@ -402,7 +402,8 @@ Mobile first. "Desktop" notes say what changes at `lg`.
 1. Live tournament banner (hero, stripe pattern).
 2. **Live now** (hidden if none) · 3. **Upcoming** (next 5, by day) · 4. **Recent results** · 5. **Top scorers** (top 5).
 6. Logged out: a CTA with a mini card, "Create your football ID".
-Desktop: sections 2–4 on the left; banner, scorers and CTA on the right.
+7. **Footer** (decided 2026-12-08, after the Phase 5 production test): a muted, centred block at the end of the page, for everyone: *"Legacy is the Blue Bird High School Alumni Association's football app: tournaments, results, stats and a player card for every alumnus."* and the links **Privacy policy** · **Data deletion**, so visitors can find both without signing in.
+Desktop: sections 2–4 on the left; banner, scorers and CTA on the right; the footer spans both columns.
 
 **Tournaments `/tournaments`**: segmented control (Live · Upcoming · Completed) → tiles (name, season, dates, team count, status).
 

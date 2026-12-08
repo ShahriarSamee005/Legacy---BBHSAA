@@ -47,6 +47,10 @@ Do these once, in this order. They complete the go-live checklist in `teckstack.
    | `SENTRY_AUTH_TOKEN` | the token | Production, Preview |
    | `SENTRY_ORG`, `SENTRY_PROJECT` | your Sentry org and project slugs | Production, Preview |
    | `CRON_SECRET` | a long random string, e.g. `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"` | Production |
+   | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API Keys → a **secret** key (`sb_secret_…`); server only, never `NEXT_PUBLIC_` | Production, Preview |
+
+   Without `SUPABASE_SECRET_KEY` the story and link-preview card images (step 4.5) answer 500 and
+   **Share to story** says "Couldn't make the card" (found on the live site 2026-12-08).
    Redeploy afterwards (env changes apply to new deployments).
 4. **Vercel → Analytics → Enable**, and **Speed Insights → Enable** (both free on Hobby, both
    cookieless; the privacy page names them).

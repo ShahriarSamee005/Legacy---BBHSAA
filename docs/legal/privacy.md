@@ -7,7 +7,7 @@
 
 **Run by:** Blue Bird High School Alumni Association, Sylhet ("we", "us")
 
-**Contact:** [ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)
+**Contact:** [ahmedjarif407@gmail.com](mailto:ahmedjarif407@gmail.com)
 
 Legacy is the alumni association's football tournament app. It keeps fixtures, results, team pages and a football profile for every alumni player. This page explains what we collect, what is public, and how to have your data deleted.
 
@@ -71,4 +71,4 @@ If we change this policy, we'll update the date at the top of this page.
 
 ## Contact
 
-Questions or requests: **[ahmejarif407@gmail.com](mailto:ahmejarif407@gmail.com)**.
+Questions or requests: **[ahmedjarif407@gmail.com](mailto:ahmedjarif407@gmail.com)**.

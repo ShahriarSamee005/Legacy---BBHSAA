@@ -1144,7 +1144,9 @@ Done by hand in the dashboards (the code never touches them). `<app>` = the Verc
     to **Live**: until then only people with a role on the app can sign in.
 6.  **Vercel → the project → Settings.** Node.js version 24. Environment variables:
     `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (cloud values; Production
-    and Preview), `NEXT_PUBLIC_APP_URL=https://<app>` (**Production only**: previews use the
+    and Preview), `SUPABASE_SECRET_KEY` (server only, Production and Preview; the card images of
+    step 4.5 need it; added to this list 2026-12-08 after the live card routes failed without it),
+    `NEXT_PUBLIC_APP_URL=https://<app>` (**Production only**: previews use the
     address the browser is on). Don't set `ENABLE_DEV_DESIGN`. Preview deployments use the same
     (production) Supabase project until a staging project is added (second free slot), before
     Phase 3.

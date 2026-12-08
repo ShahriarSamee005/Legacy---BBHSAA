@@ -20,10 +20,13 @@ import { formatDateRange } from "@/features/tournaments/tournament-list-item";
 import { TournamentLogo } from "@/features/tournaments/tournament-tile";
 import { dhakaDay, groupByDay, roundName, todayInDhaka } from "@/lib/utilities/match-format";
 
+import { HomeFooter } from "./home-footer";
+
 // Home dashboard (appflow.md 11; design.md 11.1; prd.md D1–D3; steps 3.6, 4.3): a banner for each
 // live tournament, Live now (hidden when nothing is live), Upcoming (the next 5, by day), Recent
 // results, Top scorers of the current or last tournament (right column from `lg`, after the
-// results on phones), and for visitors a "Create your football ID" call to action. While a match
+// results on phones), for visitors a "Create your football ID" call to action, and a footer with
+// what Legacy is and the privacy links (design.md 11.1 item 7). While a match
 // is live or due today, the page listens for match changes (Realtime, else polling) and refreshes
 // itself.
 
@@ -194,6 +197,7 @@ export default async function Home() {
             </aside>
           </>
         )}
+        <HomeFooter />
       </div>
     </>
   );
