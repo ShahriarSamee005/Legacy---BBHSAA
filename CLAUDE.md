@@ -84,6 +84,9 @@ Any disagreement you notice: stop and report it. Don't pick one silently.
   `http://127.0.0.1:54321/auth/v1/callback` on both the Google client and the Facebook app (if
   Facebook refuses it, test Facebook on the deployed site). `.env.local` points the app at local
   Supabase, so development never touches the cloud project.
+- Backups (step 5.7): `pnpm db:backup` dumps the linked cloud project into `backups/` (git-ignored: personal
+  data); `pnpm db:backup --local` dumps local Supabase; `pnpm db:restore-local backups/<folder> --yes` loads a
+  dump into local Supabase (wipes it first). Runbook: `docs/operations.md`.
 - Make yourself admin (local or cloud): sign in once, then run `supabase/snippets/make-admin.sql`
   with your email in the Supabase SQL editor (local Studio: http://127.0.0.1:54323).
 - Going live: the checklist in `docs/teckstack.md` 11 ("Go-live checklist").

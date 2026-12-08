@@ -1102,6 +1102,8 @@ NEXT_PUBLIC_APP_URL=
 
 NEXT_PUBLIC_SENTRY_DSN=
 SENTRY_AUTH_TOKEN=
+SENTRY_ORG=
+SENTRY_PROJECT=
 
 CRON_SECRET=
 ```
@@ -1147,14 +1149,19 @@ Done by hand in the dashboards (the code never touches them). `<app>` = the Verc
 7.  **After the first deploy.** Open `https://<app>/privacy` and `/data-deletion`; sign in with
     Google; run `supabase/snippets/make-admin.sql` with your email in the cloud SQL editor; then
     the Gate 1 checks on real phones (`plan.md`).
+8.  **Launch setup (step 5.7).** Sentry project and its env vars, `CRON_SECRET`, Vercel Analytics
+    and Speed Insights, Facebook app Live, the first backup and a test restore: step by step in
+    **`docs/operations.md` section 2**, which also covers deploys (migrations first), backups,
+    the keep-alive cron, Sentry and the report-only Content-Security-Policy.
 
 ### Reliability
 
 Before the first tournament:
 
--   Set up regular `supabase db dump` exports (Free plan has no backups).
--   Test a restore of a dump into local Supabase.
--   Confirm the keep-alive cron is running.
+-   Set up regular `supabase db dump` exports (Free plan has no backups): `pnpm db:backup` (step
+    5.7, `docs/operations.md` 3).
+-   Test a restore of a dump into local Supabase: `pnpm db:restore-local <folder> --yes`.
+-   Confirm the keep-alive cron is running (`/api/keep-alive`, daily; `docs/operations.md` 4).
 -   Verify Google and Facebook sign-in on real phones.
 -   Test match event entry on a weak mobile connection.
 -   Test retry and duplicate prevention.

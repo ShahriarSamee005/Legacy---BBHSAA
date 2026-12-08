@@ -1,11 +1,19 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
+import { useEffect } from "react";
+
 import "@/styles/globals.css";
 
 // When the root layout itself fails (design.md 11.5; step 5.5). It replaces the whole document, so
 // it brings its own <html>, <body>, styles and theme (dark, the app's default); fonts fall back to
 // the system's. Kept plain on purpose: anything it imports could be what failed.
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  // the root layout failed, so no other boundary saw it: report it (plan.md 5.7)
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
+
   return (
     <html lang="en" className="dark">
       <body className="min-h-dvh bg-background text-foreground antialiased">

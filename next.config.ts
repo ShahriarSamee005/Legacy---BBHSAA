@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 // Security headers on every response (step 5.6, teckstack.md 5.6). No framing by other sites
@@ -13,11 +14,69 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
 ];
 
+/**
+ * Content-Security-Policy in REPORT-ONLY mode (step 5.7; enforce after the 5.8 dry run shows no
+ * violations): it blocks nothing, the browser only reports what it would have blocked, to Sentry's
+ * security endpoint when a DSN is set. Sources: this site; Supabase (API, Realtime websocket,
+ * Storage images); the self-hosted MediaPipe models (wasm, blob workers); Vercel Analytics and
+ * Speed Insights (same-origin /_vercel/*, plus their script host in development). Inline scripts
+ * and styles stay allowed until a nonce-based setup is worth the dynamic rendering it forces.
+ */
+function contentSecurityPolicyReportOnly(): string {
+  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const realtime = supabase.replace(/^http/, "ws");
+  const dev = process.env.NODE_ENV !== "production";
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": [
+      "'self'",
+      "'unsafe-inline'",
+      "'wasm-unsafe-eval'",
+      ...(dev ? ["'unsafe-eval'", "https://va.vercel-scripts.com"] : []),
+    ],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", supabase],
+    "font-src": ["'self'", "data:"],
+    "connect-src": ["'self'", supabase, realtime, ...(dev ? ["ws:"] : [])],
+    "worker-src": ["'self'", "blob:"],
+    "media-src": ["'self'", "blob:"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "frame-ancestors": ["'none'"],
+  };
+  const report = sentryCspReportUri();
+  if (report) directives["report-uri"] = [report];
+  return Object.entries(directives)
+    .map(([name, values]) => [name, ...values.filter(Boolean)].join(" "))
+    .join("; ");
+}
+
+/** Sentry's CSP report endpoint for the DSN (…/api/{project}/security/?sentry_key=…), or null. */
+function sentryCspReportUri(): string | null {
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+  if (!dsn) return null;
+  try {
+    const url = new URL(dsn);
+    const project = url.pathname.replace(/^\//, "");
+    return `${url.protocol}//${url.host}/api/${project}/security/?sentry_key=${url.username}`;
+  } catch {
+    return null;
+  }
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicyReportOnly() },
+        ],
+      },
+    ];
   },
 
   // Cache Components is off on purpose: pages read fresh data per request (sign-in cookies,
@@ -55,4 +114,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry (step 5.7, teckstack.md 11): the SDK setup lives in sentry.*.config.ts and
+// src/instrumentation*.ts. At build time this only uploads source maps, and only when
+// SENTRY_AUTH_TOKEN (with SENTRY_ORG and SENTRY_PROJECT) is set, i.e. on Vercel.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

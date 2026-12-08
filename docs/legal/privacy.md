@@ -28,7 +28,7 @@ Legacy is the alumni association's football tournament app. It keeps fixtures, r
 
 **Technical data**
 - Sign-in session cookies, so you stay logged in.
-- Error reports (Sentry) and basic usage and performance statistics (Vercel Analytics), used only to keep the app working.
+- Error reports (Sentry) and basic usage and performance statistics (Vercel Analytics and Vercel Speed Insights), used only to keep the app working. Error reports leave out your email, phone, cookies and what you typed; the statistics use no cookies and don't identify you.
 
 ## What is public and what is private
 
@@ -51,6 +51,7 @@ We don't sell your data, show ads, or share it with anyone for marketing.
 - **Supabase** stores the database, photos and sign-in accounts (servers in Seoul, South Korea).
 - **Vercel** hosts the website.
 - **Sentry** receives error reports.
+- **Vercel Analytics** and **Vercel Speed Insights** count page views and measure how fast pages load, without cookies.
 - **Google** and **Facebook** handle sign-in when you choose them.
 
 ## Sharing your card

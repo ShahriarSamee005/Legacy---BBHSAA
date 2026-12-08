@@ -28,6 +28,9 @@ npm-debug.log*
 # Certificates
 *.pem
 
+# Database backups (pnpm db:backup): personal data, never in git
+backups/
+
 # Supabase local
 supabase/.temp/
 supabase/.branches/

@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 
@@ -42,6 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh antialiased">
         <ThemeProvider>{children}</ThemeProvider>
+        {/* Vercel Analytics and Speed Insights (step 5.7): cookieless page views and real-user
+            performance, collected only on Vercel once enabled in the dashboard (privacy page) */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
